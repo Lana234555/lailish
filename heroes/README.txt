@@ -1,0 +1,1 @@
+Toon hero JPEGs (heroes/<id>-0..3.jpg, 10 heroes) live only in the Lailish artifact and on Lana's Mac (/Volumes/LD-KINGSTON/Projects/lailish-heroes/toon/web/heroes). Fetch with read_file from the artifact if needed.

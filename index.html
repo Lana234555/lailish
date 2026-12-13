@@ -1,0 +1,1481 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151325"><title>Lailish</title><meta name="description" content="Lailish: англійська від A1 до C2 — уроки, слова, історії, місто-гра і персонаж, що говорить."></head><body>
+<title>Lailish</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500&family=Unbounded:wght@300;400&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one frosted frame — left rail of three tiles (glass / glass ring / black), pill navigation on top, one big rounded stage with a dusk miniature city behind everything. Single cool-grey look by design. */
+:root {
+  color-scheme: dark;
+  --ground: #6d6a68; --ground-hi: #a29e9a; --ground-lo: #3f3d3c;
+  --frame: rgba(120, 117, 114, .38); --tile: rgba(175, 171, 167, .26); --tile-dark: #1b1a19;
+  --line: rgba(255, 255, 255, .3); --line-soft: rgba(255, 255, 255, .14);
+  --ink: #f5f3f0; --ink-2: rgba(245, 243, 240, .7); --ink-3: rgba(245, 243, 240, .45);
+  --pill: #1e1d1c; --glass-in: rgba(255, 255, 255, .08); --glass-in-2: rgba(255, 255, 255, .14);
+  --glow: #ffd7a3; --ok: #a6d8ae; --ok-bg: rgba(166, 216, 174, .16); --bad: #f2a497; --bad-bg: rgba(242, 164, 151, .15);
+  --f-head: "Montserrat", "Inter", system-ui, sans-serif;
+  --f-num: "Unbounded", "Montserrat", system-ui, sans-serif;
+  --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-frame: 30px; --r-tile: 22px; --r-sm: 14px;
+  --acc: #a78bfa; --acc-2: #5eead4; --acc-3: #7dd3fc; --acc-ink: #120f1f;
+  --grad: linear-gradient(100deg, var(--acc), var(--acc-3) 55%, var(--acc-2));
+  --mat: rgba(22, 24, 34, .6); --mat-dark: rgba(10, 11, 17, .8);
+}
+* { box-sizing: border-box; }
+html { background: #1b1d27; }
+body { margin: 0; font-family: var(--f-ui); font-size: 13.5px; line-height: 1.5; color: var(--ink); min-height: 100vh;
+  background: #1b1d27;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-head); font-weight: 300; margin: 0; text-wrap: balance; letter-spacing: -.005em; }
+
+#city { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+.frame { position: relative; z-index: 1; width: 100%; min-height: calc(100dvh - 20px); margin: 0 auto; padding: 10px; border-radius: var(--r-frame); background: transparent; border: 1px solid rgba(255,255,255,.34);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+  display: grid; grid-template-columns: clamp(220px, 15vw, 280px) minmax(0, 1fr); gap: 10px; }
+/* frosted ring around the whole platform: blurs only the frame edge, city stays sharp inside the home view */
+.frame::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 10px; background: rgba(22,24,34,.42); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.lowfx .frame::before { backdrop-filter: blur(6px)!important; -webkit-backdrop-filter: blur(6px)!important; background: rgba(22,24,34,.7); }
+.rail { display: flex; flex-direction: column; gap: 10px; }
+.tile { border-radius: var(--r-tile); padding: 16px 18px; background: var(--mat); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); }
+.tile.dark { background: var(--mat-dark); border-color: rgba(255,255,255,.1); }
+.logo { display: flex; align-items: center; gap: 12px; font-size: 12.5px; letter-spacing: .02em; }
+.logo svg { width: 26px; height: 26px; }
+.lv-dots { display: flex; gap: 4px; margin: 26px 0 18px; flex-wrap: wrap; }
+.lv-dots button { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: transparent; font-size: 8.5px; font-weight: 600; display: grid; place-items: center; padding: 0; }
+.lv-dots button.on { background: var(--grad); color: var(--acc-ink); border-color: transparent; }
+.kpi { display: flex; align-items: center; gap: 14px; }
+.kpi em { font-style: normal; color: var(--ink-3); font-size: 10px; }
+.acc-row { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; padding: 8px 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: var(--ink); text-align: left; cursor: pointer; }
+.acc-row:hover { background: rgba(255,255,255,.14); }
+.acc-ava { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: var(--acc-ink); font-weight: 700; }
+.acc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .acc-t b { font-size: 13.5px; } .acc-t small { font-size: 11px; color: var(--ink-2); }
+.acc-lv { padding: 3px 9px; border-radius: 999px; color: #1b1530; font-weight: 800; font-size: 12px; }
+.acc-cap, .cap2 { font-size: 10.5px; color: var(--ink-3); margin-top: 12px; }
+.ring-tile .cap2 { margin-top: 2px; } .dark .cap2 { margin-top: 3px; }
+.acc-pts { display: flex; gap: 6px; margin: 0 0 14px; } .acc-pts span { flex: 1; display: flex; align-items: baseline; gap: 5px; padding: 7px 9px; border-radius: 12px; background: rgba(0,0,0,.22); }
+.acc-pts i { font-style: normal; color: #fde68a; } .acc-pts b { font-size: 16px; } .acc-pts small { font-size: 10.5px; color: var(--ink-3); }
+.lv-dots button.me { background: var(--lc); color: #1b1530; border-color: transparent; box-shadow: 0 0 0 3px rgba(255,255,255,.25), 0 0 14px var(--lc); transform: scale(1.12); }
+.lv-dots button.on:not(.me) { box-shadow: inset 0 0 0 1.5px var(--lc); }
+.lv-dots button { position: relative; }
+.lv-dots button.done { background: var(--lc); border-color: transparent; color: #1b1530; opacity: .9; box-shadow: 0 0 10px var(--lc); }
+.rev-btn svg { width: 15px; height: 15px; } .rev-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: #f97316; color: #fff; font-weight: 800; font-size: 12px; box-shadow: 0 0 10px rgba(249,115,22,.6); }
+.rev-n.zero { background: #22c55e; box-shadow: none; }
+.top-acc { display: none; flex-shrink: 0; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: var(--mat); color: var(--ink); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); cursor: pointer; }
+.top-acc .acc-ava { width: 36px; height: 36px; }
+@media (max-width: 980px) { .top-acc { display: flex; } }
+#syncIco.cloud-ok { color: #4ade80; border-color: rgba(74,222,128,.6) !important; }
+.navcap button { display: inline-flex; align-items: center; gap: 7px; } .nav-i { width: 15px; height: 15px; flex-shrink: 0; opacity: .85; }
+.nav-sep { flex: none; width: 1px; align-self: stretch; margin: 8px 3px; background: rgba(255,255,255,.22); }
+.stage-x { display: none; position: absolute; top: 12px; right: 12px; z-index: 30; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(20,20,32,.75); color: #fff; font-size: 17px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.stage-x:hover { background: rgba(239,68,68,.85); } .stage.inner .stage-x { display: grid; place-items: center; }
+.num { font-family: var(--f-num); font-weight: 300; font-size: 40px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi .sep { width: 1px; align-self: stretch; background: var(--line); }
+.kpi small { font-size: 11px; line-height: 1.25; color: var(--ink-2); display: block; }
+.kpi .mbar { height: 3px; width: 44px; margin-top: 7px; background: linear-gradient(90deg, var(--acc-2), transparent); border-radius: 2px; }
+.shine { background: linear-gradient(100deg, #fff 0%, #fff 35%, var(--acc) 45%, var(--acc-2) 55%, #fff 65%, #fff 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 5.5s ease-in-out infinite; }
+@keyframes shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: -50% 0; } }
+.pdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc-2); margin-left: 8px; vertical-align: super; box-shadow: 0 0 0 0 rgba(94,234,212,.7); animation: pdot 2.2s ease-out infinite; }
+@keyframes pdot { 0% { box-shadow: 0 0 0 0 rgba(94,234,212,.7); } 70% { box-shadow: 0 0 0 10px rgba(94,234,212,0); } 100% { box-shadow: 0 0 0 0 rgba(94,234,212,0); } }
+@media (prefers-reduced-motion: reduce) { .shine, .pdot { animation: none; } }
+.ring-tile { text-align: center; padding: 14px 10px 16px; }
+.ring-tile .cap { font-size: 11.5px; color: var(--ink); }
+.ring-box { position: relative; width: 158px; height: 158px; margin: 8px auto 0; display: grid; place-items: center; }
+.ring-box svg { position: absolute; inset: 0; }
+.ring-box .num { font-size: 20px; position: relative; }
+.ring-box .sub { position: absolute; bottom: 30px; font-size: 10.5px; color: var(--ink-3); }
+.dark .lbl2 { font-size: 11.5px; line-height: 1.3; }
+.circ-ico { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; margin: 20px 0 14px; }
+.circ-ico svg { width: 22px; height: 22px; }
+.pline { --p: 0%; position: relative; height: 12px; margin: 18px 4px 4px; border-radius: 999px; background: rgba(255,255,255,.08); box-shadow: inset 0 1px 3px rgba(0,0,0,.45); }
+.pline::before { content: ""; position: absolute; inset: 5px 0; border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.14) 0 1px, transparent 1px 10%); }
+.pl-fill { position: absolute; left: 0; top: 0; bottom: 0; width: max(var(--p), 6px); border-radius: 999px; overflow: hidden; background: linear-gradient(90deg, #facc15, #fb923c, #f472b6, #a78bfa, #60a5fa, #5eead4, #facc15); background-size: 400% 100%; animation: plFlow 9s linear infinite; box-shadow: 0 0 12px rgba(244,114,182,.55), 0 0 26px rgba(167,139,250,.35); transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+.pl-run { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); transform: translateX(-120%); animation: plRun 3.4s ease-in-out infinite; will-change: transform; }
+.pl-tip { position: absolute; top: 50%; left: max(var(--p), 6px); width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, rgba(253,230,138,.95) 34%, rgba(244,114,182,.5) 55%, transparent 72%); animation: plTip 2.8s ease-in-out infinite; will-change: transform, opacity; transition: left 1.2s cubic-bezier(.2,.8,.2,1); }
+.pl-tip::after { content: "✦"; position: absolute; left: 50%; top: -15px; transform: translateX(-50%); font-size: 11px; color: #fff; text-shadow: 0 0 6px #fde68a, 0 0 12px #f472b6; animation: plStar 2.8s ease-in-out infinite; }
+.pline.zero .pl-fill { opacity: .5; }
+@keyframes plFlow { to { background-position: -400% 0; } }
+@keyframes plRun { 0% { transform: translateX(-120%); } 60%,100% { transform: translateX(260%); } }
+@keyframes plTip { 0%,100% { transform: scale(.85); opacity: .8; } 50% { transform: scale(1.2); opacity: 1; } }
+@keyframes plStar { 0%,100% { transform: translate(-50%, 0) rotate(0); opacity: .6; } 50% { transform: translate(-50%, -4px) rotate(30deg); opacity: 1; } }
+.rail .pline { margin-top: 14px; height: 10px; }
+@media (prefers-reduced-motion: reduce) { .pl-fill, .pl-run, .pl-tip, .pl-tip::after { animation: none; } }
+.lowfx .pl-fill, .lowfx .pl-run, .lowfx .pl-tip::after { animation: none !important; }
+.grad-bar { height: 38px; margin-top: 14px; border-radius: 6px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 2px, transparent 2px 7px); position: relative; overflow: hidden; }
+.grad-bar i { position: absolute; inset: 0 auto 0 0; background: var(--grad); border-radius: 6px; box-shadow: 0 0 24px rgba(167,139,250,.55); }
+.grad-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: sweep 3.2s ease-in-out infinite; }
+@keyframes sweep { 60%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .grad-bar i::after { animation: none; } }
+.streak-line { display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; color: var(--ink-3); }
+
+.main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.top { display: flex; gap: 10px; align-items: center; }
+.navcap { flex: 1; min-width: 0; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--mat); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); overflow-x: auto; scrollbar-width: none; }
+.navcap::-webkit-scrollbar { display: none; }
+.navcap button { flex: 1 0 auto; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); padding: 10px 18px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.navcap button[aria-current="true"], .navcap button.solid { background: var(--pill); border-color: transparent; }
+.navcap button[aria-current="true"]:not(.solid) { background: rgba(167,139,250,.22); border-color: var(--acc); }
+.navcap button.solid[aria-current="true"] { box-shadow: inset 0 0 0 1px var(--acc-2); }
+.navcap button.solid { display: inline-flex; gap: 10px; align-items: center; justify-content: center; }
+.navcap .count { font-family: var(--f-num); font-size: 10.5px; }
+.navcap svg { width: 13px; height: 13px; }
+.icocap { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--mat); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.icocap button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--pill); color: var(--ink); display: grid; place-items: center; }
+.icocap button[aria-pressed="true"] { background: var(--grad); color: var(--acc-ink); }
+.icocap svg { width: 17px; height: 17px; }
+
+.stage { position: relative; border-radius: var(--r-tile); border: 1px solid rgba(255,255,255,.34); overflow: hidden; flex: 1; min-height: 560px; height: auto; background: transparent; }
+.veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,12,20,0), rgba(10,12,20,.1) 55%, rgba(8,9,15,.55)); pointer-events: none; transition: background .4s; }
+.stage.inner .veil { background: rgba(18, 20, 30, .8); backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+.lowfx .stage.inner .veil { background: rgba(16,18,27,.9); backdrop-filter: blur(8px)!important; -webkit-backdrop-filter: blur(8px)!important; }
+#view { position: absolute; inset: 0; overflow-y: auto; padding: clamp(24px, 2.4vw, 44px) clamp(24px, 3vw, 56px); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.side-pill { position: absolute; top: 18px; right: 18px; z-index: 2; display: flex; flex-direction: row; gap: 8px; padding: 6px; border-radius: 999px; background: var(--mat); border: 1px solid var(--line-soft); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.side-pill button { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--grad); color: var(--acc-ink); }
+.side-pill button + button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.side-pill svg { width: 16px; height: 16px; }
+.stage.inner .side-pill { display: none; }
+
+/* Home hero */
+.home { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding: 0 34px 34px; flex-wrap: wrap; pointer-events: none; }
+.home > * { pointer-events: auto; }
+.home h1 { font-size: clamp(30px, 4.3vw, 54px); line-height: 1.06; max-width: 13ch; letter-spacing: -.01em; }
+.out-btn { display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; padding: 7px 26px 7px 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink); font-size: 12.5px; backdrop-filter: blur(6px); }
+.out-btn .arr { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(30,29,28,.75); }
+.out-btn .arr svg { width: 13px; height: 13px; }
+.home-note { width: 290px; max-width: 100%; }
+.who { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3e2cf, #b99878 60%, #6d5644); border: 1px solid var(--line); }
+.tag-pill { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; background: rgba(255,255,255,.06); }
+.home-note p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink); }
+
+/* Generic inner content */
+.muted { color: var(--ink-2); }
+.lbl { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { border: 1px solid transparent; background: var(--pill); color: var(--ink); padding: 10px 20px; border-radius: 999px; font-size: 12.5px; display: inline-flex; gap: 8px; align-items: center; }
+.btn.accent { background: var(--grad); color: var(--acc-ink); font-weight: 500; }
+.btn.ghost { background: rgba(255,255,255,.05); border-color: var(--line); }
+.btn.small { padding: 7px 14px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.back { border: 0; background: none; color: var(--ink-2); padding: 0; margin-bottom: 14px; font-size: 12.5px; }
+.badge { display: inline-block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.badge.done { border-color: var(--ok); color: var(--ok); }
+.page-h { font-size: clamp(26px, 3.2vw, 40px); line-height: 1.1; }
+.unit-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.panel { background: var(--glass-in); border: 1px solid var(--line-soft); border-radius: var(--r-tile); padding: 22px; }
+.meter { height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--grad); }
+
+.units { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+.ggroup { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line-soft); display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 10px 28px; align-items: start; }
+.ggroup > header { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.ggroup .units { margin-top: 0; }
+@media (max-width: 980px) { .ggroup { grid-template-columns: minmax(0, 1fr); } }
+.ggroup h2 { font-size: clamp(19px, 1.6vw, 24px); }
+.ggroup .gn { font-family: var(--f-num); font-weight: 300; font-size: 12px; color: var(--ink-3); }
+.ggroup .gd { font-size: 12.5px; color: var(--ink-3); }
+.dict-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+.dict-tools input { flex: 1 1 240px; min-width: 0; background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; color: var(--ink); }
+.dict-tools input::placeholder { color: var(--ink-3); }
+.dict-sec[hidden], .vcard[hidden], .vrow[hidden], .vgroup[hidden] { display: none; }
+.vgroup h3 { font-size: 16px; margin: 26px 0 10px; display: flex; gap: 12px; align-items: baseline; }
+.vgroup h3 .src, .notebook h3 .src { font-family: var(--f-ui); font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
+.vtable { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 6px; }
+.vrow { display: grid; grid-template-columns: 1fr 1fr 1fr 1.3fr auto; gap: 10px; align-items: center; padding: 9px 10px 9px 16px; border-radius: var(--r-sm); background: var(--glass-in); border: 1px solid var(--line-soft); font-size: 14px; }
+.vrow .v1 { font-family: var(--f-head); font-weight: 500; }
+.vrow .vuk { color: var(--ink-3); font-size: 12.5px; }
+.vrow .acts { display: flex; gap: 4px; }
+.blurf .vf { filter: blur(6px); cursor: pointer; transition: filter .2s; }
+.blurf .vf.peek { filter: none; }
+.vdrill { margin-top: 18px; max-width: 760px; }
+.vd-q { display: flex; gap: 14px; align-items: baseline; margin: 10px 0 14px; flex-wrap: wrap; }
+.vd-base { font-family: var(--f-head); font-weight: 300; font-size: 34px; }
+.vd-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.vd-form input { flex: 1 1 140px; min-width: 0; background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; color: var(--ink); }
+.vd-form input.good { border-color: var(--ok); } .vd-form input.badv { border-color: var(--bad); }
+.vd-res { margin-top: 10px; font-size: 14px; min-height: 1.4em; }
+@media (max-width: 720px) { .vrow { grid-template-columns: 1fr 1fr 1fr auto; } .vrow .vuk { grid-column: 1 / 4; grid-row: 2; } .vrow .acts { grid-row: 1 / 3; grid-column: 4; } }
+.dict-sec h3 .src { font-family: var(--f-ui); font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
+.unit-card { text-align: left; border-radius: var(--r-tile); padding: 16px 18px; background: var(--glass-in); border: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 6px; min-height: 150px; transition: background .2s, border-color .2s; }
+.unit-card:hover { background: var(--glass-in-2); border-color: var(--acc); }
+.unit-card h3 { font-size: 16px; line-height: 1.25; }
+.unit-card .n { font-family: var(--f-num); font-weight: 300; font-size: 12px; color: var(--ink-3); }
+.unit-card .tag { margin-top: auto; font-size: 11px; color: var(--ink-3); }
+.lvl-stat { display: flex; gap: 22px; align-items: flex-end; }
+.lvl-stat .num { font-size: 34px; }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin: 20px 0 14px; padding: 5px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--line-soft); width: max-content; max-width: 100%; scrollbar-width: none; }
+.tabs button { border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; font-size: 12px; white-space: nowrap; color: var(--ink-2); }
+.tabs button[aria-selected="true"] { background: var(--grad); color: var(--acc-ink); }
+.hint { font-size: 11.5px; color: var(--ink-3); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.hint > span { display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; } .hint > span > svg { flex: none; display: block; }
+.kbd { padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink-2); margin-right: 4px; }
+
+.reading { max-width: 70ch; display: flex; flex-direction: column; gap: 14px; }
+.para { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; align-items: start; }
+.sent { font-size: 18px; line-height: 1.75; font-family: var(--f-head); font-weight: 400; }
+.w { cursor: pointer; border-radius: 4px; padding: 0 1px; transition: background .12s; }
+.w:hover { background: rgba(255,255,255,.16); }
+.w.saved { text-decoration: underline; text-decoration-color: var(--acc-2); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.tr { color: var(--ink-2); font-size: 14px; border-left: 2px solid var(--acc); padding-left: 12px; }
+.tr-btn { border: 1px solid var(--line); background: transparent; border-radius: 50%; width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-2); }
+.tr-btn[aria-pressed="true"] { background: var(--ink); color: #1d1c1b; border-color: transparent; }
+.tr-btn svg { width: 15px; height: 15px; }
+
+.pop { position: fixed; z-index: 70; width: min(340px, calc(100vw - 24px)); border-radius: 24px; padding: 0; overflow: hidden; background: rgba(22,20,40,.94); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 30px 70px -20px rgba(0,0,0,.75); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); color: #fff; animation: popIn .18s ease; }
+@keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.pop .wc-top { position: relative; padding: 18px 18px 14px; background: linear-gradient(135deg, rgba(167,139,250,.45), rgba(244,114,182,.32) 55%, rgba(94,234,212,.28)); }
+.pop .wc-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0,0,0,.25); color: #fff; font-size: 18px; line-height: 1; display: grid; place-items: center; }
+.pop .wc-en { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; padding-right: 36px; word-break: break-word; }
+.pop .wc-uk { margin-top: 6px; font-size: 18px; font-weight: 600; color: #fde68a; }
+.pop .wc-uk.none { font-size: 13.5px; font-weight: 400; color: rgba(255,255,255,.75); }
+.pop .wc-say { display: flex; gap: 8px; margin-top: 12px; }
+.pop .wc-say button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: rgba(255,255,255,.92); color: #1e1b4b; font: 600 13px Inter, sans-serif; }
+.pop .wc-say button svg { width: 16px; height: 16px; }
+.pop .wc-body { padding: 12px 18px 16px; display: grid; gap: 10px; }
+.pop .wc-ctx { font-size: 13.5px; line-height: 1.45; color: rgba(255,255,255,.82); padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.pop .wc-ctx mark { background: rgba(253,224,71,.3); color: #fff; border-radius: 4px; padding: 0 2px; }
+.pop .wc-lab { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-bottom: 4px; }
+.pop .wc-phr { font-size: 13.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(94,234,212,.1); }
+.pop .wc-phr button { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font-size: 12px; }
+.pop input { width: 100%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; border-radius: 12px; padding: 10px 12px; }
+.pop .wc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pop .wc-act button { height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 14px Inter, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pop .wc-act .add { background: linear-gradient(135deg, #a78bfa, #f472b6); border: 0; }
+.pop .wc-act .on { background: rgba(94,234,212,.22); border-color: rgba(94,234,212,.5); }
+.pop .wc-ai { justify-self: start; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font-size: 12.5px; }
+@media (max-width: 640px) { .pop { left: 8px !important; right: 8px; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: auto; animation: popUp .22s ease; } @keyframes popUp { from { transform: translateY(40px); opacity: 0; } } }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); background: var(--pill); color: var(--ink); border: 1px solid var(--line-soft); padding: 11px 20px; border-radius: 999px; font-size: 12.5px; z-index: 60; max-width: calc(100vw - 32px); box-shadow: 0 20px 40px -15px rgba(0,0,0,.6); }
+
+.vocab { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.vcard { border-radius: var(--r-sm); padding: 12px 12px 12px 15px; background: var(--glass-in); border: 1px solid var(--line-soft); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 8px; align-items: center; }
+.know-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.know-btn.on { background: rgba(52,211,153,.18); border-color: rgba(52,211,153,.6); color: #6ee7b7; }
+.vcard.known { border-color: rgba(52,211,153,.45); background: linear-gradient(90deg, rgba(52,211,153,.12), var(--glass-in)); }
+.know-sum { margin: 0 0 12px; font-size: 13px; color: var(--ink-3); }
+.unit-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding: 14px 0 6px; border-top: 1px solid var(--line-soft); }
+.unit-foot .uf-sp { flex: 1; } .unit-foot .uf-score { font-size: 13px; color: var(--ink-2); }
+@media (max-width: 640px) { .unit-foot .btn { flex: 1 1 auto; } .unit-foot .uf-sp { display: none; } }
+.vcard .en { font-family: var(--f-head); font-weight: 500; font-size: 15px; }
+.vcard .uk { color: var(--ink-2); font-size: 13px; border: 0; background: none; text-align: left; padding: 0; grid-column: 1; }
+.vcard .uk.hidden { filter: blur(6px); user-select: none; }
+.vcard .acts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 4px; }
+.mini { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: transparent; display: grid; place-items: center; color: var(--ink); }
+.mini svg { width: 14px; height: 14px; }
+.mini.on { background: var(--grad); color: var(--acc-ink); border-color: transparent; }
+
+.rules { display: grid; gap: 8px; max-width: 800px; }
+.rule { display: grid; grid-template-columns: 170px minmax(0,1fr); gap: 16px; padding: 14px 18px; border-radius: var(--r-sm); background: var(--glass-in); border: 1px solid var(--line-soft); }
+.rule b { font-weight: 500; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding-top: 4px; }
+
+.ex { padding: 18px 20px; border-radius: var(--r-tile); background: var(--glass-in); border: 1px solid var(--line-soft); margin-bottom: 10px; }
+.ex h3 { font-size: 15px; font-weight: 400; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+.ex h3 .n { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--line); font-family: var(--f-num); font-size: 10px; flex: none; }
+.gap-line { padding: 6px 0; font-size: 16px; line-height: 2.2; }
+.gap-in { border: 0; border-bottom: 1px solid var(--ink-2); background: rgba(255,255,255,.07); border-radius: 6px 6px 0 0; padding: 2px 8px; min-width: 70px; text-align: center; font-family: var(--f-ui); }
+.gap-in.ok, .ord-in.ok { border-color: var(--ok); background: var(--ok-bg); }
+.gap-in.no, .ord-in.no { border-color: var(--bad); background: var(--bad-bg); }
+.q { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.q:last-child { border-bottom: 0; }
+.q .qt { font-size: 16px; margin-bottom: 8px; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt { border: 1px solid var(--line); background: rgba(255,255,255,.04); padding: 8px 16px; border-radius: 999px; text-align: left; font-size: 13px; }
+.opt.ok { background: var(--ok); color: #1d1c1b; border-color: transparent; }
+.opt.no { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.match-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; align-items: center; padding: 5px 0; }
+.match-row .sent { font-size: 15px; }
+.match-row select, .ord-in { width: 100%; border: 1px solid var(--line); background: rgba(30,29,28,.6); border-radius: 999px; padding: 8px 14px; }
+.match-row select.ok { border-color: var(--ok); } .match-row select.no { border-color: var(--bad); }
+.ord { padding: 10px 0; display: grid; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: rgba(255,255,255,.05); padding: 5px 12px; border-radius: 999px; font-size: 13px; }
+.chip.used { opacity: .25; }
+.answer-line { min-height: 42px; border-radius: 16px; border: 1px dashed var(--line); padding: 5px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.answer-line.ok { border: 1px solid var(--ok); background: var(--ok-bg); }
+.answer-line.no { border: 1px solid var(--bad); background: var(--bad-bg); }
+.score { font-size: 12.5px; }
+
+.test-box { max-width: 680px; }
+.progress-dots { display: flex; gap: 4px; margin-bottom: 18px; flex-wrap: wrap; }
+.progress-dots i { width: 24px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.16); }
+.progress-dots i.ok { background: var(--ok); } .progress-dots i.no { background: var(--bad); } .progress-dots i.cur { background: var(--acc); }
+.test-q { font-size: 22px; margin-bottom: 18px; }
+.result { text-align: center; padding: 16px 10px; }
+.result .num { font-size: 64px; margin: 10px 0; }
+.links { display: grid; gap: 6px; max-width: 680px; }
+.links a { display: flex; justify-content: space-between; gap: 12px; padding: 13px 18px; border-radius: 999px; background: var(--glass-in); border: 1px solid var(--line-soft); color: var(--ink); text-decoration: none; font-size: 13px; }
+.links a:hover { border-color: var(--line); }
+.links a span { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.toolbar input, .add-form input { border: 1px solid var(--line); background: rgba(30,29,28,.5); border-radius: 999px; padding: 9px 16px; min-width: 0; }
+.seg { display: inline-flex; border-radius: 999px; padding: 4px; background: rgba(255,255,255,.06); border: 1px solid var(--line-soft); flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 6px 13px; border-radius: 999px; font-size: 12px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--grad); color: var(--acc-ink); }
+.wlist { display: grid; gap: 6px; }
+.wrow { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.3fr) 96px auto; gap: 10px; align-items: center; padding: 9px 12px 9px 16px; border-radius: 999px; background: var(--glass-in); border: 1px solid var(--line-soft); }
+.wrow .en { font-family: var(--f-head); font-weight: 500; overflow-wrap: anywhere; }
+.wrow input { border: 1px solid transparent; background: transparent; border-radius: 999px; padding: 5px 10px; width: 100%; color: var(--ink-2); }
+.wrow input:hover, .wrow input:focus { border-color: var(--line); }
+.wrow input.empty { border-color: var(--glow); border-style: dashed; }
+.boxes { display: flex; gap: 3px; }
+.boxes i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--line); }
+.boxes i.on { background: var(--acc); border-color: transparent; }
+.boxes i.gold { background: var(--ok); border-color: transparent; }
+.due-lbl { font-size: 10.5px; color: var(--ink-3); display: block; }
+.add-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 8px; margin: 20px 0 14px; }
+.empty-state { text-align: center; padding: 40px 10px; color: var(--ink-2); }
+.empty-state .circ-ico { margin: 0 auto 14px; }
+
+.review { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 12px; align-items: start; }
+.flash { border-radius: var(--r-tile); min-height: 320px; display: grid; place-items: center; text-align: center; padding: 34px 22px; background: rgba(255,255,255,.06); border: 1px solid var(--line); position: relative; }
+.flash .front { font-family: var(--f-head); font-weight: 300; font-size: clamp(30px, 5vw, 50px); overflow-wrap: anywhere; line-height: 1.1; }
+.flash .back { font-size: 20px; margin-top: 14px; color: var(--ink-2); }
+.flash .ctx { font-size: 13px; color: var(--ink-3); margin-top: 10px; font-style: italic; max-width: 46ch; }
+.flash .box-tag { position: absolute; top: 16px; left: 18px; }
+.grade { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+.grade button { border: 1px solid var(--line); border-radius: 999px; padding: 12px 8px; font-size: 12.5px; line-height: 1.25; background: rgba(255,255,255,.04); }
+.grade button small { display: block; font-size: 10.5px; color: var(--ink-3); }
+.g-good { background: var(--grad) !important; color: var(--acc-ink); border-color: transparent !important; }
+.g-good small { color: rgba(29,28,27,.6) !important; }
+.side-stats { display: grid; gap: 10px; }
+.stat { padding: 14px 16px; border-radius: var(--r-tile); background: var(--glass-in); border: 1px solid var(--line-soft); }
+.stat.dark { background: var(--tile-dark); border-color: transparent; }
+.stat .num { font-size: 30px; margin: 6px 0; }
+.goal-input { width: 60px; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 3px 10px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+.cal i { aspect-ratio: 1; border-radius: 4px; background: rgba(255,255,255,.08); }
+.cal i.l1 { background: rgba(167,139,250,.3); } .cal i.l2 { background: rgba(167,139,250,.65); } .cal i.l3 { background: var(--acc-2); }
+.unit-head h1 { font-size: clamp(26px, 3.2vw, 40px); line-height: 1.1; }
+.big-num { font-family: var(--f-num); font-weight: 300; font-size: 56px; line-height: 1; }
+.notebook h3 { font-size: 16px; margin: 24px 0 10px; display: flex; align-items: center; gap: 12px; }
+
+/* ---- live.js components ---- */
+.subnav { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 22px; }
+.subnav button { border: 1px solid var(--line-soft); background: rgba(255,255,255,.04); color: var(--ink-2); padding: 7px 15px; border-radius: 999px; font-size: 12px; }
+.subnav button[aria-current="true"] { background: var(--grad); color: var(--acc-ink); border-color: transparent; font-weight: 500; }
+.subnav .count, .navcap .count { font-family: var(--f-num); font-size: 10px; }
+.home .home-note.tile { width: 320px; padding: 16px 18px; }
+.todo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.todo button { text-align: left; border: 1px solid var(--line-soft); background: rgba(255,255,255,.05); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
+.todo button:hover { border-color: var(--acc); }
+.todo b { font-family: var(--f-num); font-weight: 300; font-size: 22px; line-height: 1; }
+.todo span { font-size: 11px; color: var(--ink-2); line-height: 1.25; }
+.robot-host { position: absolute; left: 50%; bottom: 40px; transform: translateX(-10%); width: clamp(150px, 14vw, 220px); pointer-events: auto; }
+.robot { width: 100%; height: auto; display: block; cursor: pointer; filter: drop-shadow(0 30px 30px rgba(0,0,0,.45)); animation: bob 4s ease-in-out infinite; }
+.robot:hover { filter: drop-shadow(0 30px 30px rgba(0,0,0,.45)) drop-shadow(0 0 22px rgba(167,139,250,.6)); }
+@keyframes bob { 50% { transform: translateY(-12px) rotate(-1.5deg); } }
+.robot .blink { animation: blink 5s infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.robot .ant { animation: ant 1.6s ease-in-out infinite; }
+@keyframes ant { 50% { opacity: .35; } }
+.robot-bubble { position: absolute; bottom: 100%; left: 60%; white-space: nowrap; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--mat-dark); border: 1px solid rgba(255,255,255,.2); font-size: 12px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+@media (prefers-reduced-motion: reduce) { .robot, .robot .blink, .robot .ant { animation: none; } }
+@media (max-width: 980px) { .robot-host { position: relative; left: auto; bottom: auto; transform: none; width: 130px; order: -1; } }
+
+.hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.hcard { text-align: left; border-radius: var(--r-tile); padding: 18px; background: var(--glass-in); border: 1px solid var(--line-soft); color: var(--ink); display: flex; flex-direction: column; gap: 8px; }
+.hcard:hover { border-color: var(--acc); }
+.hcard .big { font-family: var(--f-num); font-weight: 300; font-size: 38px; line-height: 1; }
+.hcard h3 { font-size: 17px; }
+.gtxt { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 14.5px; color: var(--ink-2); max-width: 68ch; margin: 8px 0 0; }
+.sec-h { font-size: 18px; margin: 28px 0 12px; font-weight: 400; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.sec-h small { font-family: var(--f-ui); font-size: 12px; color: var(--ink-3); }
+
+.wcards { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+@media (max-width: 980px) { .wcards { grid-template-columns: minmax(0, 1fr); } }
+.wcard { border-radius: 26px; padding: 26px; min-height: 380px; background: linear-gradient(160deg, rgba(167,139,250,.16), rgba(94,234,212,.07) 60%, rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.22); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; position: relative; }
+.wcard .pic { font-size: clamp(72px, 9vw, 112px); line-height: 1.1; filter: drop-shadow(0 14px 24px rgba(0,0,0,.35)); }
+.wcard .wen { font-family: var(--f-head); font-size: clamp(28px, 3.4vw, 42px); font-weight: 400; line-height: 1.1; overflow-wrap: anywhere; }
+.wcard .ipa { font-family: var(--f-ui); color: var(--acc-3); font-size: 15px; min-height: 1.4em; }
+.wcard .wuk { font-size: 19px; color: var(--ink); }
+.wcard .wuk.hidden { filter: blur(8px); cursor: pointer; user-select: none; }
+.wcard .wex { font-size: 14px; color: var(--ink-2); max-width: 52ch; font-style: italic; }
+.wcard .mnem { font-size: 13px; color: var(--ink-2); max-width: 52ch; border-top: 1px solid var(--line-soft); padding-top: 10px; margin-top: 4px; }
+.wcard .flag { position: absolute; top: 16px; right: 16px; }
+.wcard .cnt { position: absolute; top: 20px; left: 22px; font-family: var(--f-num); font-size: 12px; color: var(--ink-3); }
+.media-links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: auto; padding-top: 12px; }
+.media-links a { font-size: 11.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; background: rgba(255,255,255,.04); }
+.media-links a:hover { border-color: var(--acc-2); }
+.flagbtn { border: 1px solid var(--line); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font-size: 11.5px; }
+.flagbtn.on { background: rgba(244,114,182,.2); border-color: #f472b6; color: #fbcfe8; }
+.chiplist { display: flex; flex-wrap: wrap; gap: 6px; }
+.wchip { border: 1px solid var(--line-soft); background: rgba(255,255,255,.05); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; color: var(--ink); display: inline-flex; gap: 6px; align-items: center; }
+.wchip small { color: var(--ink-3); }
+.wchip.on { border-color: var(--acc-2); }
+
+.chatbox { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; height: calc(100% - 4px); min-height: 520px; max-width: 900px; }
+.msgs { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 6px 4px; min-height: 300px; max-height: 58vh; }
+.msg { max-width: 78%; padding: 11px 15px; border-radius: 18px; font-size: 14.5px; line-height: 1.5; }
+.msg.me { align-self: flex-end; background: var(--grad); color: var(--acc-ink); border-bottom-right-radius: 6px; }
+.msg.ai { align-self: flex-start; background: rgba(255,255,255,.08); border: 1px solid var(--line-soft); border-bottom-left-radius: 6px; }
+.msg .tools { display: flex; gap: 6px; margin-top: 6px; }
+.msg .tools button { border: 0; background: none; color: var(--ink-3); font-size: 11.5px; padding: 0; }
+.msg .ua { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+.fixes { align-self: flex-end; max-width: 78%; font-size: 12.5px; padding: 8px 12px; border-radius: 14px; background: rgba(94,234,212,.08); border: 1px dashed rgba(94,234,212,.5); }
+.fixes s { color: var(--bad); } .fixes ins { color: var(--ok); text-decoration: none; font-weight: 500; }
+.composer { display: flex; gap: 8px; align-items: flex-end; }
+.composer textarea { flex: 1; min-width: 0; resize: none; border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 20px; padding: 11px 16px; color: var(--ink); font: inherit; font-size: 14px; min-height: 46px; max-height: 140px; }
+.micbtn { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--ink); display: grid; place-items: center; flex: none; }
+.micbtn svg { width: 19px; height: 19px; }
+.micbtn.rec { background: #f472b6; color: #1d1020; border-color: transparent; animation: pdot 1.4s infinite; }
+.typing { color: var(--ink-3); font-size: 12.5px; }
+
+.say-target { font-family: var(--f-head); font-size: clamp(20px, 2.4vw, 28px); line-height: 1.5; }
+.say-target .ok { color: var(--ok); } .say-target .miss { color: var(--bad); text-decoration: underline wavy; text-underline-offset: 5px; }
+.heard { font-size: 15px; color: var(--ink-2); min-height: 1.5em; margin-top: 8px; }
+.heard .extra { color: #fbbf24; }
+
+.dlg { display: grid; gap: 8px; max-width: 760px; }
+.dline { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.dline b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc-3); font-weight: 500; }
+.dline .tx { font-size: 16px; line-height: 1.9; }
+.dline .tu { font-size: 13px; color: var(--ink-3); }
+.dline.playing .tx { color: #fff; text-shadow: 0 0 12px rgba(167,139,250,.6); }
+.sit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.sit { text-align: left; border: 1px solid var(--line-soft); background: rgba(255,255,255,.05); color: var(--ink); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.sit:hover, .sit[aria-pressed="true"] { border-color: var(--acc); background: rgba(167,139,250,.12); }
+.sit .e { font-size: 24px; } .sit small { color: var(--ink-3); font-size: 11.5px; }
+
+.lyrics { display: grid; gap: 2px; max-width: 900px; }
+.lyr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 7px 10px; border-radius: 10px; }
+.lyr:hover { background: rgba(255,255,255,.05); }
+.lyr .l1 { font-size: 15.5px; } .lyr .l2 { font-size: 14px; color: var(--ink-2); }
+.lyr.sec { margin-top: 12px; color: var(--ink-3); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+@media (max-width: 720px) { .lyr { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.notes-list { display: grid; gap: 6px; margin-top: 10px; }
+.notes-list div { padding: 10px 14px; border-radius: 14px; background: var(--glass-in); border: 1px solid var(--line-soft); font-size: 13.5px; }
+textarea.big { width: 100%; min-height: 180px; border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 18px; padding: 14px 16px; color: var(--ink); font: inherit; font-size: 14px; resize: vertical; }
+input.field { border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 999px; padding: 10px 16px; color: var(--ink); min-width: 0; }
+select.field { -webkit-appearance: none; appearance: none; border: 1px solid var(--line-soft); background: rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='rgba(245,243,240,.7)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center; border-radius: 999px; padding: 10px 36px 10px 16px; color: var(--ink-2); font: inherit; font-size: 12px; min-width: 0; max-width: 100%; cursor: pointer; transition: border-color .15s, color .15s; }
+select.field:hover { border-color: var(--line); color: var(--ink); }
+select.field:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+select.field.on { border-color: var(--acc); color: var(--ink); background-color: rgba(167,139,250,.16); }
+select.field option, select.field optgroup { background: #1e1d1c; color: #f5f3f0; }
+
+.game { max-width: 820px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mtile { min-height: 74px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink); font-size: 14px; padding: 8px; }
+.mtile.sel { border-color: var(--acc); background: rgba(167,139,250,.2); }
+.mtile.done { opacity: .2; pointer-events: none; border-color: var(--ok); }
+.mtile.bad { border-color: var(--bad); }
+.timer { font-family: var(--f-num); font-size: 28px; font-weight: 300; }
+.scr { font-family: var(--f-head); font-size: 34px; letter-spacing: .1em; margin: 12px 0; }
+.res-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.res-links a { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 18px; background: var(--glass-in); border: 1px solid var(--line-soft); color: var(--ink); text-decoration: none; }
+.res-links a:hover { border-color: var(--acc); }
+.res-links a b { font-weight: 500; font-size: 14px; } .res-links a span { font-size: 12.5px; color: var(--ink-2); } .res-links a small { font-size: 11px; color: var(--acc-3); }
+.rulebox { padding: 16px 18px; border-radius: 18px; background: rgba(167,139,250,.1); border: 1px solid rgba(167,139,250,.35); display: grid; gap: 6px; font-size: 14px; }
+.rulebox b { color: #ddd6fe; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .unit-card, .w { transition: none; } }
+@media (max-width: 980px) {
+  .frame { grid-template-columns: minmax(0,1fr); }
+  .rail { order: 2; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .ring-box { width: 124px; height: 124px; }
+  .review { grid-template-columns: minmax(0,1fr); }
+  .stage { flex: none; height: auto; min-height: 640px; }
+}
+@media (max-width: 720px) {
+  body { padding-block: 10px 24px; }
+  .frame { padding: 8px; border-radius: 24px; }
+  .rail { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .rail .first { grid-column: 1 / -1; }
+  .icocap { display: none; }
+  .stage { min-height: 78vh; }
+  #view { padding: 20px 16px; }
+  .home { padding: 0 18px 22px; }
+  .home-note { display: none; }
+  .panel { padding: 16px; }
+  .rule { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .wrow { grid-template-columns: minmax(0,1fr) minmax(0,1fr); border-radius: var(--r-sm); }
+  .add-form { grid-template-columns: minmax(0,1fr); }
+  .match-row { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .sent { font-size: 16.5px; }
+}
+/* light mode for slower computers: no live blur behind glass cards */
+/* desktop: whole platform fits one screen, rail is compact and never pushes the page to scroll */
+@media (min-width: 981px) {
+  .frame { height: calc(100dvh - 20px); min-height: 520px; } .stage { min-height: 0; }
+  .rail { gap: 8px; min-height: 0; overflow: hidden auto; scrollbar-width: none; } .rail::-webkit-scrollbar { display: none; }
+  .rail .tile { padding: 12px 14px; flex: none; }
+  .rail .acc-row { margin-top: 10px; padding: 6px 8px; } .rail .acc-ava { width: 30px; height: 30px; }
+  .rail .acc-cap { margin-top: 8px; } .rail .lv-dots { margin: 8px 0 10px; } .rail .acc-pts { margin-bottom: 10px; } .rail .acc-pts span { padding: 5px 8px; }
+  .rail .kpi .num { font-size: 30px; }
+  .rail .ring-tile .cap2, .rail .dark .cap2 { margin-top: 2px; }
+  .rail .ring-box { width: 116px; height: 116px; margin-top: 4px; } .rail .ring-box .sub { bottom: 20px; }
+  .rail .dark .circ-ico { display: none; } .rail .dark .num { font-size: 34px !important; margin-top: 8px; }
+  .rail .grad-bar { height: 14px; margin-top: 8px; } .rail .streak-line { margin-top: 8px; }
+  .rail .today-tile .cap, .rail .me-tile .cap { margin-bottom: 6px !important; }
+  .rail .tt-grid button { padding: 5px 8px; } .rail .tt-grid b { font-size: 15px; line-height: 1.2; }
+  .rail .me-grid button { width: 38px; height: 38px; flex-basis: 38px; } .rail .me-grid svg { width: 18px; height: 18px; }
+  .stage:not(.inner) .home.home2 { height: 100%; box-sizing: border-box; } .stage:not(.inner) .home2 .hp { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}
+@media (min-width: 981px) and (max-height: 940px) {
+  .rail .cap2, .rail .acc-cap { display: none; }
+  .rail .lv-dots { margin: 8px 0; } .rail .kpi .num { font-size: 24px; } .rail .kpi .mbar { display: none; }
+  .rail .ring-box { width: 92px; height: 92px; } .rail .ring-box .sub { bottom: 13px; font-size: 9.5px; } .rail .ring-box .num { font-size: 17px; }
+  .rail .dark .num { font-size: 28px !important; margin-top: 4px; } .rail .grad-bar { height: 10px; }
+  .rail .tt-grid span { font-size: 10px; }
+}
+@media (min-width: 981px) and (max-height: 780px) {
+  .rail .tile { padding: 10px 12px; } .rail .acc-row { margin-top: 8px; }
+  .rail .tt-grid button { flex-direction: row; align-items: baseline; gap: 5px; padding: 4px 7px; } .rail .tt-grid span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rail .kpi { display: none; } .rail .acc-pts { margin-bottom: 0; } .rail .grad-bar, .rail .pline, .rail .streak-line { display: none; }
+  .rail .ring-box { width: 78px; height: 78px; } .rail .ring-box .sub { display: none; }
+}
+.ring-tile .cap { text-align: left; } .ring-tile .cap2 { text-align: left; }
+.g2 { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.g2-top { display: flex; align-items: baseline; gap: 6px; } .g2-top .num { font-size: 34px; } .g2-of { font-size: 13px; color: var(--ink-2); } .g2-top em { margin-left: auto; font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(94,234,212,.15); color: #5eead4; }
+.g2-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } .g2-bar i { display: block; height: 100%; border-radius: 4px; background: var(--grad); box-shadow: 0 0 12px rgba(94,234,212,.5); }
+.g2 small { font-size: 11.5px; color: var(--ink-3); }
+@media (min-width: 981px) and (max-height: 780px) { .g2 { gap: 5px; margin-top: 6px; } .g2-top .num { font-size: 24px; } .g2-bar { height: 6px; } }
+.lowfx{--mat:rgba(24,26,38,.86);--mat-dark:rgba(12,13,20,.92)}.lowfx *,.lowfx *::before,.lowfx *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.lowfx .tile,.lowfx .hp,.lowfx .navcap,.lowfx .icocap,.lowfx .side-pill,.lowfx .pop{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+#sndPanel{position:fixed;z-index:300;width:min(300px,calc(100vw - 16px));padding:14px;border-radius:20px;background:rgba(23,22,42,.96);color:#fff;border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.5);backdrop-filter:blur(16px);font-size:14px}
+.sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.sp-x{background:none;border:0;color:#fff;font-size:16px;cursor:pointer;opacity:.7}
+.sp-main{width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer;text-align:left}.sp-main.on{background:rgba(94,234,212,.16);border-color:#5eead4}
+.sp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.1);cursor:pointer}.sp-row small{display:block;opacity:.65;font-size:12px}.sp-row input{width:20px;height:20px;accent-color:#5eead4}
+.sp-l{margin:10px 0 6px;opacity:.8;font-size:13px}.sp-tracks{display:flex;flex-direction:column;gap:5px}.sp-tracks button{padding:8px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.sp-tracks button.sel{border-color:#facc15;background:rgba(250,204,21,.16)}
+#sndIco.muted .sw{display:none}#sndIco:not(.muted) .sx{display:none}#sndIco[aria-pressed="true"]{color:var(--acc)}
+.play-btn { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 10px 24px 10px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(16,16,30,.5); backdrop-filter: blur(10px); color: #fff; cursor: pointer; text-align: left; box-shadow: 0 0 0 0 rgba(167,139,250,.5); animation: pbPulse 2.6s infinite; }
+.play-btn .pb-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: var(--acc-ink); font-size: 16px; }
+.play-btn b { display: block; font: 500 16px Unbounded, Montserrat, sans-serif; } .play-btn small { display: block; font-size: 12px; opacity: .75; margin-top: 2px; }
+@keyframes pbPulse { 0% { box-shadow: 0 0 0 0 rgba(167,139,250,.45); } 70% { box-shadow: 0 0 0 16px rgba(167,139,250,0); } 100% { box-shadow: 0 0 0 0 rgba(167,139,250,0); } }
+@media (prefers-reduced-motion: reduce) { .play-btn { animation: none; } }
+.opt.sel { outline: 2px solid #facc15; outline-offset: 1px; background: rgba(250,204,21,.16); }
+.rule-btn { margin: -4px 0 10px; }
+
+/* top bar: city controls live in the top menu, with hover hints */
+.icocap { align-items: center; position: relative; z-index: 30; }
+.icocap .ico-sep { width: 1px; height: 22px; background: rgba(255,255,255,.18); margin: 0 3px; }
+.icocap button { position: relative; cursor: pointer; transition: transform .15s, background .15s; }
+.icocap button:hover { transform: translateY(-1px); background: rgba(255,255,255,.16); }
+[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px); white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: rgba(18,16,34,.96); color: #fff; font: 600 12px Inter, sans-serif; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 400; }
+@media (hover: hover) { [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); } }
+.icocap button:last-child[data-tip]::after { left: auto; right: 0; transform: translateY(-4px); }
+@media (hover: hover) { .icocap button:last-child[data-tip]:hover::after { transform: none; } }
+@media (max-width: 720px) {
+  .top { flex-wrap: wrap; }
+  .icocap { display: flex; order: 3; width: 100%; justify-content: center; padding: 4px; }
+  .icocap button { width: 38px; height: 38px; }
+}
+
+/* review button: own icon (flash cards + spark) and its own warm colour */
+.navcap button.rev-btn { background: linear-gradient(135deg,#fb923c,#f43f5e); color: #fff; border-color: transparent; box-shadow: 0 6px 18px rgba(244,63,94,.35); }
+.navcap button.rev-btn[aria-current="true"] { box-shadow: 0 0 0 2px #fff inset, 0 6px 18px rgba(244,63,94,.45); }
+.navcap button.rev-btn svg { width: 17px; height: 17px; }
+.rev-btn .rev-n { background: #fff; color: #e11d48; box-shadow: none; } .rev-btn .rev-n.zero { background: #22c55e; color: #fff; }
+/* top icons: each has its own colour, never the logo gradient */
+.icocap button { --c: #e5e7eb; color: var(--c); }
+#dayIco { --c: #a78bfa; } #sndIco { --c: #fb923c; } #syncIco { --c: #4ade80; } #icoNotes { --c: #facc15; } #icoSound { --c: #f472b6; } #icoWords { --c: #60a5fa; }
+.icocap button[aria-pressed="true"] { background: var(--c); color: #16142a; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
+#sndIco[aria-pressed="true"] { color: #16142a; }
+.icocap button:hover { background: color-mix(in srgb, var(--c) 22%, transparent); }
+.icocap button[aria-pressed="true"]:hover { background: var(--c); }
+/* Lana: city buttons live in a tray under «⋯»; it slides down smoothly and never moves the top bar */
+.icocap { position: relative; }
+.ico-tray { position: absolute; top: 50%; right: calc(100% + 6px); z-index: 5; margin-top: -26px; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: var(--mat-dark, rgba(12,13,20,.92)); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 14px 34px rgba(0,0,0,.35);
+  opacity: 0; visibility: hidden; transform: translateX(16px); transform-origin: right center; clip-path: inset(0 0 0 100% round 999px); transition: opacity .3s ease, transform .35s cubic-bezier(.2,.8,.2,1), clip-path .4s cubic-bezier(.2,.8,.2,1), visibility 0s linear .4s; }
+.icocap.open .ico-tray { opacity: 1; visibility: visible; transform: none; clip-path: inset(0 0 0 0 round 999px); transition: opacity .25s ease, transform .35s cubic-bezier(.2,.8,.2,1), clip-path .4s cubic-bezier(.2,.8,.2,1), visibility 0s; }
+.ico-tray [data-tip]::after { top: calc(100% + 8px); }
+#icoMore { --c: #e9d5ff; } #icoMore svg { transition: transform .35s ease; } .icocap.open #icoMore { background: rgba(233,213,255,.18); } .icocap.open #icoMore svg { transform: rotate(90deg); } .icocap.open #icoMore::after { display: none; }
+@media (max-width: 720px) { .icocap { width: auto; align-self: flex-end; margin-left: auto; } .ico-tray { max-width: calc(100vw - 24px); } }
+@media (prefers-reduced-motion: reduce) { .ico-tray { transition: opacity .2s, visibility 0s linear .2s; transform: none; clip-path: none; } .icocap.open .ico-tray { transition: opacity .2s; } }
+</style>
+
+<canvas id="city" aria-hidden="true"></canvas>
+<div class="frame">
+  <aside class="rail" aria-label="Статистика">
+    <div class="tile first">
+      <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true" fill="currentColor"><circle cx="7" cy="7" r="4.4"/><circle cx="19" cy="7" r="4.4"/><circle cx="7" cy="19" r="4.4"/><circle cx="19" cy="19" r="4.4"/><rect x="9" y="9" width="8" height="8" rx="1"/></svg><span>Lailish 1.0</span></div>
+      <button class="acc-row" data-go="account" title="Мій акаунт"><span class="acc-ava" id="accAva">L</span><span class="acc-t"><b id="accName">Лана</b><small id="accSub">Мій акаунт ›</small></span><span class="acc-lv" id="accLv">A1</span></button>
+      <div class="acc-cap">Мій рівень зараз</div>
+      <div class="lv-dots" id="lvDots"></div>
+      <div class="acc-pts"><span title="Монети за завдання"><i>🪙</i><b id="kpiCoins">0</b><small>монет</small></span><span title="Зірки за якість"><i>★</i><b id="kpiStars">0</b><small>зірок</small></span></div>
+      <div class="kpi"><span class="num" id="kpiWords">0</span><span class="sep"></span><span><small>слів у банку<br><em>збережені тобою</em></small><span class="mbar" style="display:block"></span></span></div>
+    </div>
+    <div class="tile ring-tile">
+      <div class="cap">Мета на день</div><div class="cap2">слова на повторення сьогодні</div>
+      <div id="goalRing"></div>
+    </div>
+    <div class="tile dark">
+      <div class="lbl2">Прогрес курсу</div><div class="cap2">лише те, що пройдено й перевірено</div>
+      <div class="circ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg></div>
+      <div class="num" style="font-size:44px"><span class="shine" id="kpiProg">0%</span><span class="pdot"></span></div>
+      <div class="pline" id="progPath" title="Скільки уроків A1–C2 пройдено і перевірено"><i class="pl-fill"><b class="pl-run"></b></i><s class="pl-tip"></s></div>
+      <div class="streak-line"><span id="streakTxt">Streak 0 days</span><span id="mastTxt">0 learned</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="top-acc" data-go="account" aria-label="Мій акаунт"><span class="acc-ava" id="accAva2">Л</span><span class="acc-lv" id="accLv2">A1</span></button>
+      <nav class="navcap" id="nav" aria-label="Розділи"></nav>
+      <div class="icocap">
+        <button id="dayIco" aria-label="Місто: день / ніч" data-tip="День / ніч у місті"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+        <button id="sndIco" aria-label="Звуки міста" data-tip="Звуки міста і музика" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="sw" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="sx" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <button id="syncIco" aria-label="Стан збереження" data-tip="Збереження прогресу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg></button>
+        <i class="ico-sep" aria-hidden="true"></i>
+        <button id="icoNotes" data-tip="Словник з дошки" aria-label="Словник з дошки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8l4 4-4 4-4-4z"/></svg></button>
+        <button id="icoSound" data-tip="Автовимова слів" aria-label="Автовимова в повторенні"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+        <button id="icoWords" data-tip="Мої слова" aria-label="Мої слова"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8l8-5 8 5-8 5z"/><path d="M4 12l8 5 8-5M4 16l8 5 8-5"/></svg></button>
+        <button id="icoMore" class="ico-more" type="button" aria-expanded="false" aria-label="Налаштування міста" data-tip="Ще кнопки"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      </div>
+    </header>
+    <main class="stage" id="stage" tabindex="-1">
+      <div class="veil"></div>
+      <button class="stage-x" id="stageX" type="button" data-go="home" aria-label="Закрити й повернутися на головну" title="Закрити">✕</button>
+      <div id="view"></div>
+    </main>
+  </div>
+</div>
+<div id="popHost"></div>
+<div class="toast" id="toast" hidden></div>
+<span id="saveState" hidden></span>
+
+<script>
+(() => { const cap = document.querySelector(".icocap"), more = document.getElementById("icoMore"); if (!cap || !more) return;
+  const tray = document.createElement("div"); tray.className = "ico-tray"; [...cap.children].filter(x => x !== more).forEach(x => tray.appendChild(x)); cap.insertBefore(tray, more);
+  const set = on => { cap.classList.toggle("open", on); more.setAttribute("aria-expanded", on ? "true" : "false"); more.dataset.tip = on ? "Сховати" : "Ще кнопки"; };
+  more.addEventListener("click", e => { e.stopPropagation(); set(!cap.classList.contains("open")); });
+  tray.addEventListener("click", e => { if (e.target.closest("button")) setTimeout(() => set(false), 500); });
+  document.addEventListener("pointerdown", e => { if (cap.classList.contains("open") && !cap.contains(e.target) && !e.target.closest(".pop, #popHost, .side-pop, .snd-pop")) set(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") set(false); });
+})();
+</script>
+<script src="content.js"></script>
+<script src="more.js"></script>
+<script src="board-words.js"></script>
+<script src="verbs.js"></script>
+<script src="levels.js"></script>
+<script src="vis.js"></script>
+<script src="city.js"></script>
+<script src="sound.js"></script>
+<script>
+(() => {
+"use strict";
+const C = window.COURSE;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const dayAdd = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const norm = s => String(s || "").toLowerCase().replace(/[’`]/g, "'").replace(/[.!?,;:"«»()]/g, " ").replace(/\s+/g, " ").trim();
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// 8 meetings with each word: learn today, then tomorrow, +3, +5, a week, 2 weeks, 3 weeks, a month; after that once a month forever
+const INTERVALS = [0, 1, 3, 5, 7, 14, 21, 30];
+const MASTER = 7;
+
+/* ---------------- Glyphs (no mascots) ---------------- */
+function mark(size = 44) { return `<span class="circ-ico" style="width:${size}px;height:${size}px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="width:${size / 2}px;height:${size / 2}px"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg></span>`; }
+const fox = mark, bear = mark, robot = mark;
+
+/* ---------------- Living city (city.js) ---------------- */
+const City = window.makeCity ? window.makeCity(document.getElementById("city")) : { start() {}, setDim() {}, setMode() {}, getMode() { return "auto"; }, isNight() { return false; } };
+try { const m = localStorage.getItem("lana-citymode"); if (m) City.setMode(m); } catch (e) {}
+
+/* ---------------- Dictionary ---------------- */
+const DICT = new Map();
+const BOARD = [...C.notebook.map(([d, ws]) => ["Нотатки · " + d, "Note panel", ws]), ...(window.BOARD_WORDS || [])];
+function addDict(en, uk, prio) {
+  const variants = new Set();
+  en.split(/\s*[—–]\s*|\s+\/\s+|\s*\/\s*/).forEach(p => {
+    p = p.replace(/\(.*?\)/g, "").replace(/\.\.\./g, "").trim();
+    if (p) variants.add(norm(p));
+  });
+  variants.add(norm(en.replace(/\(.*?\)/g, "")));
+  variants.forEach(k => { if (!k) return; if (!DICT.has(k) || prio) DICT.set(k, uk); });
+}
+(function buildDict() {
+  const g = C.glossary.split("|"); for (let i = 0; i + 1 < g.length; i += 2) addDict(g[i], g[i + 1], false);
+  C.notebook.forEach(([, ws]) => ws.forEach(s => { const [e, u] = s.split("|"); addDict(e, u, true); }));
+  BOARD.forEach(([, , ws]) => ws.forEach(s => { const [e, u] = s.split("|"); addDict(e, u, false); }));
+  (window.IRREGULAR || []).forEach(([, , vs]) => vs.forEach(([a, b, c, u]) => { addDict(a, u, false); }));
+  C.levels.forEach(l => l.units.forEach(u => u.vocab.forEach(s => { const [e, uk] = s.split("|"); addDict(e, uk, true); })));
+})();
+const IRREG = { went: "go", gone: "go", bought: "buy", brought: "bring", saw: "see", seen: "see", took: "take", taken: "take", made: "make", ate: "eat", eaten: "eat", got: "get", came: "come", felt: "feel", left: "leave", sat: "sit", drove: "drive", threw: "throw", caught: "catch", knew: "know", grew: "grow", was: "be", were: "be", been: "be", had: "have", did: "do", done: "do", found: "find", gave: "give", told: "tell", said: "say", thought: "think", children: "child", feet: "foot", teeth: "tooth", men: "man", women: "woman", woke: "wake", sang: "sing", understood: "understand", broke: "break", broken: "break", lost: "lose", wrote: "write", spoke: "speak", ran: "run", swam: "swim", drank: "drink" };
+function lemmas(w) {
+  const out = [w]; if (IRREG[w]) out.push(IRREG[w]);
+  if (w.endsWith("'s")) out.push(w.slice(0, -2));
+  if (w.endsWith("ies")) out.push(w.slice(0, -3) + "y");
+  if (w.endsWith("es")) out.push(w.slice(0, -2));
+  if (w.endsWith("s")) out.push(w.slice(0, -1));
+  if (w.endsWith("ied")) out.push(w.slice(0, -3) + "y");
+  if (w.endsWith("ed")) { out.push(w.slice(0, -2), w.slice(0, -1)); if (/(.)\1ed$/.test(w)) out.push(w.slice(0, -3)); }
+  if (w.endsWith("ing")) { const b = w.slice(0, -3); out.push(b, b + "e"); if (/(.)\1$/.test(b)) out.push(b.slice(0, -1)); }
+  if (w.endsWith("er")) out.push(w.slice(0, -2), w.slice(0, -1));
+  if (w.endsWith("est")) out.push(w.slice(0, -3), w.slice(0, -2));
+  if (w.endsWith("ly")) out.push(w.slice(0, -2));
+  return out;
+}
+function lookup(word) { const w = norm(word); if (!w) return null; for (const l of lemmas(w)) if (DICT.has(l)) return { key: l, uk: DICT.get(l) }; return null; }
+
+/* ---------------- State & persistence ---------------- */
+const LS_KEY = "lana-english-v1";
+const blank = () => ({ v: 1, updatedAt: 0, words: {}, days: {}, units: {}, goal: 15, tests: {} });
+let S = blank();
+try { const raw = localStorage.getItem(LS_KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+let dbDoc = null, saveTimer = null, cloud = "local";
+function setSaveState(t) { $("#saveState").textContent = t; const b = document.getElementById("syncIco"); if (b) { b.classList.toggle("cloud-ok", /✓/.test(t)); b.title = t === "Збережено ✓" ? "Прогрес збережено у твоєму акаунті: він не зникне й відкриється на будь-якому пристрої" : t === "Збережено на пристрої" ? "Прогрес збережено на цьому пристрої (у браузері). Увійди в акаунт Claude, щоб він був і на інших пристроях" : t; } }
+// device settings that should follow her to any device (level, mascot, tour seen, sound, chat history…)
+const SYNC_KEYS = ["lana-glevel", "lana-onb", "lana-mascot", "lana-mix", "lana-sound", "lana-citymode", "lana-autosay", "lana-tr", "lana-chat", "lana-chatsay", "lana-lvl", "lana-wd-draft", "lana-enrich"];
+function packLS() { const o = {}; try { for (const k of SYNC_KEYS) { const v = localStorage.getItem(k); if (v != null && v.length < 60000) o[k] = v; } } catch (e) {} return o; }
+function unpackLS(o) { if (!o) return; try { for (const k of SYNC_KEYS) if (o[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); } catch (e) {} }
+function persist() {
+  try { window.APP && APP.HIST && APP.HIST.sync(); } catch (e) {}
+  S.updatedAt = Date.now(); S.ls = packLS();
+  { const c = (S.game && S.game.coins) || 0; if (S.lastCoins != null && c > S.lastCoins) { const d = today(); S.days[d] = S.days[d] || {}; S.days[d].coins = (S.days[d].coins || 0) + (c - S.lastCoins); } S.lastCoins = c; }
+  try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+  setSaveState(dbDoc ? "Зберігаю…" : "Збережено на пристрої");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (!dbDoc) return;
+    try { await dbDoc.set(JSON.parse(JSON.stringify(S))); setSaveState("Збережено ✓"); }
+    catch (e) { setSaveState("Збережено на пристрої"); }
+  }, 1200);
+}
+async function wipeAll() {
+  try { Object.keys(localStorage).filter(k => /^lana/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  S = blank(); S.updatedAt = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+  try { if (dbDoc) await dbDoc.set(JSON.parse(JSON.stringify(S))); } catch (e) {}
+  location.hash = "#home"; location.reload();
+}
+function bump(field, n = 1) { const d = today(); S.days[d] = S.days[d] || {}; S.days[d][field] = (S.days[d][field] || 0) + n; }
+(async function initCloud() {
+  try {
+    if (!window.claude || !window.claude.use) { setSaveState("Збережено на пристрої"); return; }
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db || !user) { setSaveState("Збережено на пристрої"); return; }
+    const id = await user.id(); if (!id) { setSaveState("Збережено на пристрої"); return; }
+    const ref = db.doc("data/users/" + id + "/state");
+    const timer = setTimeout(() => setSaveState("Збережено на пристрої"), 10000);
+    const snap = await ref.get(); clearTimeout(timer);
+    dbDoc = ref;
+    if (snap.exists) {
+      const remote = Object.assign(blank(), snap.data());
+      if ((remote.updatedAt || 0) > (S.updatedAt || 0)) { S = remote; unpackLS(S.ls); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} render(); }
+      else if ((S.updatedAt || 0) > (remote.updatedAt || 0)) await ref.set(JSON.parse(JSON.stringify(S)));
+    } else if (S.updatedAt) await ref.set(JSON.parse(JSON.stringify(S)));
+    setSaveState("Збережено ✓");
+  } catch (e) { setSaveState("Збережено на пристрої"); }
+})();
+let sampleFn; const getSample = async () => { if (sampleFn !== undefined) return sampleFn; try { sampleFn = window.claude?.use ? await claude.use("sample") : null; } catch (e) { sampleFn = null; } return sampleFn; };
+getSample();
+
+/* ---------------- Speech ---------------- */
+// Lana: NO robot voice anywhere. Inside claude.ai only the character's own voice (tts). Browser voices only on her own site, and only natural-sounding ones.
+window.niceVoice = (idx = 0) => {
+  try { if (window.claude && claude.use) return null; const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && /natural|neural|online|google|siri|samantha|daniel|karen|moira|serena|premium|enhanced|aria|jenny|sonia|libby|ava|evan|zoe/i.test(v.name)); return vs.length ? vs[Math.max(0, idx) % vs.length] : null; } catch (e) { return null; }
+};
+let voiceWarned = false;
+window.noVoiceHint = () => { if (voiceWarned) return; voiceWarned = true; try { (window.APP && APP.toast ? APP.toast : () => {})("Голос персонажа зараз недоступний. Робот-голос я не вмикаю 🙂"); } catch (e) {} };
+let ttsCap;
+async function speak(text) {
+  const B = window.APP && window.APP.BUDDY; if (B && B.say) return B.say(text, false);
+  try {
+    if ("speechSynthesis" in window && speechSynthesis.getVoices) {
+      const v = window.niceVoice(0);
+      if (v) { const u = new SpeechSynthesisUtterance(text); u.lang = v.lang; u.rate = .92; u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); return; }
+    }
+  } catch (e) {}
+  try { const L = window.APP && APP.L; if (L && L.sayOne) return L.sayOne(text); if (ttsCap === undefined) ttsCap = window.claude?.use ? await claude.use("tts") : null; if (ttsCap) await ttsCap.speak(text, { language: "en" }); } catch (e) {}
+}
+const ICON = {
+  speak: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>`
+};
+
+/* ---------------- Words / SRS ---------------- */
+function wordKey(en) { return norm(en); }
+function hasWord(en) { return !!S.words[wordKey(en)]; }
+function addWord(en, uk, ctx, quiet) {
+  en = String(en).trim(); if (!en) return;
+  const k = wordKey(en);
+  if (S.words[k]) { if (uk && !S.words[k].uk) { S.words[k].uk = uk; persist(); } if (!quiet) toast(`«${en}» вже у списку`); return false; }
+  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), seen: 0, right: 0 };
+  bump("added"); persist(); refreshChrome();
+  if (!quiet) toast(uk ? `Додано: ${en} — ${uk}` : `Додано: ${en}. Впиши переклад`);
+  document.querySelectorAll(".w").forEach(el => { if (wordKey(el.textContent) === k) el.classList.add("saved"); });
+  return true;
+}
+function dueWords() { const t = today(); return Object.values(S.words).filter(w => w.due <= t); }
+function grade(w, g) {
+  w.seen = (w.seen || 0) + 1; w.last = today();
+  if (g === "again") { w.box = Math.max(0, w.box - 2); w.due = today(); w.miss = (w.miss || 0) + 1; if (w.miss >= 2) w.weak = true; }
+  else if (g === "hard") { w.due = dayAdd(today(), 1); }
+  else { w.right = (w.right || 0) + 1; w.box = Math.min(INTERVALS.length - 1, w.box + 1); w.due = dayAdd(today(), INTERVALS[w.box]); }
+  bump("rev"); persist();
+}
+function streak() {
+  const act = d => { const x = S.days[d]; return x && ((x.rev || 0) + (x.added || 0) + (x.test || 0) + (x.ex || 0)) > 0; };
+  let d = today(), n = 0; if (!act(d)) d = dayAdd(d, -1);
+  while (act(d)) { n++; d = dayAdd(d, -1); }
+  return n;
+}
+
+/* ---------------- Toast & popover ---------------- */
+let toastT;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2400); }
+function closePop() { $("#popHost").innerHTML = ""; }
+function placePop(pop, rect) {
+  const W = pop.offsetWidth, H = pop.offsetHeight;
+  let x = Math.min(Math.max(12, rect.left + rect.width / 2 - W / 2), innerWidth - W - 12);
+  let y = rect.bottom + 10; if (y + H > innerHeight - 12) y = Math.max(12, rect.top - H - 10);
+  pop.style.left = x + "px"; pop.style.top = y + "px";
+}
+function phraseAt(el) {
+  // try 3- and 2-word phrases starting at this word
+  const words = [el]; let n = el.nextElementSibling;
+  while (n && words.length < 3) { if (n.classList.contains("w")) words.push(n); n = n.nextElementSibling; }
+  for (let len = words.length; len >= 2; len--) {
+    const txt = words.slice(0, len).map(w => w.textContent).join(" ");
+    const hit = DICT.get(norm(txt)); if (hit) return { en: txt, uk: hit };
+  }
+  return null;
+}
+function openWordPop(en, rect, ctx, opts = {}) {
+  closePop(); en = String(en).trim();
+  const found = lookup(en); const phrase = opts.el ? phraseAt(opts.el) : null;
+  const saved = S.words[wordKey(en)], known = isKnown(en);
+  let uk = saved?.uk || found?.uk || "";
+  const host = $("#popHost"), re = new RegExp("\\b(" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")\\b", "i");
+  const ctxH = ctx && ctx.length > en.length + 2 ? esc(ctx.length > 160 ? ctx.slice(0, 160) + "…" : ctx).replace(re, "<mark>$1</mark>") : "";
+  host.innerHTML = `<div class="pop" role="dialog" aria-label="Слово ${esc(en)}">
+    <div class="wc-top"><button class="wc-x" data-a="close" aria-label="Закрити">×</button>
+      <div class="wc-en">${esc(en)}</div>
+      <div class="wc-uk ${uk ? "" : "none"}" id="wcUk">${uk ? esc(uk) : "Шукаю переклад…"}</div>
+      <div class="wc-say"><button data-a="say">${ICON.speak} Послухати</button><button data-a="slow">🐢 Повільно</button></div></div>
+    <div class="wc-body">
+      ${ctxH ? `<div><div class="wc-lab">У реченні</div><div class="wc-ctx">${ctxH}</div></div>` : ""}
+      ${phrase ? `<div class="wc-phr"><span><b>${esc(phrase.en)}</b> — ${esc(phrase.uk)}</span><button data-a="addphrase">＋ фраза</button></div>` : ""}
+      ${!uk ? `<input id="popUk" placeholder="Свій переклад (необов'язково)" autocomplete="off"><button class="wc-ai" data-a="ai" hidden>✨ Перекласти ще раз</button>` : ""}
+      <div class="wc-act">
+        ${saved ? `<button class="on" data-a="noop">✓ Уже вчу</button>` : `<button class="add" data-a="add">＋ Вчити</button>`}
+        <button class="${known ? "on" : ""}" data-a="know">${known ? "✓ Знаю" : "👍 Я знаю"}</button>
+      </div></div></div>`;
+  const pop = host.firstElementChild; if (innerWidth > 640) placePop(pop, rect);
+  const ukEl = pop.querySelector("#wcUk");
+  async function aiTr(btn) {
+    const s = await getSample(); if (!s) { ukEl.textContent = "Перекладу ще немає. Можеш вписати свій."; return; }
+    if (btn) { btn.disabled = true; btn.textContent = "Перекладаю…"; }
+    try {
+      const r = await s(`Translate the English word or phrase "${en}" into Ukrainian${ctx ? ` as it is used in this sentence: "${ctx}"` : ""}. Answer with only the Ukrainian translation (1-4 words), no quotes, no explanation.`, { modelTier: "quick" });
+      const t = String(r.text || "").trim().split("\n")[0].replace(/^["«]|["»]$/g, "").slice(0, 60);
+      if (t) { uk = t; ukEl.textContent = t; ukEl.classList.remove("none"); const inp = pop.querySelector("#popUk"); if (inp) inp.value = t; if (saved) { saved.uk = t; persist(); } }
+      if (btn) { btn.disabled = false; btn.textContent = "✨ Перекласти ще раз"; btn.hidden = false; }
+    } catch (err) { ukEl.textContent = "Не вдалося перекласти. Можеш вписати свій."; }
+  }
+  if (!uk) aiTr();
+  pop.addEventListener("click", async e => {
+    const b = e.target.closest("[data-a]"), a = b?.dataset.a; if (!a) return;
+    if (a === "close") closePop();
+    if (a === "say") speak(en);
+    if (a === "slow") { if (window.APP?.L?.sayOne) { const v = window.APP.MASCOT ? window.APP.MASCOT.voice() : ["buttery", 1]; window.APP.L.sayOne(en, v[0], .7); } else speak(en); }
+    if (a === "add") { const v = pop.querySelector("#popUk")?.value.trim(); addWord(en, uk || v, ctx); b.outerHTML = `<button class="on" data-a="noop">✓ Уже вчу</button>`; refreshWords(); }
+    if (a === "know") { const on = !isKnown(en); setKnown(en, uk, on); b.classList.toggle("on", on); b.textContent = on ? "✓ Знаю" : "👍 Я знаю"; if (on) toast(`«${en}» позначено як знайоме`); refreshWords(); }
+    if (a === "addphrase") { addWord(phrase.en, phrase.uk, ctx); b.textContent = "✓ додано"; b.disabled = true; }
+    if (a === "ai") aiTr(b);
+  });
+  const inp = pop.querySelector("#popUk");
+  if (inp) { inp.addEventListener("keydown", e => { if (e.key === "Enter") pop.querySelector('[data-a="add"]')?.click(); }); if (opts.focus) inp.focus(); }
+  if (saved && inp) inp.addEventListener("change", () => { saved.uk = inp.value.trim(); persist(); });
+}
+function refreshWords() { document.querySelectorAll(".w").forEach(w => w.classList.toggle("saved", hasWord(w.textContent))); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+document.addEventListener("click", e => { if (e.target.isConnected && !e.target.closest(".pop") && !e.target.closest(".w")) closePop(); });
+
+// Single tap on a word in a text → translation; double-click anywhere on an English word → add to list
+let tapT;
+document.addEventListener("click", e => {
+  const w = e.target.closest(".w"); if (!w) return;
+  clearTimeout(tapT);
+  if (e.detail > 1) return;
+  tapT = setTimeout(() => openWordPop(w.textContent, w.getBoundingClientRect(), w.closest(".sent")?.dataset.s || "", { el: w }), 230);
+});
+document.addEventListener("dblclick", e => {
+  if (e.target.closest("input, textarea, select, button, .pop")) return;
+  clearTimeout(tapT);
+  const sel = window.getSelection(); let txt = (sel && sel.toString() || "").trim();
+  const w = e.target.closest(".w"); if (w) txt = w.textContent;
+  txt = txt.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "");
+  if (!txt || !/^[A-Za-z][A-Za-z' -]{0,40}$/.test(txt)) return;
+  const ctx = e.target.closest(".sent")?.dataset.s || "";
+  const found = lookup(txt);
+  const added = addWord(txt, found?.uk || "", ctx);
+  try { sel.removeAllRanges(); } catch (er) {}
+  if (added !== false && !found) { const r = (w || e.target).getBoundingClientRect(); openWordPop(txt, r, ctx, { el: w, focus: true }); }
+});
+
+/* ---------------- Routing ---------------- */
+let route = { view: "home" };
+const EXTRA = {}; // views registered by live.js
+const HUBS = {
+  vocab: [["words", "Мої слова"], ["cards", "Картки"], ["weak", "Підтягнути"], ["recent", "Останні уроки"], ["notes", "Словник з дошки"], ["verbs", "Неправильні дієслова"]],
+  practice: [["chat", "Чат з AI"], ["speak", "Говоріння"], ["listen", "Аудіювання"], ["reading", "Тексти"], ["songs", "Пісні"], ["games", "Ігри"]]
+};
+const hubOf = v => Object.keys(HUBS).find(k => HUBS[k].some(([id]) => id === v));
+function subnav(v) { const k = hubOf(v); if (!k) return ""; const full = route.arg ? v + "~" + route.arg.split("~")[0] : v, cur = HUBS[k].some(([id]) => id === full) ? full : v; return `<nav class="subnav side" aria-label="Підрозділи">${HUBS[k].map(([id, t]) => `<button data-go="${id}" aria-current="${id === cur}">${t}${id === "weak" && weakCount() ? ` <span class="count">${weakCount()}</span>` : ""}</button>`).join("")}</nav>`; }
+function hubWrap(v, inner) { return hubOf(v) && v !== "help" ? `<div class="hub2">${subnav(v)}<div id="xv0">${inner}</div></div>` : inner; }
+function weakCount() { return Object.values(S.words).filter(w => w.weak).length; }
+function parseHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h || h === "home") return { view: "home" };
+  if (C.levels.some(l => l.id === h)) return { view: "level", id: h };
+  if (EXTRA[h.split("~")[0]]) return { view: h.split("~")[0], arg: h.split("~").slice(1).join("~") };
+  if (h === "words") return { view: "words" };
+  if (h === "review") return { view: "review" };
+  if (h === "notes") return { view: "notes" };
+  if (h === "verbs") return { view: "verbs" };
+  const m = h.match(/^u-(.+?)(?:--(\w+))?$/); if (m) return { view: "unit", id: m[1], tab: m[2] || "text" };
+  const t = h.match(/^test-(\w+)$/); if (t && C.levels.some(l => l.id === t[1])) return { view: "leveltest", id: t[1] };
+  return { view: "home" };
+}
+function go(h) { if (location.hash === "#" + h) { route = parseHash(); render(); } else location.hash = h; }
+addEventListener("hashchange", () => { route = parseHash(); closePop(); render(); $("#stage").focus({ preventScroll: true }); scrollTo({ top: 0, behavior: "smooth" }); });
+
+function findUnit(id) { for (const l of C.levels) { const i = l.units.findIndex(u => u.id === id); if (i >= 0) return { level: l, unit: l.units[i], idx: i }; } return null; }
+function unitDone(id) { return (S.units[id]?.best || 0) >= 70; }
+function levelProgress(l) { const d = l.units.filter(u => unitDone(u.id)).length; return { done: d, total: l.units.length, pct: Math.round(d / l.units.length * 100) }; }
+
+/* ---------------- Chrome (rail + nav) ---------------- */
+function ring(val, max, label, sub) {
+  const r = 52, c = 2 * Math.PI * r, p = Math.min(1, max ? val / max : 0), a = -Math.PI / 2 + p * Math.PI * 2;
+  return `<svg viewBox="0 0 160 160" aria-hidden="true">
+  <defs><radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></radialGradient></defs>
+  <circle cx="80" cy="80" r="64" fill="url(#rg)"/>
+  ${Array.from({ length: 60 }, (_, i) => { const t = i / 60 * Math.PI * 2 - Math.PI / 2; const on = i / 60 < p; return `<line x1="${80 + Math.cos(t) * 70}" y1="${80 + Math.sin(t) * 70}" x2="${80 + Math.cos(t) * 74}" y2="${80 + Math.sin(t) * 74}" stroke="#fff" stroke-opacity="${on ? .9 : .3}" stroke-width="1"/>`; }).join("")}
+  <circle cx="80" cy="80" r="${r}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="10"/>
+  <linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#7dd3fc"/><stop offset="1" stop-color="#5eead4"/></linearGradient>
+  <circle cx="80" cy="80" r="${r}" fill="none" stroke="url(#rgA)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * p} ${c}" transform="rotate(-90 80 80)"/>
+  <circle cx="${80 + Math.cos(a) * 74}" cy="${80 + Math.sin(a) * 74}" r="3.4" fill="#5eead4"><animate attributeName="r" values="2.6;4.4;2.6" dur="2.2s" repeatCount="indefinite"/></circle></svg>
+  <span class="num">${label}</span><span class="sub">${sub}</span>`;
+}
+let autoSay = true; try { autoSay = localStorage.getItem("lana-autosay") !== "0"; } catch (e) {}
+function refreshChrome() {
+  const d = S.days[today()] || {}, rev = d.rev || 0, gdue = (window.APP && APP.ANALYSIS) ? APP.ANALYSIS.gramDue().length : 0, due = dueWords().length + gdue;
+  const all = Object.values(S.words), mastered = all.filter(w => w.box >= MASTER).length;
+  let lvNow = "A1"; try { lvNow = (window.APP && APP.gLevel && APP.gLevel()) || JSON.parse(localStorage.getItem("lana-glevel") || '"A1"') || "A1"; } catch (e) {}
+  const units = C.levels.flatMap(l => l.units), doneU = units.filter(u => unitDone(u.id)).length, pctRaw = doneU / Math.max(1, units.length) * 100, pct = doneU && pctRaw < 1 ? 1 : Math.round(pctRaw);
+  { const g = S.goal, left = Math.max(0, g - rev), p = Math.min(100, Math.round(rev / g * 100));
+    $("#goalRing").innerHTML = `<button class="g2" data-go="review" title="Відкрити повторення"><span class="g2-top"><b class="num">${rev}</b><span class="g2-of">/ ${g} слів</span><em>${p}%</em></span><span class="g2-bar"><i style="width:${p}%"></i></span><small>${left ? `ще ${left} до мети 🎯` : "мету виконано ✓"}</small></button>`; }
+  $("#kpiWords").textContent = all.length >= 1000 ? (all.length / 1000).toFixed(1).replace(/\.0$/, "") + "K" : all.length;
+  $("#kpiProg").textContent = pct + "%";
+  { const P = $("#progPath"), w = Math.max(0, Math.min(100, pctRaw)); P.style.setProperty("--p", w.toFixed(2) + "%"); P.classList.toggle("zero", !doneU); P.title = `Пройдено й перевірено ${doneU} з ${units.length} уроків A1–C2`; }
+  const st = streak(); $("#streakTxt").textContent = `Серія: ${st} ${(st % 10 === 1 && st % 100 !== 11 ? "день" : st % 10 >= 2 && st % 10 <= 4 && (st % 100 < 12 || st % 100 > 14) ? "дні" : "днів")}`; $("#mastTxt").textContent = `${mastered} вивчено`;
+  const cur = route.view === "level" || route.view === "leveltest" ? route.id : route.view === "unit" ? (findUnit(route.id)?.level.id) : route.view;
+  let myLv = "A1"; try { myLv = (window.APP && APP.gLevel && APP.gLevel()) || JSON.parse(localStorage.getItem("lana-glevel") || '"A1"') || "A1"; } catch (e) {}
+  const LVC = { A1: "#facc15", A2: "#fb923c", B1: "#ef4444", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
+  const ORD = C.levels.map(l => l.id), myI = ORD.indexOf(myLv);
+  const passed = l => ORD.indexOf(l.id) < myI || (l.units.length && l.units.every(u => ((S.units[u.id] || {}).best || 0) >= 70));
+  $("#lvDots").innerHTML = C.levels.map(l => { const ps = myLv !== l.id && passed(l); return `<button data-go="${l.id}" class="${myLv === l.id ? "me" : ""} ${ps ? "done" : ""} ${cur === l.id ? "on" : ""}" style="--lc:${LVC[l.id] || "#a78bfa"}" title="${l.id}${myLv === l.id ? ": твій рівень зараз" : ps ? ": пройдено ✓" : ""}" aria-label="Рівень ${l.id}${myLv === l.id ? " — твій рівень" : ps ? " — пройдено" : ""}">${l.id}</button>`; }).join("");
+  { const g = S.game || {}, stars = Object.values(g.stars || {}).reduce((a, b) => a + (+b || 0), 0), nm = (S.profile && S.profile.name) || "Лана";
+    $("#accLv2").textContent = myLv; $("#accLv2").style.background = LVC[myLv]; $("#accAva2").textContent = nm[0].toUpperCase();
+    $("#accLv").textContent = myLv; $("#accLv").style.background = LVC[myLv]; $("#accName").textContent = nm; $("#accAva").textContent = nm[0].toUpperCase();
+    $("#kpiCoins").textContent = g.coins || 0; $("#kpiStars").textContent = stars; }
+  const items = [["home", "Головна"], ["levels", "Уроки A1–C2"], ["today", "Мій день"], ["bank", "Банк слів"], ["chat", "Практика"], ["hear", "Слухати"], ["start", "Як почати"]];
+  const HT = { vocab: "bank", practice: "chat", hear: "hear", day: "today", guide: "start" };
+  const curTop = cur === "level" || C.levels.some(l => l.id === cur) || route.view === "unit" || route.view === "leveltest" ? "levels" : HT[hubOf(route.view)] || route.view;
+  const NI = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', levels: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', today: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', bank: '<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/>', chat: '<path d="M4 5h16v11H9l-5 4z"/>', hear: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>', start: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h.01"/>' };
+  const SEP = { levels: 1, bank: 1, start: 1 };
+  $("#nav").innerHTML = items.map(([h, t]) => `${SEP[h] ? '<i class="nav-sep" aria-hidden="true"></i>' : ""}<button data-go="${h}" aria-current="${curTop === h}"${h === "home" ? ' class="solid"' : ""}><svg class="nav-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NI[h] || ""}</svg>${t}</button>`).join("") + '<i class="nav-sep" aria-hidden="true"></i>'
+    + `<button data-go="review" class="solid rev-btn" aria-current="${cur === "review"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="2.5"/><path d="M8 4h10.5A2.5 2.5 0 0 1 21 6.5V17"/><path d="M10.2 10.5l-2.4 3.4h3l-1.6 3.4"/></svg>Повторення<span class="rev-n ${due ? "" : "zero"}" title="${due ? `чекають повторення: ${due - gdue} слів${gdue ? `, ${gdue} тем граматики` : ""}` : "на сьогодні все повторено"}">${due || "✓"}</span></button>`;
+  $("#icoNotes").setAttribute("aria-pressed", cur === "notes"); $("#dayIco").setAttribute("aria-label", "Місто: " + ({ auto: "за твоїм часом", day: "день", night: "ніч" })[City.getMode()]); $("#icoWords").setAttribute("aria-pressed", cur === "words"); $("#icoSound").setAttribute("aria-pressed", autoSay);
+}
+document.querySelector(".frame").addEventListener("click", e => { const b = e.target.closest(".rail [data-go], .top [data-go], .side-pill [data-go], #stageX"); if (b) go(b.dataset.go); });
+$("#icoNotes").onclick = () => go("bank");
+$("#icoWords").onclick = () => go("words");
+$("#icoSound").onclick = () => { autoSay = !autoSay; try { localStorage.setItem("lana-autosay", autoSay ? "1" : "0"); } catch (e) {} refreshChrome(); toast(autoSay ? "Автовимова в повторенні увімкнена" : "Автовимова вимкнена"); };
+/* city soundscape (sound.js): off until she turns it on; remembered, resumes on first tap */
+const Snd = window.makeCitySound ? window.makeCitySound(() => City.info && City.info()) : null;
+function sndUI() { const b = $("#sndIco"), o = Snd && Snd.isOn(); b.setAttribute("aria-pressed", o ? "true" : "false"); b.classList.toggle("muted", !o); }
+if (!Snd) $("#sndIco").hidden = true; else {
+  // mix: city sounds and background music switch separately; several music tracks to choose from
+  try { const m = JSON.parse(localStorage.getItem("lana-mix") || "null"); if (m) Snd.setMix(m); } catch (er) {}
+  const saveMix = () => { try { localStorage.setItem("lana-mix", JSON.stringify(Snd.getMix())); localStorage.setItem("lana-sound", Snd.isOn() ? "on" : "off"); } catch (er) {} sndUI(); };
+  const sndPanel = () => {
+    let p = $("#sndPanel"); if (!p) { p = document.createElement("div"); p.id = "sndPanel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Звук"); document.body.appendChild(p); }
+    const m = Snd.getMix(), on = Snd.isOn(), r = $("#sndIco").getBoundingClientRect();
+    p.innerHTML = `<div class="sp-h"><b>Звук</b><button class="sp-x" aria-label="Закрити">✕</button></div>
+      <button class="sp-main ${on ? "on" : ""}" data-sp="power">${on ? "🔊 Звук увімкнено · вимкнути все" : "🔇 Звук вимкнено · увімкнути"}</button>
+      <label class="sp-row"><span>🏙️ Звуки міста<small>машини, птахи, вітер</small></span><input type="checkbox" data-sp="city" ${m.city ? "checked" : ""}></label>
+      <div class="sp-l">🎵 Фонова музика без слів</div>
+      <div class="sp-tracks">${[["off", "🚫 Без музики"]].concat(Snd.TRACKS).map(([id, nm]) => `<button data-tr="${id}" class="${m.music === id ? "sel" : ""}">${nm}</button>`).join("")}</div>`;
+    p.hidden = false; const pw = p.offsetWidth || 300; p.style.right = "auto"; p.style.top = Math.round(r.bottom + 8) + "px"; p.style.left = Math.round(Math.min(innerWidth - pw - 8, Math.max(8, r.right - pw))) + "px"; p.style.maxHeight = Math.max(240, innerHeight - r.bottom - 20) + "px"; p.style.overflowY = "auto";
+    p.onclick = e => { e.stopPropagation(); const b = e.target.closest("button,input"); if (!b) return;
+      if (b.classList.contains("sp-x")) { p.hidden = true; return; }
+      if (b.dataset.sp === "power") { Snd.toggle(); }
+      else if (b.dataset.sp === "city") { Snd.setMix({ city: b.checked }); if (b.checked && !Snd.isOn()) Snd.start(); }
+      else if (b.dataset.tr) { Snd.setMix({ music: b.dataset.tr }); if (b.dataset.tr !== "off" && !Snd.isOn()) Snd.start(); }
+      const mm = Snd.getMix(); if (Snd.isOn() && !mm.city && mm.music === "off") Snd.stop();
+      saveMix(); sndPanel(); };
+  };
+  $("#sndIco").onclick = e => { e.stopPropagation(); const p = $("#sndPanel"); if (p && !p.hidden) p.hidden = true; else sndPanel(); };
+  addEventListener("pointerdown", e => { const p = $("#sndPanel"); if (p && !p.hidden && !p.contains(e.target) && !e.target.closest("#sndIco")) p.hidden = true; });
+  let want = false; try { want = localStorage.getItem("lana-sound") === "on"; } catch (er) {}
+  if (want) { const first = () => { removeEventListener("pointerdown", first, true); removeEventListener("keydown", first, true); if (!Snd.isOn()) { Snd.start(); sndUI(); } }; addEventListener("pointerdown", first, true); addEventListener("keydown", first, true); }
+  sndUI();
+}
+$("#dayIco").onclick = () => { const order = ["auto", "day", "night"], m = order[(order.indexOf(City.getMode()) + 1) % 3]; City.setMode(m); try { localStorage.setItem("lana-citymode", m); } catch (e) {} toast("Місто: " + ({ auto: "день і ніч за твоїм часом", day: "завжди день", night: "завжди ніч" })[m]); refreshChrome(); };
+$("#syncIco").onclick = () => toast($("#syncIco").title || $("#saveState").textContent || "Збереження…");
+
+/* ---------------- Views ---------------- */
+function render() {
+  refreshChrome();
+  const st = $("#view"), home = route.view === "home", play = route.view === "play";
+  $("#stage").classList.toggle("inner", !home && !play); if (!play) { window.APP?.GAME?.leave(); City.setDim(!home); }
+  st.scrollTop = 0;
+  if (home) { st.innerHTML = viewHome(); window.APP?.onHome?.(); }
+  else if (EXTRA[route.view]) { st.innerHTML = hubWrap(route.view, `<div id="xv"></div>`); EXTRA[route.view]($("#xv"), route.arg || ""); }
+  else if (route.view === "level") st.innerHTML = viewLevel(route.id);
+  else if (route.view === "unit") { const f = findUnit(route.id); if (!f) { go("home"); return; } st.innerHTML = viewUnit(f, route.tab); mountUnit(f, route.tab); }
+  else if (route.view === "words") { st.innerHTML = hubWrap("words", viewWords()); mountWords(); }
+  else if (route.view === "review") { st.innerHTML = `<div id="rv"></div>`; mountReview(); }
+  else if (route.view === "notes") { st.innerHTML = hubWrap("notes", viewNotes()); }
+  else if (route.view === "verbs") { st.innerHTML = hubWrap("verbs", viewVerbs()); mountVerbs(); }
+  else if (route.view === "leveltest") { st.innerHTML = `<button class="back" data-go="${route.id}">← Рівень ${route.id}</button><h1 class="page-h">Тест рівня ${route.id}</h1><p class="muted">12 випадкових питань з усіх тем рівня.</p><div class="panel test-box" id="testHost"></div>`; mountTest($("#testHost"), levelTestItems(route.id), "level-" + route.id); }
+}
+$("#view").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
+
+function nextUnit() { for (const l of C.levels) for (const u of l.units) if (!unitDone(u.id)) return { l, u }; return null; }
+function viewHome() {
+  const due = dueWords().length, n = nextUnit(), wk = weakCount(), dd = S.days[today()] || {};
+  return `<div class="home">
+    <div><span class="tag-pill" style="display:inline-block;margin-bottom:14px">${City.isNight() ? "Добрий вечір, Лано" : "Привіт, Лано"} · ${new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" })}</span>
+    <h1>Smart English for a Digital Life</h1>
+    <div class="row" style="margin-top:22px;gap:10px">${n ? `<button class="out-btn" style="margin:0" data-go="u-${n.u.id}"><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span>Продовжити: ${esc(n.u.title)}</button>` : ""}
+    <button class="out-btn" style="margin:0" data-go="today"><span class="arr" style="background:var(--grad);color:var(--acc-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>${dd.daily ? "Завдання дня виконано" : "Граматика дня"}</button></div></div>
+    <button class="play-btn" data-go="play"><span class="pb-ico">▶</span><span><b>Грати в місті</b><small>Райони A1–C2, жителі з завданнями, зірки й монети</small></span></button>
+    <div id="robotHost" class="robot-host"></div>
+    <div class="home-note tile"><div class="who"><span class="lbl">Сьогодні</span></div>
+    <div class="todo">
+      <button data-go="review"><b>${due}</b><span>${plural(due, "слово", "слова", "слів")} на повторення</span></button>
+      <button data-go="today"><b>${dd.daily ? "✓" : "10"}</b><span>${dd.daily ? "граматику зроблено" : "завдань з граматики"}</span></button>
+      <button data-go="weak"><b>${wk}</b><span>підтягнути</span></button>
+      <button data-go="recent"><b>${(window.RECENT || []).length}</b><span>останні уроки</span></button>
+    </div>
+    <p class="muted" style="margin-top:10px;font-size:11.5px">${C.levels.reduce((a, l) => a + l.units.length, 0)} тем від A1 до C2. Натисни на робота, щоб поговорити англійською.</p></div>
+  </div>`;
+}
+const plural = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
+
+const GROUPS = {
+  A1: [["Дієслово to be", "am / is / are, питання і заперечення", ["a1-hello", "a1-countries"]],
+       ["Займенники і присвійні", "my / your, 's, me / him / them", ["a1-family", "a1-pronouns"]],
+       ["Present Simple", "щоденні дії і як часто", ["a1-day", "a1-frequency"]],
+       ["There is / there are", "що де є", ["a1-house"]],
+       ["Прикметники", "опис місць, протилежності", ["a1-town"]],
+       ["Have got", "що в мене є, зовнішність", ["a1-body"]],
+       ["Іменники: some / any", "злічувані та незлічувані", ["a1-fridge"]],
+       ["Наказовий спосіб і прийменники", "Take... Don't..., in / on / at", ["a1-packing"]],
+       ["Модальне can", "вміння", ["a1-can"]],
+       ["Past Simple: was / were", "перші кроки в минуле", ["a1-past"]],
+       ["Would like / would love", "бажання і мрії", ["a1-wishes"]]],
+  A2: [["Present Simple vs Continuous", "звичка чи прямо зараз", ["a2-continuous"]],
+       ["Past Simple", "утворення, неправильні дієслова, історії", ["a2-pastsimple", "a2-bob"]],
+       ["Present Perfect", "have you ever...?, досвід", ["a2-everhad", "a2-tech"]],
+       ["Майбутнє: going to і will", "плани, прогнози і рішення", ["a2-goingto", "a2-willgoing", "a2-year"]],
+       ["Модальні: should, have to", "поради та обов'язки", ["a2-health", "a2-haveto", "a2-shopping"]],
+       ["Кількість: much / many / a few", "скільки чого", ["a2-cooking"]],
+       ["Ступені порівняння", "bigger, the biggest", ["a2-compare"]],
+       ["Прикметники: смак і текстура", "crunchy, greasy, tender", ["a2-taste"]],
+       ["Дієслово + -ing", "like / love / hate doing", ["a2-ing"]],
+       ["Дієслова з прийменниками", "listen to, get on, arrive in", ["a2-prepositions", "a2-travel", "a2-airport", "a2-money"]],
+       ["Ввічливі прохання і пропозиції", "I'd like, Could you, Let's, Shall we", ["a2-ordering", "a2-arrangements"]],
+       ["Why / because", "причина", ["a2-study"]],
+       ["Will для прогнозів", "щасливе життя: will we be happier?", ["a2-happy"]],
+       ["Зв'язки: also, too, because, so", "технології на роботі, spend time on", ["a2-workplace"]]],
+  B1: [["Present Perfect vs Past Simple", "have done чи did", ["b1-perfect-past"]],
+       ["Умовні речення 1 і 2 типу", "If you study, you will pass · If I won, I would buy", ["b1-conditional"]],
+       ["Герундій чи інфінітив", "enjoy doing · want to do", ["b1-gerund"]],
+       ["Have something done", "хтось робить це для мене", ["b1-havedone"]],
+       ["Фразові дієслова", "соцмережі й цифровий детокс", ["b1-online"]],
+       ["Used to", "звички в минулому", ["b1-usedto"]]]
+};
+function groupsOf(l) {
+  const map = GROUPS[l.id] || [], seen = new Set();
+  const out = map.map(([name, desc, ids]) => ({ name, desc, units: ids.map(id => l.units.find(u => u.id === id)).filter(Boolean) })).filter(g => g.units.length);
+  out.forEach(g => g.units.forEach(u => seen.add(u.id)));
+  const rest = l.units.filter(u => !seen.has(u.id));
+  const byG = new Map(); rest.forEach(u => { const g = u.group || "Інше"; if (!byG.has(g)) byG.set(g, []); byG.get(g).push(u); });
+  byG.forEach((units, name) => out.push({ name, desc: units.map(u => u.gram).filter(Boolean).slice(0, 2).join(" · "), units }));
+  return out;
+}
+C.levels.forEach(l => { l.units = groupsOf(l).flatMap(g => g.units); });
+function viewLevel(id) {
+  const l = C.levels.find(x => x.id === id), p = levelProgress(l);
+  return `<div class="unit-head"><div><span class="badge">${l.fresh ? "Нове, не з дошки" : "З твоєї дошки"}</span><h1 class="page-h" style="margin-top:12px">${l.name} · ${l.title}</h1><p class="muted" style="margin:6px 0 0;max-width:60ch">${esc(l.note)}</p></div>
+  <div class="lvl-stat"><div><div class="lbl">Пройдено</div><div class="num">${p.done}<span class="muted" style="font-size:.5em">/${p.total}</span></div></div>${S.tests["level-" + id] != null ? `<div><div class="lbl">Тест</div><div class="num">${S.tests["level-" + id]}%</div></div>` : ""}<button class="btn accent" data-go="test-${l.id}">Тест рівня</button></div></div>
+  ${groupsOf(l).map((g, gi) => `<section class="ggroup"><header><span class="gn">${String(gi + 1).padStart(2, "0")}</span><h2>${esc(g.name)}</h2><span class="gd">${esc(g.desc)}</span></header>
+  <div class="units">${g.units.map(u => { const i = l.units.indexOf(u); return `<button class="unit-card" data-go="u-${u.id}"><span class="row" style="justify-content:space-between"><span class="n">${l.id} · ${String(i + 1).padStart(2, "0")}</span>${unitDone(u.id) ? `<span class="badge done">${S.units[u.id].best}%</span>` : S.units[u.id]?.best != null ? `<span class="badge">${S.units[u.id].best}%</span>` : ""}</span><h3>${esc(u.title)}</h3><span class="muted" style="font-size:12.5px">${esc(u.uk)}</span><span class="tag">${esc(u.gram || "")} · ${u.vocab.length} слів</span></button>`; }).join("")}</div></section>`).join("")}${window.APP && APP.GAME && APP.GAME.taskList ? APP.GAME.taskList(l.id) : ""}`;
+}
+
+const TABS = [["text", "Текст"], ["vocab", "Слова"], ["grammar", "Граматика"], ["ex", "Вправи"], ["games", "Ігри"], ["speak", "Вимова"], ["test", "Тест"], ["links", "Більше вправ"]];
+const UNIT_TABS = {}; // games / speak, filled by live.js
+function viewUnit({ level, unit, idx }, tab) {
+  const prev = level.units[idx - 1], next = level.units[idx + 1];
+  return `<button class="back" data-go="${level.id}">← ${level.name} · ${level.title}</button>
+  <div class="unit-head"><div><span class="badge">${level.name} · тема ${idx + 1}</span><h1 style="margin-top:8px">${esc(unit.title)}</h1><p class="muted" style="margin:4px 0 0">${esc(unit.uk)}</p></div>
+  <div class="row">${prev ? `<button class="btn small ghost" data-go="u-${prev.id}">← Попередня</button>` : ""}${next ? `<button class="btn small ghost" data-go="u-${next.id}">Наступна →</button>` : ""}</div></div>
+  <div class="tabs" role="tablist">${TABS.filter(([k]) => k !== "links").map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-go="u-${unit.id}--${k}">${t}</button>`).join("")}</div>
+  <div class="panel" id="unitPanel"></div>
+  <div class="unit-foot" id="unitFoot"></div>`;
+}
+function tokenize(s) { return String(s).split(/([A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*)/).map((p, i) => i % 2 ? `<span class="w${hasWord(p) ? " saved" : ""}">${esc(p)}</span>` : esc(p)).join(""); }
+function mountUnit({ level, unit }, tab) {
+  const P = $("#unitPanel");
+  S.units[unit.id] = S.units[unit.id] || {}; S.lastUnit = unit.id;
+  if (tab === "text") {
+    P.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="font-size:20px;font-weight:500">${esc(unit.text.title)}</h2><div class="row"><button class="btn small ghost" id="sayAll">${ICON.speak.replace("<svg", '<svg width="15" height="15"')} Прослухати</button><button class="btn small ghost" id="trAll" aria-pressed="false">Показати весь переклад</button></div></div>
+    <p class="hint"><span><span class="kbd">клік</span> переклад слова</span><span><span class="kbd">2× клік</span> додати до вивчення</span><span>${ICON.eye.replace("<svg", '<svg width="15" height="15"')} переклад речення</span></p>
+    <div class="reading">${unit.text.paras.map(([en, uk], i) => `<div class="para"><div class="sent" data-s="${esc(en)}">${tokenize(en)}</div><button class="tr-btn" data-i="${i}" aria-pressed="false" aria-label="Показати переклад">${ICON.eye}</button><div class="tr" hidden>${esc(uk)}</div></div>`).join("")}</div>`;
+    P.addEventListener("click", e => { const b = e.target.closest(".tr-btn"); if (!b) return; const tr = b.nextElementSibling; tr.hidden = !tr.hidden; b.setAttribute("aria-pressed", !tr.hidden); });
+    $("#trAll").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "Сховати переклад" : "Показати весь переклад"; P.querySelectorAll(".tr").forEach(t => t.hidden = !on); P.querySelectorAll(".tr-btn").forEach(b => b.setAttribute("aria-pressed", on)); });
+    $("#sayAll").addEventListener("click", () => speak(unit.text.paras.map(p => p[0]).join(" ")));
+  }
+  if (tab === "vocab") {
+    const list = unit.vocab.map(s => s.split("|"));
+    P.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="hint" style="margin:0">Переклад розмитий. Торкнись, щоб перевірити себе.</p><div class="row"><button class="btn small ghost" id="reveal">Показати всі переклади</button><button class="btn small ghost" id="knowAll">Я знаю всі слова</button><button class="btn small accent" id="addAll">Додати всі до вивчення</button></div></div><p class="know-sum" id="knowSum"></p>
+    <div class="vocab">${list.map(([en, uk], i) => `<div class="vcard ${isKnown(en) ? "known" : ""}"><span class="en">${esc(en)}</span><button class="uk hidden" data-i="${i}">${esc(uk)}</button><span class="acts"><button class="mini" data-say="${i}" aria-label="Вимова">${ICON.speak}</button><button class="mini ${hasWord(en) ? "on" : ""}" data-add="${i}" aria-label="Додати до вивчення" title="Додати до вивчення">${hasWord(en) ? ICON.check : ICON.plus}</button><button class="know-btn ${isKnown(en) ? "on" : ""}" data-know="${i}" title="Я вже знаю це слово">${isKnown(en) ? "✓ Знаю" : "Знаю"}</button></span></div>`).join("")}</div>`;
+    P.addEventListener("click", e => {
+      const u = e.target.closest(".uk"); if (u) u.classList.toggle("hidden");
+      const s = e.target.closest("[data-say]"); if (s) speak(list[s.dataset.say][0].split(/[|—\/]/)[0]);
+      const a = e.target.closest("[data-add]"); if (a) { const [en, uk] = list[a.dataset.add]; addWord(en, uk, "", false); a.classList.add("on"); a.innerHTML = ICON.check; }
+      const kb = e.target.closest("[data-know]"); if (kb) { const [en, uk] = list[kb.dataset.know]; const on = setKnown(en, uk, !isKnown(en)); kb.classList.toggle("on", on); kb.textContent = on ? "✓ Знаю" : "Знаю"; kb.closest(".vcard").classList.toggle("known", on); knowCount(); toast(on ? `«${en.split(/[|—\/]/)[0].trim()}» відмічено: знаю ✓` : "Відмітку знято"); }
+    });
+    $("#reveal").addEventListener("click", e => { const all = P.querySelectorAll(".uk"); const hide = !all[0].classList.contains("hidden"); all.forEach(x => x.classList.toggle("hidden", hide)); e.currentTarget.textContent = hide ? "Показати всі переклади" : "Сховати переклади"; });
+    const knowCount = () => { const n = list.filter(([en]) => isKnown(en)).length; $("#knowSum").textContent = n ? `Ти вже знаєш ${n} з ${list.length} слів цієї теми. Вони підсвічені зеленим і не потраплять у повторення.` : "Знаєш слово? Натисни «Знаю», і воно не потраплятиме в повторення."; };
+    knowCount();
+    $("#knowAll").addEventListener("click", () => { list.forEach(([en, uk]) => setKnown(en, uk, true)); P.querySelectorAll(".vcard").forEach(c => c.classList.add("known")); P.querySelectorAll("[data-know]").forEach(b => { b.classList.add("on"); b.textContent = "✓ Знаю"; }); knowCount(); toast("Усі слова теми відмічено: знаю ✓"); });
+    $("#addAll").addEventListener("click", () => { let n = 0; list.forEach(([en, uk]) => { if (!isKnown(en) && addWord(en, uk, "", true)) n++; }); toast(n ? `Додано ${n} ${plural(n, "слово", "слова", "слів")}` : "Усі слова вже у списку"); P.querySelectorAll("[data-add]").forEach(a => { a.classList.add("on"); a.innerHTML = ICON.check; }); });
+  }
+  if (tab === "grammar") P.innerHTML = `<div class="rules">${unit.grammar.map(([h, b]) => `<div class="rule"><b>${esc(h)}</b><div class="sent" style="font-size:15.5px;line-height:1.65" data-s="">${b.split("<br>").map(tokenize).join("<br>")}</div></div>`).join("")}</div>`;
+  if (tab === "ex") { P.innerHTML = unit.ex.map((x, i) => `<div class="ex" id="ex${i}"></div>`).join(""); unit.ex.forEach((x, i) => { mountEx($("#ex" + i), x, i); exKeep($("#ex" + i), unit.id, i); }); }
+  if (UNIT_TABS[tab]) UNIT_TABS[tab](P, unit, level);
+  if (tab === "test") mountTest(P, unit.test.map(q => ({ q: q[0], o: q[1], a: q[2] })), unit.id);
+  unitFoot(findUnit(unit.id), tab);
+  if (tab === "links") P.innerHTML = `<p class="hint">Вправи з дошки, які відкриваються на інших сайтах.</p><div class="links">${unit.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<span>${esc(new URL(u).hostname.replace("www.", ""))} ↗</span></a>`).join("")}</div>`;
+}
+
+/* ---------------- known words ---------------- */
+function isKnown(en) { return !!(S.known && S.known[wordKey(en)]); }
+function setKnown(en, uk, on) { S.known = S.known || {}; const k = wordKey(en); if (on) { S.known[k] = 1; const w = S.words[k]; if (w) { w.box = Math.max(w.box || 0, MASTER); w.known = 1; w.due = "2099-01-01"; } } else if (S.words[wordKey(en)] && S.words[wordKey(en)].known) { const w = S.words[wordKey(en)]; delete w.known; w.due = today(); delete S.known[wordKey(en)]; } if (!on) delete S.known[k]; persist(); refreshChrome(); return on; }
+/* ---------------- lesson footer: next step + check all exercises ---------------- */
+function unitFoot({ level, unit, idx }, tab) {
+  const F = $("#unitFoot"); if (!F) return;
+  const tabs = [...document.querySelectorAll(".tabs [role=tab]")].map(b => b.dataset.go.split("--")[1]), ti = tabs.indexOf(tab), nt = tabs[ti + 1], nu = level.units[idx + 1];
+  const NAME = Object.fromEntries(TABS);
+  const next = nt ? `<button class="btn accent" data-go="u-${unit.id}--${nt}">Далі: ${esc(NAME[nt] || nt)} →</button>` : nu ? `<button class="btn accent" data-go="u-${nu.id}">Наступна тема: ${esc(nu.title)} →</button>` : `<button class="btn accent" data-go="${level.id}">До всіх тем ${level.id} →</button>`;
+  F.innerHTML = `${tab === "ex" ? `<button class="btn" id="checkAllEx">✓ Перевірити вправи</button><span class="uf-score" id="ufScore"></span>` : ""}<span class="uf-sp"></span>${ti > 0 ? `<button class="btn ghost" data-go="u-${unit.id}--${tabs[ti - 1]}">← Назад</button>` : ""}${next}`;
+  const ca = $("#checkAllEx"); if (ca) ca.onclick = () => {
+    let miss = 0; document.querySelectorAll("#unitPanel .ex").forEach(ex => { const b = ex.querySelector("[data-check]:not([hidden]), [data-ccheck]:not([hidden])"); if (!b) return; if (b.hasAttribute("data-ccheck") && [...ex.querySelectorAll(".q")].some(q => !q.dataset.done && !q.querySelector(".opt.sel"))) { miss++; return; } b.click(); });
+    const sc = [...document.querySelectorAll("#unitPanel [data-score]")].map(e => e.textContent.match(/(\d+) з (\d+)/)).filter(Boolean), r = sc.reduce((a, m) => a + +m[1], 0), n = sc.reduce((a, m) => a + +m[2], 0);
+    $("#ufScore").textContent = n ? `${r} з ${n} правильно${miss ? ` · ${miss} ${plural(miss, "вправа ще без відповідей", "вправи ще без відповідей", "вправ ще без відповідей")}` : ""}` : (miss ? "Спершу дай відповіді у вправах" : "");
+    if (n && !miss && r === n) toast("Усі вправи правильно! 🎉");
+  };
+}
+/* ---------------- exercises remember answers ---------------- */
+function exKeep(host, uid, i) {
+  const U = S.units[uid] = S.units[uid] || {}; U.exs = U.exs || {}; const st = U.exs[i];
+  let t; const save = () => { clearTimeout(t); t = setTimeout(() => {
+    U.exs[i] = { v: [...host.querySelectorAll("input, select")].map(x => x.value), sel: [...host.querySelectorAll(".q")].map(q => { const b = q.querySelector(".opt.picked") || q.querySelector(".opt.sel"); return b ? +b.dataset.j : -1; }),
+      ch: [...host.querySelectorAll(".ord")].map(o => [...o.querySelectorAll(".answer-line .chip[data-j]")].map(c => +c.dataset.j)), done: host.dataset.done ? 1 : 0 };
+    persist(); }, 250); };
+  if (st) {
+    [...host.querySelectorAll("input, select")].forEach((x, k) => { if (st.v && st.v[k] != null) x.value = st.v[k]; });
+    (st.sel || []).forEach((j, k) => { const q = host.querySelectorAll(".q")[k]; if (q && j >= 0) { const b = q.querySelector(`.opt[data-j="${j}"]`); if (b) b.click(); } });
+    (st.ch || []).forEach((js, k) => { const o = host.querySelectorAll(".ord")[k]; if (o) js.forEach(j => { const c = o.querySelector(`.chips .chip[data-j="${j}"]`); if (c) c.click(); }); });
+    if (st.done) { const b = host.querySelector("[data-check], [data-ccheck]"); if (b) { host.dataset.done = 1; b.click(); } }
+  }
+  host.addEventListener("input", save); host.addEventListener("change", save);
+  host.addEventListener("click", e => { const ck = e.target.closest("[data-check], [data-ccheck]"); if (ck) host.dataset.done = 1; const sh = e.target.closest("[data-show]"); if (sh) host.dataset.done = 1;
+    const o = e.target.closest(".opt"); if (o && !o.closest(".q").dataset.done) { o.closest(".q").querySelectorAll(".opt").forEach(x => x.classList.remove("picked")); o.classList.add("picked"); } save(); });
+}
+/* ---------------- Exercises ---------------- */
+function okAns(given, answers) { const g = norm(given); return answers.some(a => norm(a) === g); }
+function exUnit(x) { if (x.unitId) return findUnit(x.unitId)?.unit; for (const l of C.levels) for (const u of l.units) if ((u.ex || []).includes(x)) return u; return null; }
+document.addEventListener("click", e => { const b = e.target.closest("[data-rule]"); if (!b) return; const f = findUnit(b.dataset.rule); if (!f) return; showRule(f.unit); });
+function showRule(unit) {
+  let m = document.getElementById("ruleModal"); if (!m) { m = document.createElement("div"); m.id = "ruleModal"; m.className = "ws-back"; document.body.appendChild(m); m.addEventListener("click", e => { if (e.target === m || e.target.closest(".ws-x")) m.classList.remove("on"); }); }
+  m.innerHTML = `<div class="ws" style="width:min(620px,100%);text-align:left;align-items:stretch"><button class="ws-x" aria-label="Закрити">✕</button><span class="lbl">Правило</span><h2 style="margin:4px 0 8px;font-size:22px">${esc(unit.gram || unit.title)}</h2><div class="rules">${unit.grammar.map(([h, b]) => `<div class="rule"><b>${esc(h)}</b><div class="sent" style="font-size:15px;line-height:1.6" data-s="">${b.split("<br>").map(tokenize).join("<br>")}</div></div>`).join("")}</div><button class="btn accent" style="align-self:center;margin-top:10px" onclick="this.closest('.ws-back').classList.remove('on')">Зрозуміло, до завдання</button></div>`;
+  requestAnimationFrame(() => m.classList.add("on"));
+}
+function mountEx(host, x, i) {
+  const ru = exUnit(x);
+  const head = `<h3><span class="n">${i + 1}</span>${esc(x.q)}</h3>${ru && ru.grammar && ru.grammar.length ? `<button class="btn small ghost rule-btn" data-rule="${esc(ru.id)}">📘 Спершу подивитися правило</button>` : ""}`;
+  const foot = `<div class="row" style="margin-top:12px"><button class="btn small" data-check>Перевірити</button><button class="btn small ghost" data-show>Показати відповіді</button><span class="score" data-score></span></div>`;
+  if (x.t === "gap") {
+    host.innerHTML = head + x.items.map((s, k) => `<div class="gap-line sent" data-s="${esc(s.replace(/\{([^}]*)\}/g, (m, a) => a.split("/")[0]))}">${s.split(/(\{[^}]*\})/).map(part => part.startsWith("{") ? `<input class="gap-in" data-ans="${esc(part.slice(1, -1))}" size="${Math.max(4, part.length - 1)}" aria-label="Пропуск" autocomplete="off" autocapitalize="off" spellcheck="false">` : tokenize(part)).join("")}</div>`).join("") + foot;
+    const ins = [...host.querySelectorAll(".gap-in")];
+    host.querySelector("[data-check]").onclick = () => { let r = 0; ins.forEach(inp => { inp.parentNode.querySelectorAll(".fix").forEach(f => f.remove()); const ok = okAns(inp.value, inp.dataset.ans.split("/")); inp.classList.toggle("ok", ok); inp.classList.toggle("no", !ok); if (ok) r++; }); report(host, r, ins.length); };
+    host.querySelector("[data-show]").onclick = () => ins.forEach(inp => { if (!inp.classList.contains("ok")) { inp.value = inp.dataset.ans.split("/")[0]; inp.classList.remove("no"); } });
+  }
+  if (x.t === "choice") {
+    host.innerHTML = head + x.items.map(([q, o, a], k) => `<div class="q" data-k="${k}">${q ? `<div class="qt sent" data-s="${esc(q)}">${tokenize(q)}</div>` : ""}<div class="opts">${o.map((t, j) => `<button class="opt" data-j="${j}">${esc(t)}</button>`).join("")}</div></div>`).join("") + `<div class="row" style="margin-top:12px"><button class="btn small accent" data-ccheck>Перевірити</button><span class="score" data-score></span></div>`;
+    // choose (and change your mind), then check
+    host.addEventListener("click", e => { const b = e.target.closest(".opt"); if (!b) return; const q = b.closest(".q"); if (!q || q.dataset.done) return; q.querySelectorAll(".opt").forEach(o => o.classList.toggle("sel", o === b)); });
+    host.querySelector("[data-ccheck]").onclick = () => {
+      const qs = [...host.querySelectorAll(".q")], open = qs.filter(q => !q.dataset.done);
+      if (open.some(q => !q.querySelector(".opt.sel"))) { toast("Спершу обери відповідь у кожному питанні"); return; }
+      qs.forEach(q => { if (q.dataset.done) return; q.dataset.done = 1; const a = x.items[q.dataset.k][2], b = q.querySelector(".opt.sel"); b.classList.remove("sel"); if (+b.dataset.j === a) b.classList.add("ok"); else { b.classList.add("no"); q.querySelectorAll(".opt")[a].classList.add("ok"); } });
+      const right = qs.filter(q => q.querySelector(".opt.ok.sel, .opt.ok:not(.no)") && !q.querySelector(".opt.no")).length; report(host, right, qs.length);
+      host.querySelector("[data-ccheck]").hidden = true; host.dispatchEvent(new CustomEvent("exdone", { bubbles: true }));
+    };
+  }
+  if (x.t === "match") {
+    const rights = shuffle(x.pairs.map(p => p[1]));
+    host.innerHTML = head + x.pairs.map(([l], k) => `<div class="match-row"><b class="sent" data-s="${esc(l)}">${tokenize(l)}</b><select data-k="${k}" aria-label="Пара для ${esc(l)}"><option value="">— обери —</option>${rights.map(r => `<option>${esc(r)}</option>`).join("")}</select></div>`).join("") + foot;
+    const sels = [...host.querySelectorAll("select")];
+    host.querySelector("[data-check]").onclick = () => { let r = 0; sels.forEach(s => { const ok = s.value === x.pairs[s.dataset.k][1]; s.classList.toggle("ok", ok); s.classList.toggle("no", !ok); if (ok) r++; }); report(host, r, sels.length); };
+    host.querySelector("[data-show]").onclick = () => sels.forEach(s => { s.value = x.pairs[s.dataset.k][1]; s.classList.remove("no"); s.classList.add("ok"); });
+  }
+  if (x.t === "order") {
+    host.innerHTML = head + x.items.map(([sc, ans], k) => {
+      const parts = sc.split(" / ");
+      return parts.length > 1
+        ? `<div class="ord" data-k="${k}"><div class="chips">${parts.map((p, j) => `<button class="chip" data-j="${j}">${esc(p)}</button>`).join("")}</div><div class="answer-line" aria-label="Твоє речення"></div></div>`
+        : `<div class="ord" data-k="${k}"><div><b style="letter-spacing:.12em">${esc(sc)}</b></div><input class="ord-in" placeholder="Напиши слово" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
+    }).join("") + foot;
+    host.addEventListener("click", e => {
+      const c = e.target.closest(".chip"); if (!c) return; const ord = c.closest(".ord"), line = ord.querySelector(".answer-line");
+      if (c.parentNode === line) { ord.querySelector(`.chips .chip[data-j="${c.dataset.j}"]`).classList.remove("used"); c.remove(); }
+      else if (!c.classList.contains("used")) { c.classList.add("used"); const n = c.cloneNode(true); n.classList.remove("used"); line.appendChild(n); }
+      line.classList.remove("ok", "no");
+    });
+    const val = ord => { const inp = ord.querySelector(".ord-in"); return inp ? inp.value : [...ord.querySelectorAll(".answer-line .chip")].map(c => c.textContent).join(" "); };
+    host.querySelector("[data-check]").onclick = () => { let r = 0; host.querySelectorAll(".ord").forEach(o => { const ok = okAns(val(o), [x.items[o.dataset.k][1]]); const t = o.querySelector(".answer-line, .ord-in"); t.classList.toggle("ok", ok); t.classList.toggle("no", !ok); if (ok) r++; }); report(host, r, x.items.length); };
+    host.querySelector("[data-show]").onclick = () => host.querySelectorAll(".ord").forEach(o => { const ans = x.items[o.dataset.k][1]; const inp = o.querySelector(".ord-in"); if (inp) inp.value = ans; else { o.querySelector(".answer-line").innerHTML = ans.split(" ").map(w => `<span class="chip">${esc(w)}</span>`).join(""); o.querySelectorAll(".chips .chip").forEach(c => c.classList.add("used")); } });
+  }
+}
+function report(host, r, n) { const el = host.querySelector("[data-score]"); el.textContent = `${r} з ${n} правильно${r === n ? " · чудово!" : ""}`; el.style.color = r === n ? "var(--ok)" : "var(--ink-2)"; bump("ex"); persist(); refreshChrome(); }
+
+/* ---------------- Tests ---------------- */
+function levelTestItems(id) { const l = C.levels.find(x => x.id === id); return shuffle(l.units.flatMap(u => u.test.map(q => ({ q: q[0], o: q[1], a: q[2], from: u.title })))).slice(0, 12); }
+function mountTest(host, items, key) {
+  let i = 0, right = 0; const res = [];
+  const order = items.map(it => { const idx = shuffle(it.o.map((_, j) => j)); return { ...it, o: idx.map(j => it.o[j]), a: idx.indexOf(it.a) }; });
+  const draw = () => {
+    if (i >= order.length) {
+      const pct = Math.round(right / order.length * 100);
+      if (key.startsWith("level-")) S.tests[key] = Math.max(S.tests[key] || 0, pct); else { S.units[key] = S.units[key] || {}; S.units[key].best = Math.max(S.units[key].best || 0, pct); } if (window.APP && APP.ANALYSIS) { APP.ANALYSIS.skill("grammar", right, order.length); if (!key.startsWith("level-")) APP.ANALYSIS.gramLearned(key, pct); }
+      bump("test"); persist(); refreshChrome();
+      host.innerHTML = `<div class="result">${pct >= 70 ? fox(140) : bear(140)}<div class="big-num">${pct}%</div><p class="muted">${right} з ${order.length} правильно. ${pct >= 70 ? "Тему пройдено, так тримати!" : "Повтори слова й граматику та спробуй ще раз. Для проходження потрібно 70%."}</p>
+      <div class="row" style="justify-content:center">${(() => { if (key.startsWith("level-") || pct < 70) return ""; const f = findUnit(key); const nu = f && f.level.units[f.idx + 1]; return nu ? `<button class="btn accent" data-go="u-${nu.id}">Наступна тема: ${esc(nu.title)} →</button>` : ""; })()}<button class="btn" id="again">Пройти ще раз</button>${key.startsWith("level-") ? "" : `<button class="btn ghost" data-go="u-${key}--vocab">До слів теми</button>`}</div>
+      ${res.some(r => !r.ok) ? `<div style="text-align:left;margin-top:20px"><div class="lbl" style="margin-bottom:8px">Помилки</div>${res.filter(r => !r.ok).map(r => `<div class="q"><div>${esc(r.q)}</div><div style="color:var(--ok);font-weight:700">${esc(r.right)}</div></div>`).join("")}</div>` : ""}</div>`;
+      $("#again", host).onclick = () => mountTest(host, key.startsWith("level-") ? levelTestItems(key.slice(6)) : items, key);
+      return;
+    }
+    const it = order[i];
+    host.innerHTML = `<div class="test-box"><div class="progress-dots">${order.map((_, k) => `<i class="${k < i ? (res[k].ok ? "ok" : "no") : k === i ? "cur" : ""}"></i>`).join("")}</div>
+    <div class="lbl" style="margin-bottom:6px">Питання ${i + 1} з ${order.length}${it.from ? " · " + esc(it.from) : ""}</div><div class="test-q sent" data-s="${esc(it.q)}">${tokenize(it.q)}</div>
+    <div class="opts" style="flex-direction:column;align-items:stretch">${it.o.map((t, j) => `<button class="opt" data-j="${j}">${esc(t)}</button>`).join("")}</div><div style="margin-top:14px;min-height:42px" id="nextHost"></div></div>`;
+    host.querySelector(".opts").addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b || host.dataset.lock) return;
+      host.querySelectorAll(".opt").forEach(o => o.classList.toggle("sel", o === b));
+      $("#nextHost", host).innerHTML = `<button class="btn accent" id="tCheck">Перевірити</button>`;
+      $("#tCheck", host).onclick = () => { host.dataset.lock = 1; const j = +b.dataset.j, ok = j === it.a; if (ok) right++; res.push({ ok, q: it.q, right: it.o[it.a] });
+        host.querySelectorAll(".opt").forEach(o => o.classList.remove("sel")); b.classList.add(ok ? "ok" : "no"); if (!ok) host.querySelectorAll(".opt")[it.a].classList.add("ok");
+        $("#nextHost", host).innerHTML = `<span class="${ok ? "good" : "bad"}" style="margin-right:12px;font-weight:600;color:${ok ? "var(--ok)" : "#fca5a5"}">${ok ? "Правильно ✓" : "Неправильно"}</span><button class="btn accent">${i + 1 < order.length ? "Далі →" : "Результат"}</button>`;
+        $("#nextHost button", host).onclick = () => { delete host.dataset.lock; i++; draw(); }; };
+    });
+  };
+  delete host.dataset.lock; draw();
+}
+
+/* ---------------- My words ---------------- */
+let wFilter = "all", wQuery = "";
+function viewWords() {
+  return `<div class="unit-head"><div><h1 style="font-size:clamp(24px,3vw,32px);font-weight:500">Мої слова</h1><p class="muted" style="margin:4px 0 0">Сюди потрапляє все, що ти додаєш подвійним кліком. Переклад можна виправити прямо в рядку.</p></div><button class="btn accent" data-go="review">Повторити (${dueWords().length})</button></div>
+  <form class="add-form" id="addForm" style="margin-top:18px"><input id="newEn" placeholder="English word or phrase" aria-label="Англійське слово" autocomplete="off"><input id="newUk" placeholder="Переклад" aria-label="Переклад" autocomplete="off"><button class="btn">Додати</button></form>
+  <div class="toolbar"><input id="wq" placeholder="Пошук…" aria-label="Пошук слів" style="flex:1;min-width:140px"><div class="seg" id="wf"><button data-f="all">Усі</button><button data-f="due">На сьогодні</button><button data-f="learn">Вчу</button><button data-f="done">Вивчені</button><button data-f="notr">Без перекладу</button></div></div>
+  <div class="wlist" id="wlist"></div>`;
+}
+function mountWords() {
+  const draw = () => {
+    const t = today(); let ws = Object.values(S.words).sort((a, b) => (b.added || "").localeCompare(a.added || "") || a.en.localeCompare(b.en));
+    if (wFilter === "due") ws = ws.filter(w => w.due <= t); if (wFilter === "learn") ws = ws.filter(w => w.box < MASTER); if (wFilter === "done") ws = ws.filter(w => w.box >= MASTER); if (wFilter === "notr") ws = ws.filter(w => !w.uk);
+    if (wQuery) { const q = norm(wQuery); ws = ws.filter(w => norm(w.en).includes(q) || norm(w.uk).includes(q)); }
+    $("#wf").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === wFilter));
+    $("#wlist").innerHTML = ws.length ? ws.map(w => { const k = wordKey(w.en); return `<div class="wrow" data-k="${esc(k)}"><span class="en">${esc(w.en)}</span><input value="${esc(w.uk)}" class="${w.uk ? "" : "empty"}" placeholder="додай переклад" aria-label="Переклад ${esc(w.en)}"><span class="boxcell"><span class="boxes" title="Рівень запам'ятовування">${Array.from({ length: MASTER }, (_, i) => `<i class="${w.box >= MASTER ? "gold" : i < w.box ? "on" : ""}"></i>`).join("")}</span><span class="due-lbl">${w.box >= MASTER ? "вивчено" : w.due <= t ? "сьогодні" : "з " + w.due.slice(5).split("-").reverse().join(".")}</span></span><span class="row" style="gap:4px;justify-content:flex-end"><button class="mini" data-say aria-label="Вимова">${ICON.speak}</button><button class="mini" data-del aria-label="Видалити">${ICON.trash}</button></span></div>`; }).join("")
+      : `<div class="empty-state">${fox(130)}<p>${Object.keys(S.words).length ? "Нічого не знайдено за цим фільтром." : "Поки порожньо. Відкрий будь-який текст і двічі клікни на слово, яке хочеш вивчити."}</p>${Object.keys(S.words).length ? "" : `<button class="btn" data-go="${S.lastUnit ? "u-" + S.lastUnit : "A1"}">До текстів</button>`}</div>`;
+  };
+  draw();
+  $("#wf").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { wFilter = b.dataset.f; draw(); } };
+  $("#wq").oninput = e => { wQuery = e.target.value; draw(); };
+  $("#addForm").onsubmit = e => { e.preventDefault(); const en = $("#newEn").value.trim(); if (!en) return; addWord(en, $("#newUk").value.trim() || lookup(en)?.uk || ""); $("#newEn").value = ""; $("#newUk").value = ""; draw(); $("#newEn").focus(); };
+  $("#wlist").addEventListener("change", e => { const r = e.target.closest(".wrow"); if (!r || e.target.tagName !== "INPUT") return; const w = S.words[r.dataset.k]; w.uk = e.target.value.trim(); e.target.classList.toggle("empty", !w.uk); persist(); });
+  $("#wlist").addEventListener("click", e => {
+    const r = e.target.closest(".wrow"); if (!r) return; const w = S.words[r.dataset.k];
+    if (e.target.closest("[data-say]")) speak(w.en);
+    const del = e.target.closest("[data-del]");
+    if (del) { if (del.dataset.sure) { delete S.words[r.dataset.k]; persist(); refreshChrome(); draw(); toast("Слово видалено"); } else { del.dataset.sure = 1; del.style.background = "var(--bad)"; del.style.color = "#fff"; del.setAttribute("aria-label", "Натисни ще раз, щоб видалити"); toast("Натисни ще раз, щоб видалити"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.style.cssText = ""; } }, 2500); } }
+  });
+}
+
+/* ---------------- Review ---------------- */
+let rvDir = "en";
+function mountReview() {
+  const host = $("#rv");
+  let queue = shuffle(dueWords());
+  const total = queue.length; let done = 0;
+  const side = () => {
+    const d = S.days[today()] || {}; const all = Object.values(S.words); const mastered = all.filter(w => w.box >= MASTER).length;
+    let cal = ""; for (let i = 27; i >= 0; i--) { const k = dayAdd(today(), -i), v = (S.days[k]?.rev || 0); cal += `<i class="${v >= S.goal ? "l3" : v >= S.goal / 2 ? "l2" : v ? "l1" : ""}" title="${k}: ${v}"></i>`; }
+    const gd = (window.APP && APP.ANALYSIS) ? APP.ANALYSIS.gramDue().length : 0;
+    return `<div class="side-stats"><div class="stat gr-due"><div class="lbl">Граматика</div><div class="muted" style="font-size:13px;line-height:1.45">${gd ? `${gd} ${plural(gd, "тема чекає", "теми чекають", "тем чекають")} повторення. Правила теж повертаються 8 разів.` : "Теми граматики теж повертаються 8 разів. Сьогодні все повторено."}</div><div class="row" style="margin-top:8px;gap:6px"><button class="btn ${gd ? "accent" : "ghost"} small" data-go="gramrev">${gd ? "Повторити граматику" : "Мої теми"}</button><button class="btn ghost small" data-go="analysis">Аналіз знань</button></div></div><div class="stat"><div class="lbl">Повторено сьогодні</div><div class="v">${d.rev || 0}</div><label class="muted" style="font-size:13px">Мета на день: <input type="number" min="5" max="200" class="goal-input" id="goal" value="${S.goal}"></label></div>
+    <div class="stat"><div class="lbl">Слів у списку</div><div class="v">${all.length}</div><div class="muted" style="font-size:13px">${mastered} вивчено · ${all.length - mastered} у процесі</div><div class="meter" style="margin-top:8px"><i style="width:${all.length ? mastered / all.length * 100 : 0}%"></i></div></div>
+    <div class="stat"><div class="lbl">Як повертаються слова</div><div class="muted" style="font-size:13px;line-height:1.5">8 зустрічей: сьогодні → завтра → через 3 дні → 5 днів → тиждень → 2 тижні → 3 тижні → місяць. Потім вивчені слова повертаються раз на місяць. «Не пам'ятаю» відкочує слово на 2 кроки назад.</div></div>
+    <div class="stat"><div class="lbl">Останні 4 тижні</div><div class="cal">${cal}</div></div></div>`;
+  };
+  const draw = (showBack) => {
+    if (!queue.length) {
+      host.innerHTML = `<div class="review"><div class="flash"><div>${total ? robot(150) : fox(150)}<h2 style="font-size:22px;margin-top:8px">${total ? "На сьогодні все!" : Object.keys(S.words).length ? "Сьогодні повторювати нічого" : "Список слів порожній"}</h2><p class="muted">${total ? `Ти повторила ${done} ${plural(done, "слово", "слова", "слів")}. Повертайся завтра.` : Object.keys(S.words).length ? "Наступні слова з'являться завтра. Можеш додати нові з текстів." : "Додавай слова подвійним кліком у текстах або кнопкою «+» у розділі «Слова»."}</p><div class="row" style="justify-content:center"><button class="btn" data-go="words">Мої слова</button>${Object.keys(S.words).length ? `<button class="btn ghost" id="extra">Повторити ще 10</button>` : ""}</div></div></div>${side()}</div>`;
+      $("#extra")?.addEventListener("click", () => { queue = shuffle(Object.values(S.words)).slice(0, 10); draw(false); });
+      bindGoal(); return;
+    }
+    const w = queue[0]; const front = rvDir === "en" ? w.en : (w.uk || "(без перекладу)"), back = rvDir === "en" ? (w.uk || "переклад не додано") : w.en;
+    host.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><h1 style="font-size:clamp(22px,3vw,30px);font-weight:500">Повторення</h1><div class="row"><span class="muted">${queue.length} ${plural(queue.length, "картка", "картки", "карток")} лишилось</span><div class="seg"><button data-dir="en" aria-pressed="${rvDir === "en"}">EN → UA</button><button data-dir="uk" aria-pressed="${rvDir === "uk"}">UA → EN</button></div></div></div>
+    <div class="review"><div><div class="flash"><span class="badge box-tag">${w.box >= MASTER ? "старе слово · раз на місяць" : `повтор ${w.box + 1} з 8`}</span><div><div class="front">${esc(front)}</div>${showBack ? `<div class="back">${esc(back)}</div>${w.ctx ? `<div class="ctx">${esc(w.ctx)}</div>` : ""}` : ""}<div class="row" style="justify-content:center;margin-top:16px"><button class="mini" id="say" aria-label="Вимова">${ICON.speak}</button></div></div></div>
+    ${showBack ? `<div class="grade"><button class="g-again" data-g="again">Не пам'ятаю<small>сьогодні ще раз</small></button><button class="g-hard" data-g="hard">Важко<small>завтра</small></button><button class="g-good" data-g="good">Знаю<small>через ${INTERVALS[Math.min(INTERVALS.length - 1, w.box + 1)]} ${plural(INTERVALS[Math.min(INTERVALS.length - 1, w.box + 1)], "день", "дні", "днів")}</small></button></div>`
+      : `<button class="btn accent" id="flip" style="width:100%;justify-content:center;margin-top:14px;padding:15px">Показати переклад <span class="kbd" style="background:rgba(255,255,255,.2)">пробіл</span></button>`}</div>${side()}</div>`;
+    $("#say").onclick = () => speak(w.en);
+    $("#flip")?.addEventListener("click", () => draw(true));
+    host.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const g = b.dataset.g; grade(w, g); queue.shift(); done++; if (g === "again") queue.splice(Math.min(queue.length, 3), 0, w); refreshChrome(); draw(false); });
+    host.querySelectorAll("[data-dir]").forEach(b => b.onclick = () => { rvDir = b.dataset.dir; draw(false); });
+    if (!showBack && rvDir === "en" && autoSay) speak(w.en);
+    bindGoal();
+  };
+  const bindGoal = () => { const g = $("#goal"); if (g) g.onchange = () => { S.goal = Math.max(5, Math.min(200, +g.value || 15)); persist(); refreshChrome(); }; };
+  host.onkeydown = null;
+  document.onkeydown = e => {
+    if (route.view !== "review" || e.target.closest("input")) return;
+    if (e.code === "Space" && $("#flip")) { e.preventDefault(); $("#flip").click(); }
+    if ($(".grade")) { if (e.key === "1") $('[data-g="again"]').click(); if (e.key === "2") $('[data-g="hard"]').click(); if (e.key === "3") $('[data-g="good"]').click(); }
+  };
+  draw(false);
+}
+
+/* ---------------- Notebook ---------------- */
+function viewNotes() {
+  const total = BOARD.reduce((a, [, , ws]) => a + ws.length, 0);
+  return `<div class="unit-head"><div><span class="badge">З твоєї дошки Miro</span><h1 class="page-h" style="margin-top:12px">Словник з дошки</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">Усі слова й фрази, які ми записували на дошці: нотатки, стікери, підписи до вправ. ${total} записів у ${BOARD.length} розділах, за уроками.</p></div>
+  <div class="lvl-stat"><div><div class="lbl">Записів</div><div class="num">${total}</div></div><button class="btn accent" id="nbAll">Додати все до вивчення</button></div></div>
+  <div class="dict-tools"><input id="dictQ" type="search" placeholder="Пошук англійською або українською" aria-label="Пошук у словнику"><button class="btn small ghost" id="nbReveal">Показати всі переклади</button></div>
+  <div class="notebook">${BOARD.map(([d, src, ws], gi) => `<div class="dict-sec"><h3>${esc(d)} <span class="src">${esc(src)} · ${ws.length}</span> <button class="btn small ghost" data-nb="${gi}" style="margin-left:auto">Додати розділ</button></h3><div class="vocab">${ws.map(s => { const [en, uk] = s.split("|"); return `<div class="vcard" data-q="${esc((en + " " + uk).toLowerCase())}"><span class="en sent" data-s="">${esc(en)}</span><button class="uk hidden">${esc(uk)}</button><span class="acts"><button class="mini" data-say="${esc(en)}" aria-label="Вимова">${ICON.speak}</button><button class="mini ${hasWord(en) ? "on" : ""}" data-addw="${esc(en)}" data-uk="${esc(uk)}" aria-label="Додати">${hasWord(en) ? ICON.check : ICON.plus}</button></span></div>`; }).join("")}</div></div>`).join("")}</div>`;
+}
+$("#stage").addEventListener("input", e => {
+  if (e.target.id !== "dictQ") return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".dict-sec").forEach(sec => { let any = false; sec.querySelectorAll(".vcard").forEach(c => { const hit = !q || c.dataset.q.includes(q); c.hidden = !hit; if (hit) any = true; }); sec.hidden = !any; });
+});
+$("#stage").addEventListener("click", e => {
+  if (route.view !== "notes") return;
+  const u = e.target.closest(".uk"); if (u) u.classList.toggle("hidden");
+  const s = e.target.closest("[data-say]"); if (s) speak(s.dataset.say);
+  const a = e.target.closest("[data-addw]"); if (a) { addWord(a.dataset.addw, a.dataset.uk); a.classList.add("on"); a.innerHTML = ICON.check; }
+  const addMany = ws => { let n = 0; ws.forEach(s => { const [en, uk] = s.split("|"); if (addWord(en, uk, "", true)) n++; }); toast(n ? `Додано ${n} ${plural(n, "слово", "слова", "слів")}` : "Усі вже у списку"); render(); };
+  const nb = e.target.closest("[data-nb]"); if (nb) addMany(BOARD[nb.dataset.nb][2]);
+  if (e.target.closest("#nbAll")) addMany(BOARD.flatMap(([, , ws]) => ws));
+  const rv = e.target.closest("#nbReveal"); if (rv) { const all = document.querySelectorAll(".dict-sec .uk"); const hide = !all[0].classList.contains("hidden"); all.forEach(x => x.classList.toggle("hidden", hide)); rv.textContent = hide ? "Показати всі переклади" : "Сховати переклади"; }
+});
+/* ---------------- Irregular verbs ---------------- */
+const VERBS = (window.IRREGULAR || []).flatMap(([, , vs]) => vs);
+VERBS.forEach(([a, b, c]) => [b, c].forEach(f => f.split(" / ").forEach(x => { if (x !== a && !IRREG[x]) IRREG[x] = a; })));
+const vKey = v => v.slice(0, 3).join(" - ");
+function viewVerbs() {
+  return `<div class="unit-head"><div><span class="badge">Для повторення</span><h1 class="page-h" style="margin-top:12px">Неправильні дієслова</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">${VERBS.length} найчастіших дієслів, згрупованих за тим, як змінюються форми. Три форми: інфінітив, Past Simple, третя форма (Present Perfect, have something done).</p></div>
+  <div class="lvl-stat"><div><div class="lbl">Дієслів</div><div class="num">${VERBS.length}</div></div><button class="btn accent" id="vAddAll">Додати всі до вивчення</button></div></div>
+  <div class="panel vdrill" id="vDrill"></div>
+  <div class="dict-tools"><input id="vQ" type="search" placeholder="Пошук: go, went, йти…" aria-label="Пошук дієслова"><button class="btn small ghost" id="vHide" aria-pressed="false">Сховати 2 і 3 форми</button></div>
+  ${IRREGULAR.map(([name, pat, vs], gi) => `<section class="vgroup"><h3>${esc(name)} <span class="src">${pat} · ${vs.length}</span></h3>
+  <div class="vtable" role="table">${vs.map(v => `<div class="vrow" role="row" data-q="${esc(v.join(" ").toLowerCase())}"><span class="v1" role="cell">${esc(v[0])}</span><span class="vf" role="cell">${esc(v[1])}</span><span class="vf" role="cell">${esc(v[2])}</span><span class="vuk" role="cell">${esc(v[3])}</span><span class="acts"><button class="mini" data-vsay="${esc(vKey(v))}" aria-label="Вимова">${ICON.speak}</button><button class="mini ${hasWord(vKey(v)) ? "on" : ""}" data-vadd="${esc(vKey(v))}" data-uk="${esc(v[3])}" aria-label="Додати">${hasWord(vKey(v)) ? ICON.check : ICON.plus}</button></span></div>`).join("")}</div></section>`).join("")}`;
+}
+let vScore = { ok: 0, n: 0 };
+function drillVerb() {
+  const D = $("#vDrill"); if (!D) return;
+  const v = VERBS[Math.floor(Math.random() * VERBS.length)];
+  D.innerHTML = `<div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl">Тренажер · напиши дві форми</span><span class="muted" style="font-size:12px">${vScore.n ? `${vScore.ok} з ${vScore.n}` : ""}</span></div>
+  <div class="vd-q"><span class="vd-base">${esc(v[0])}</span><span class="muted">${esc(v[3])}</span></div>
+  <form class="vd-form" autocomplete="off"><input name="b" placeholder="Past Simple" aria-label="Past Simple" autocapitalize="off" spellcheck="false"><input name="c" placeholder="3 форма" aria-label="Третя форма" autocapitalize="off" spellcheck="false"><button class="btn accent" type="submit">Перевірити</button><button class="btn ghost" type="button" id="vdSkip">Інше</button></form><div class="vd-res" aria-live="polite"></div>`;
+  const f = D.querySelector("form"), ok = (val, ans) => ans.split(" / ").some(a => a.toLowerCase() === val.trim().toLowerCase());
+  f.b.focus({ preventScroll: true });
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (f.dataset.done) { drillVerb(); return; }
+    const g1 = ok(f.b.value, v[1]), g2 = ok(f.c.value, v[2]); vScore.n++; if (g1 && g2) vScore.ok++;
+    f.b.classList.toggle("good", g1); f.b.classList.toggle("badv", !g1); f.c.classList.toggle("good", g2); f.c.classList.toggle("badv", !g2);
+    D.querySelector(".vd-res").innerHTML = `${g1 && g2 ? "Правильно!" : "Правильно так:"} <b>${esc(vKey(v))}</b>`;
+    f.dataset.done = 1; f.querySelector("[type=submit]").textContent = "Далі"; speak(vKey(v).replace(/ - /g, ", "));
+    if (!(g1 && g2)) addWord(vKey(v), v[3], "", true);
+  };
+  D.querySelector("#vdSkip").onclick = drillVerb;
+}
+function mountVerbs() {
+  drillVerb();
+  $("#vQ").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll(".vgroup").forEach(g => { let any = false; g.querySelectorAll(".vrow").forEach(r => { const hit = !q || r.dataset.q.includes(q); r.hidden = !hit; if (hit) any = true; }); g.hidden = !any; }); });
+  $("#vHide").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "Показати 2 і 3 форми" : "Сховати 2 і 3 форми"; document.querySelectorAll(".vgroup").forEach(g => g.classList.toggle("blurf", on)); });
+  $("#vAddAll").addEventListener("click", () => { let n = 0; VERBS.forEach(v => { if (addWord(vKey(v), v[3], "", true)) n++; }); toast(n ? `Додано ${n} ${plural(n, "дієслово", "дієслова", "дієслів")}` : "Усі вже у списку"); render(); });
+}
+$("#view").addEventListener("click", e => {
+  if (route.view !== "verbs") return;
+  const s = e.target.closest("[data-vsay]"); if (s) speak(s.dataset.vsay.replace(/ - /g, ", "));
+  const a = e.target.closest("[data-vadd]"); if (a) { addWord(a.dataset.vadd, a.dataset.uk); a.classList.add("on"); a.innerHTML = ICON.check; }
+  const f = e.target.closest(".blurf .vf"); if (f) f.classList.toggle("peek");
+});
+
+addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(refreshChrome, 200); });
+window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, dayAdd, persist, bump, addWord, hasWord, wordKey, lookup, speak, toast, plural, ICON, getSample, go, render, refreshChrome, dueWords, grade, tokenize, mountEx, mountTest, findUnit, City, EXTRA, UNIT_TABS, HUBS, weakCount, MASTER, route: () => route,
+  reroute() { route = parseHash(); render(); } };
+route = parseHash(); City.start(); render();
+})();
+</script>
+<script src="live.js"></script>
+<script src="practice.js"></script>
+<script src="drill.js"></script>
+<script src="tasks.js"></script>
+<script src="game.js"></script>
+<script src="econ.js"></script>
+<script src="hero3d.js"></script>
+<script src="mascots.js"></script>
+<script src="bank1.js"></script>
+<script src="bank2.js"></script>
+<script src="bank3.js"></script>
+<script src="words-a.js"></script>
+<script src="words-b1.js"></script>
+<script src="words-b2.js"></script>
+<script src="words-c1.js"></script>
+<script src="words-c2.js"></script>
+<script src="words-merge.js"></script>
+<script src="pics.js"></script>
+<script src="daily.js"></script>
+<script src="homework.js"></script>
+<script src="cases-a.js"></script>
+<script src="cases-b.js"></script>
+<script src="cases-c.js"></script>
+<script src="fun.js"></script>
+<script src="hub.js"></script>
+<script src="ux.js"></script>
+<script src="onboard.js"></script>
+<script src="account.js"></script>
+<script src="park.js"></script>
+<script src="wardrobe.js"></script>
+<script src="shop.js"></script>
+<script src="analysis.js"></script>
+<script src="help.js"></script>
+<script src="settings.js"></script>
+<script src="teacher.js"></script>
+<script src="companion.js"></script>
+<script src="persona.js"></script>
+<script src="celebrate.js"></script>
+<script src="cando.js"></script>
+<script src="privacy.js"></script>
+<script src="parent.js"></script>
+<script src="hist.js"></script>
+<script src="lazy.js"></script>
+<script src="loader.js"></script>
+
+</body></html>
