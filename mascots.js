@@ -177,19 +177,22 @@
   };
 
   // tiers: free for everyone, bought with coins, unlocked by stars (the most wanted ones)
-  const TIER = { bip: 0, cloud: 0, cat: 0, classic: 0, fox: 150, panda: 250, penguin: 350, music: 500, owl: { s: 50 }, artist: { s: 120 }, dino: { s: 240 } };
+  // Lana 12-13: live heroes are opened with stars; all 2D characters are bought with coins (former star ones cost the most)
+  const TIER = { bip: 0, cloud: 0, cat: 0, classic: 0, fox: 150, panda: 250, penguin: 350, music: 500, owl: 650, artist: 800, dino: 1000 };
+  const HSTAR = { nova: 20, kai: 30, leo: 40, bea: 55, mira: 70, tom: 90, zara: 110, lumi: 135, pip: 165, sol: 200 };
+  H3.forEach((h, i) => { TIER["3d-" + h.id] = { s: HSTAR[h.id] || 20 + i * 20 }; });
   const rankNeed = id => { const t = TIER[id]; return typeof t === "number" && A.ECON ? A.ECON.locked(t) : null; };
   const gst = () => { const S = A.S; S.game = S.game || { coins: 0, stars: {}, seen: {}, pos: null, gifts: {} }; S.game.owned = S.game.owned || {}; S.game.stars = S.game.stars || {}; return S.game; };
   const starsN = () => Object.values(gst().stars).reduce((a, b) => a + (+b || 0), 0);
   const isOpen = id => { const t = TIER[id] || 0; return !t || (typeof t === "number" ? !!gst().owned["m:" + id] : starsN() >= t.s); };
   EXTRA.mascot = host => {
     const cur = getId(), g = gst(), sN = starsN();
-    const groups = [["🎬 Живі 3D-герої", "Нові об'ємні герої: рухаються, моргають, стежать за курсором, говорять своїм голосом і показують свою справу.", M.filter(m => m.hero)], ["🆓 Безкоштовні", "Можна взяти одразу.", M.filter(m => !TIER[m.id] && !m.hero)], ["🪙 За монети", "Купуєш один раз, і персонаж твій назавжди.", M.filter(m => typeof TIER[m.id] === "number" && TIER[m.id])], ["★ За зірки", "Відкриваються самі, коли набереш потрібну кількість зірок. Зірки не витрачаються.", M.filter(m => typeof TIER[m.id] === "object")]];
+    const groups = [["🎬 Живі герої · за зірки", "Живі мультяшні герої: моргають, говорять, стежать за курсором. Відкриваються самі, коли набереш потрібну кількість зірок. Зірки не витрачаються.", M.filter(m => m.hero).sort((a, b) => TIER[a.id].s - TIER[b.id].s)], ["🆓 Безкоштовні", "Можна взяти одразу.", M.filter(m => !TIER[m.id] && !m.hero)], ["🪙 За монети", "Купуєш один раз, і персонаж твій назавжди. Найкрутіші коштують найбільше.", M.filter(m => !m.hero && typeof TIER[m.id] === "number" && TIER[m.id]).sort((a, b) => TIER[a.id] - TIER[b.id])]].filter(g => g[2].length);
     const card = (m, i) => { const t = TIER[m.id] || 0, open = isOpen(m.id), on = m.id === cur;
       const tag = !t ? `<span class="m-tier free">безкоштовно</span>` : open ? `<span class="m-tier own">твій ✓</span>` : typeof t === "number" ? (rankNeed(m.id) ? `<span class="m-tier star">🔒 ${rankNeed(m.id)[1]} · ${t} 🪙</span>` : `<span class="m-tier coin">${t} 🪙</span>`) : `<span class="m-tier star">🔒 ${t.s} ★ · у тебе ${sN}</span>`;
       return `<button class="m-card ${on ? "on" : ""} ${open ? "" : "locked"}" data-m="${m.id}"><span class="m-n">${i + 1}</span><div class="m-pic">${m.svg ? svgOf(m, "robot m-svg", m.name) : `<div class="m-old"></div>`}</div><b>${esc(m.name)}</b><span class="muted">${esc(m.note)}</span>${tag}<span class="m-pick">${on ? "Обрано ✓" : open ? "Обрати" : typeof t === "number" ? `Купити за ${t} 🪙` : "Як відкрити?"}</span><span class="m-say" data-say="${m.id}" role="button" tabindex="0">🔊 Голос</span></button>`; };
     let n = 0;
-    host.innerHTML = `<div class="unit-head"><div><span class="badge">${M.length} персонажів · 4 групи</span><h1 class="page-h" style="margin-top:12px">Обери персонажа</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">Він живе на головній, кліпає, стежить очима за курсором і відкриває чат англійською. У тебе зараз <b>${g.coins || 0} 🪙</b> і <b>${sN} ★</b>.</p></div></div>
+    host.innerHTML = `<div class="unit-head"><div><span class="badge">${M.length} персонажів · 3 групи</span><h1 class="page-h" style="margin-top:12px">Обери персонажа</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">Він живе на головній, кліпає, стежить очима за курсором і відкриває чат англійською. У тебе зараз <b>${g.coins || 0} 🪙</b> і <b>${sN} ★</b>.</p></div></div>
       ${groups.map(([t, sub, list]) => `<h2 class="m-gh">${t}</h2><p class="muted m-gs">${sub}</p><div class="m-grid">${list.map(m => card(m, n++)).join("")}</div>`).join("")}`;
     const old = host.querySelector(".m-old"); if (old) { const tmp = document.createElement("div"); tmp.id = "robotHost"; document.body.appendChild(tmp); try { origHome && origHome(); } catch (e) {} const svg = tmp.querySelector(".robot"); if (svg) old.appendChild(svg.cloneNode(true)); tmp.remove(); }
     host.querySelectorAll(".m-card").forEach(b => b.onclick = e => { if (e.target.closest(".m-say")) { say(e.target.closest(".m-say").dataset.say); return; }

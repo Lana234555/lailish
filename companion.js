@@ -8,7 +8,8 @@
   const $ = (s, r = document) => r.querySelector(s), esc = A.esc;
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const MOUTH = { bip: 116, cat: 128, fox: 134, panda: 130, owl: 126, penguin: 126, artist: 136, music: 132, cloud: 142, dino: 130, classic: 102 };
-  const tierOf = id => { const t = A.MASCOT.tier(id); return t && typeof t === "object" ? "star" : t ? "coin" : "free"; };
+  // look classes: live heroes draw their own animation (no extra fx); the former star trio keeps its premium dance look
+  const tierOf = id => { if (/^3d-/.test(id)) return "free"; if (["owl", "artist", "dino"].includes(id)) return "star"; const t = A.MASCOT.tier(id); return t ? "coin" : "free"; };
   const nameOf = () => { try { return (A.S.profile && A.S.profile.name) || "Lana"; } catch (e) { return "Lana"; } };
 
   /* ---------- voice ---------- */
