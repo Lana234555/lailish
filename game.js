@@ -185,8 +185,8 @@
     return Object.entries(DIST).map(([k, d]) => { const [i, j] = k.split(",").map(Number), x = (BR[i][0] + BR[i][1]) / 2, y = (BR[j][0] + BR[j][1]) / 2; const l = C.levels.find(l => l.id === d);
       let sub = ""; if (l) { const qs = TASKS[d] || [], s = qs.filter(u => unitStars(u) >= 1).length; sub = `${s}/${qs.length} завдань · ${qs.reduce((a, u) => a + unitStars(u), 0)}★`; }
       const pct = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length / Math.max(1, (TASKS[d] || []).length) : null;
-      const nDone = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length : 0, far = zoom < 1.25;
-      return { x, y, z: 6.5, text: l ? d : distName(k), code: d, short: l ? (far ? "" : `${nDone}/${(TASKS[d] || []).length}`) : "", compact: far, sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(L => zoom < 1.6 && (L.level || zoom >= 1.25)); // Lana 12-17: zoomed out = only the level districts (A1…C2) and her, nothing covers them
+      const nDone = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length : 0, far = zoom <= .75;
+      return { x, y, z: 6.5, text: l ? d : distName(k), code: d, short: l ? (far ? "" : `${nDone}/${(TASKS[d] || []).length}`) : "", compact: far, sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(L => zoom < 1.6 && (L.level || zoom > .75) && !(zoom <= .75 && L.level && ((G && G.markers) || []).some(m => m.kind === "unit" && m.glow && m.lvl === L.code))); // zoomed out: one pin per level (the current stage carries the level code); a level without an open stage keeps its badge
   }
   function sync() { if (!G) return; G.player = player; G.route = path ? [[player.x, player.y], ...path] : null; G.markers = markers(); G.labels = labels(); G.zoom = zoom; const dl = DIST[curBlock]; G.trails = C.levels.some(l => l.id === dl) ? trailOf(dl).map(t => ({ pts: t.pts, color: t.done ? "#fbbf24" : (LCOL[dl] || "#f472b6") })) : null; G.jz = player.jz; { const f0 = follow ? [player.x, player.y] : focus, zm = zMin(), k = zoom < .9 && zm < .9 ? clamp((.9 - zoom) / (.9 - zm), 0, 1) : 0; G.focus = k ? [f0[0] + (WS / 2 - f0[0]) * k, f0[1] + (WS / 2 - f0[1]) * k] : f0; } }
 
@@ -229,7 +229,11 @@
 
   /* ---------- input ---------- */
   let down = null;
-  function hit(sx, sy) { let best = null, bd = 26 * 26; for (const m of (G && G.markers) || []) { if (m.sx == null) continue; const d = (m.sx - sx) ** 2 + (m.sy - sy) ** 2; if (d < bd) { bd = d; best = m; } } return best; }
+  function hit(sx, sy, tap) {
+    for (const L of (G && G.labels) || []) { if (!L.level) continue; const lp = City.project(L.x, L.y, L.z || 9); if (!lp || Math.abs(lp[0] - sx) > 42 || Math.abs(lp[1] - sy) > 16) continue; /* a level badge is drawn on top and is tappable: it opens that level's current stage */
+      const q = ((G && G.markers) || []).find(m => m.kind === "unit" && m.glow && m.lvl === L.code) || quests.filter(q => q.kind === "unit" && q.lvl === L.code && qOpen(q) && !qDone(q)).sort((a, b) => a.n - b.n)[0]; if (q) return q; if (tap) levelPanel(L.code); return null; }
+    let best = null, bd = 26 * 26; for (const m of (G && G.markers) || []) { if (m.sx == null) continue; const d = (m.sx - sx) ** 2 + (m.sy - sy) ** 2; if (d < bd) { bd = d; best = m; } }
+    return best; }
   function onDown(e) { if (e.target.id !== "city") return; down = { x: e.clientX, y: e.clientY, f: follow ? [player.x, player.y] : focus.slice(), moved: false }; }
   function onMove(e) {
     if (!G) return;
@@ -239,7 +243,7 @@
   }
   function onUp(e) {
     if (!down) return; const d = down; down = null; if (d.moved) return;
-    const m = hit(e.clientX, e.clientY);
+    const m = hit(e.clientX, e.clientY, true);
     if (m) { const tgt = m.follow ? [m.follow.cx ?? m.x, (m.follow.cy ?? m.y) + .6] : [m.wx ?? m.x, m.wy ?? m.y]; const p = findPath([player.x, player.y], tgt); if (p) { path = p.slice(1); onArrive = null; } openQuest(m); return; }
     const [wx, wy] = City.toWorld(e.clientX, e.clientY); if (wx < 0 || wy < 0 || wx > WS || wy > WS) return; walkTo(wx, wy);
   }
@@ -808,7 +812,7 @@
   .gh-arch { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); z-index: 4; padding: 8px 20px; border-radius: 999px; background: linear-gradient(135deg,#f472b6,#c084fc); color: #fff; font: 700 15px Unbounded, sans-serif; box-shadow: 0 8px 24px rgba(244,114,182,.5); transition: opacity .4s .6s; }
   #gHouse.open .gh-arch { opacity: 0; }
   .gh-content.gq { position: absolute; left: auto; right: 18px; bottom: 18px; top: 18px; width: min(400px, calc(100% - 36px)); max-height: none; z-index: 5; }
-  @media (max-width: 700px) { .gh-content.gq { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: 62%; } .gh-board { left: 30%; width: 44%; } .gh-shelf:not(.emo) { display: none; } .gh-shelf.emo { top: 3%; right: 3%; width: 34%; height: 16%; border-width: 4px; } }
+  @media (max-width: 700px) { .gh-content.gq { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: 74%; padding-bottom: 0; } .gh-content .gq-units { max-height: none; overflow: visible; } .gh-content .gq-row { position: sticky; bottom: 0; z-index: 2; margin: 0 -20px; padding: 10px 20px 14px; background: linear-gradient(180deg, rgba(18,16,34,0), rgba(18,16,34,.92) 30%); } /* Lana 12-17: on the phone the Start button was hidden below the room frame */ .gh-board { left: 30%; width: 44%; } .gh-shelf:not(.emo) { display: none; } .gh-shelf.emo { top: 3%; right: 3%; width: 34%; height: 16%; border-width: 4px; } }
   #backCity { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; padding: 10px 20px; border-radius: 99px; border: 0; font: 600 13px Inter, sans-serif; color: #1b1530; background: linear-gradient(135deg,#a78bfa,#7dd3fc,#5eead4); box-shadow: 0 10px 30px rgba(0,0,0,.3); cursor: pointer; }
   @media (max-width: 640px) { .g-hint { bottom: auto; top: 84px; font-size: 12px; } .gq { right: 8px; left: 8px; bottom: 8px; width: auto; } .g-tools #gMe { display: none; } }
   `; document.head.appendChild(css);

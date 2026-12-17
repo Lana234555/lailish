@@ -504,12 +504,12 @@ window.makeCity = function (cv) {
     function drawOverlay(G) {
       if (G.player) { const p = pr(G.player.x, G.player.y, 1.9 + (G.player.jz || 0)), y = p[1] - 8 + Math.sin(t * 4) * 3; cx.fillStyle = "rgba(167,139,250,.95)"; cx.beginPath(); cx.moveTo(p[0] - 9, y - 12); cx.lineTo(p[0] + 9, y - 12); cx.lineTo(p[0], y); cx.closePath(); cx.fill();
         cx.font = "700 11px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; const tw = cx.measureText("Lana").width + 14; cx.fillStyle = "rgba(167,139,250,.95)"; rr(p[0] - tw / 2, y - 32, tw, 18, 9); cx.fill(); cx.fillStyle = "#1b1530"; cx.fillText("Lana", p[0], y - 23); }
-      const far = (G.zoom || 1) < 1.25; /* Lana 12-17: zoomed out = only level badges + the current stage, no cloud of small icons */
+      const far = (G.zoom || 1) <= .75; /* Lana 12-17: zoomed out = only level badges + the current stage, no cloud of small icons */
       const placed = [], ms = (G.markers || []).slice().sort((a, b) => (a.kind === "unit" ? 0 : 1) - (b.kind === "unit" ? 0 : 1)); /* level/stage pins first; hero, park etc. step aside so they never cover a level (Lana 12-17) */
-      const mid = (G.zoom || 1) < 2; for (const m of ms) { if (far || (mid && !m.glow)) { m.sx = null; continue; } /* Lana 12-17: far = only districts (A1…C2) and her, a bit closer = the next stage of each level, close = everything */ let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
+      for (const m of ms) { if (far && !m.glow) { m.sx = null; continue; } /* Lana 12-17 (evening): normal zoom = ALL tasks visible («?», locks, stages); only the fully zoomed-out view keeps one pin per level */ let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
         if (m.kind !== "unit") for (let k = 0; k < 6 && placed.some(q => Math.abs(q[0] - p[0]) < 30 && Math.abs(q[1] - p[1]) < 34); k++) p = [p[0] + 26, p[1] - 8];
         pin(p, m); placed.push(p); }
-      for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); cx.textAlign = "left"; cx.textBaseline = "middle"; // Lana 12-17: small light-glass chips in the app style, no big gradient boards
+      for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); L.sx = p[0]; L.sy = p[1]; cx.textAlign = "left"; cx.textBaseline = "middle"; // Lana 12-17: small light-glass chips in the app style, no big gradient boards
         const small = L.compact, fs = small ? 12 : 14, ff = "Inter, system-ui, sans-serif";
         if (L.level) { const code = L.code || "", c1 = L.color || "#f472b6"; cx.font = `800 ${fs}px ${ff}`; const cw = cx.measureText(code).width; cx.font = `600 ${fs - 1}px ${ff}`; const sub = L.short || "", sw = sub ? cx.measureText(sub).width : 0;
           const d = fs + 12, w = d + (sub ? sw + 18 : 8), h = d + 6, x0 = p[0] - w / 2, y0 = p[1] - h / 2;
