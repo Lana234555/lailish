@@ -127,6 +127,11 @@
   function openSet(cfg) {
     const steps = (cfg.items || []).map(it => it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: cfg.ask }));
     if (!steps.length) { A.toast("Тут поки немає питань"); return; }
+    if (cfg.mix) { // Lana 12-17: every task mixes practice with listening (build what you hear, type what you hear)
+      const seen = new Set(), sents = steps.map(x => x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t) && /\s/.test(t)).map(t => t.trim()).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
+      if (sents[0]) steps.splice(Math.min(2, steps.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
+      if (sents[1]) steps.push({ k: "type", a: sents[1], say: sents[1] });
+    }
     const lvl = cfg.lvl || "A1", fake = { level: { id: lvl, units: [] }, unit: { id: "" }, idx: 0 };
     L = { f: fake, cfg, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: cfg.seed || 5, guest: cfg.guest || null };
     let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
@@ -148,7 +153,15 @@
   function close() { const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
   // the city: every course unit has buildings (stages) in its level's district
   function cityTask(uid, lvl) { const T = (A.GAME && A.GAME.tasks && A.GAME.tasks()) || {}; const ts = T[lvl] || []; return uid ? ts.find(t => t.unit && t.unit.id === uid) : (ts.find(t => A.GAME.unitStars(t) < 1) || ts[0]); }
-  function toCity(uid, lvl) { const t = cityTask(uid, lvl); cityGo(() => { if (t) A.GAME.openTask(t.id); }, lvl); }
+  function toCity(uid, lvl) { cityGo(() => {}, lvl); }
+  // from the city: a lesson stage opens its house on the street (Lana 12-17 evening)
+  function focus(lvl, uid, tid) {
+    if (L) close(); back = null; backPill();
+    const show = () => { const h = uid && document.querySelector(`#view .lp-st[data-lp="${CSS.escape(uid)}"]`); if (!h) return false; h.scrollIntoView({ block: "center", behavior: "smooth" }); h.classList.add("lp-focus"); setTimeout(() => h.classList.remove("lp-focus"), 2400);
+      const w = tid && document.querySelector(`#view .lp-w[data-task="${CSS.escape(tid)}"]`); if (w) { w.classList.add("lp-focus"); setTimeout(() => w.classList.remove("lp-focus"), 2400); } return true; };
+    if ((A.route() || {}).id === lvl && (A.route() || {}).view === "level" && show()) return;
+    A.go(lvl); let n = 0; const t = setInterval(() => { if (show() || ++n > 20) clearInterval(t); }, 150);
+  }
   // Lana 12-17: a task from the street opens in its own place in the city (school, library, teacher hall…), then she comes back to the street
   let back = null, backSeen = false, backT = 0;
   function cityGo(fn, lvl) {
@@ -312,7 +325,7 @@
   const tOpen = t => { try { return A.GAME.taskOpen(t) || (t.unit && done(t.unit.id)); } catch (e) { return true; } }; // a passed lesson opens its city tasks
   function playTask(t, lvl) {
     if (!GX()) return; if (!tOpen(t)) { A.toast(`Засвіти урок цієї теми або пройди завдання ${t.n - 1}, і завдання ${t.n} відкриється`); return; }
-    openSet({ lvl, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: t.items(), again: () => t.items(), seed: t.n,
+    openSet({ lvl, mix: true, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: t.items(), again: () => t.items(), seed: t.n,
       done: (r, n) => GX().finishTask(t.id, r, n),
       next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
   }
@@ -386,7 +399,7 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-lesson]"); if (b) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; open(b.dataset.lesson); return; }
     const n = e.target.closest("[data-lp]"); if (n) { SND.tap(); nodeSheet(n.dataset.lp); }
-    const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; SND.tap(); cityGo(() => A.GAME.openTask(x.id), tk.dataset.lvl); } return; }
+    const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { if (tOpen(x)) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; } SND.tap(); playTask(x, tk.dataset.lvl); } return; }
     const hb = e.target.closest("[data-hero]"); if (hb && GX()) { const h = GX().hero(), lv = (A.route() || {}).id || "A1"; if (h) { SND.tap(); if (GX().openHero) cityGo(() => { if (!GX().openHero()) playHero(h, +hb.dataset.hero, lv); }, lv); else playHero(h, +hb.dataset.hero, lv); } return; }
     const rb = e.target.closest("[data-res]"); if (rb && GX()) { const r = GX().residents()[+rb.dataset.res], lv = (A.route() || {}).id || "A1"; if (r) { SND.tap(); if (GX().openRes) cityGo(() => { if (!GX().openRes(r.name)) playResident(r, lv); }, lv); else playResident(r, lv); } return; }
     const ls = e.target.closest("[data-lstreet]"); if (ls) { e.preventDefault(); e.stopPropagation(); back = null; backPill(); A.go(ls.dataset.lstreet); return; }
@@ -557,6 +570,7 @@
   #lsBack { position: fixed; z-index: 60; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 124px); display: none; align-items: center; gap: 6px; padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(24,21,46,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; font: 600 14px/1 Inter, system-ui, sans-serif; cursor: pointer; }
   #lsBack span { font-size: 20px; line-height: 14px; } body.playing #lsBack { display: inline-flex; }
   @media (min-width: 900px) { #lsBack { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); } }
+  .lp-st.lp-focus .lp-h .hs, .lp-w.lp-focus { animation: lpFocus .8s ease-in-out 3; } @keyframes lpFocus { 50% { transform: scale(1.08); filter: drop-shadow(0 0 18px #ffd27a); } }
   .lx-city { margin-left: auto; flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: 600 13px/1 inherit; cursor: pointer; }
   /* Lana 12-17: my character stands next to the house (never on the path dots) and talks to me */
   .lp-talk { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 8px; margin: -6px 0 6px; padding: 0 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -615,5 +629,5 @@
   @media (prefers-reduced-motion: reduce) { #lsn *, .lp *, #lpSheet * { animation: none !important; } }
   `;
   document.head.appendChild(css);
-  A.LESSON = { open, openSet, playTask, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
+  A.LESSON = { focus, open, openSet, playTask, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
 })();

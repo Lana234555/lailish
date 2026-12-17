@@ -349,6 +349,8 @@
       if (cur) $("#gCur", panel).onclick = () => { closePanel(); openQuest(cur); };
       $("#gBuy", panel).onclick = () => { if (!can) return; g.coins -= price; g.unl = g.unl || {}; g.unl[m.units[0].id] = 1; persist(); hudStats(); for (const k in trails) delete trails[k]; toast(`Етап ${m.n} відкрито! −${price} 🪙`); openQuest(m); };
       $("#gNo", panel).onclick = closePanel; return; }
+    // Lana 12-17 evening: house cards with tasks stay only for «?» residents; a lesson stage opens its house on the lessons street
+    if (m.kind === "unit" && A.LESSON && A.LESSON.focus) { const t = nextUnit(m); return A.LESSON.focus(m.lvl, t && t.unit && t.unit.id, t && t.id); }
     if (m.kind === "unit") return enterHouse(m, () => unitQuest(m));
     if (m.kind === "link" && m.act !== "wordquiz") return enterHouse(m, () => openLink(m));
     if (m.kind === "link") return enterHouse(m, () => openLink(m));
@@ -610,7 +612,7 @@
     document.getElementById("city").style.cursor = "";
   }
   A.EXTRA.play = host => { host.innerHTML = ""; enter(); };
-  function openTask(id) { const q = quests.find(o => o.kind === "unit" && o.units.some(t => t.id === id)); if (!q) return; if (!G) enter(); wantTask = id; player.x = q.wx; player.y = q.wy; path = null; follow = true; sync(); enterHouse(q, () => unitQuest(q)); }
+  function openTask(id) { const q = quests.find(o => o.kind === "unit" && o.units.some(t => t.id === id)); if (!q) return; if (A.LESSON && A.LESSON.focus) { const t = q.units.find(x => x.id === id); return A.LESSON.focus(q.lvl, t && t.unit && t.unit.id, id); } if (!G) enter(); wantTask = id; player.x = q.wx; player.y = q.wy; path = null; follow = true; sync(); enterHouse(q, () => unitQuest(q)); }
   function taskList(lvl) { const ts = TASKS[lvl] || []; if (!ts.length) return ""; const done = ts.filter(t => unitStars(t) >= 1).length;
     return `<section class="ggroup"><header><span class="gn">★</span><h2>Завдання рівня</h2><span class="gd">${done} з ${ts.length} пройдено · кожне відкривається в місті, у будинку свого етапу</span></header>
       <div class="tk-grid">${ts.map(t => { const s = unitStars(t), ok = taskOpen(t), nx = ok && !s; return `<button class="tk ${s ? "done" : ""} ${ok ? "" : "lock"} ${nx && t === nextTask(lvl) ? "next" : ""}" data-task="${esc(t.id)}" style="--c:${s ? "#fbbf24" : ok ? LCOL[lvl] : "#4b5563"};--ink:${s ? "#1b1530" : ok ? (LINK[lvl] || "#fff") : "#d1d5db"}"><i>${s ? "✓ " + t.n : t.n}</i><span><small>${esc(t.kind)}</small>${esc(t.title)}</span><b>${s ? "★".repeat(s) : ok ? "" : "🔒"}</b></button>`; }).join("")}</div></section>`; }
