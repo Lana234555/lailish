@@ -205,7 +205,7 @@
        Light frost: the city stays visible, text stays readable. Change only these three values, and only when Lana asks. ---- */
     :root { --glass-bg: rgba(24,21,46,.38); --glass-blur: blur(6px) saturate(140%); --glass-border: 1px solid rgba(255,255,255,.18);
       --grad: linear-gradient(100deg, #bcaef5, #a9cdef 55%, #a3e2d6) !important; }
-    html :is(#mBar, #mSheet .ms-card, #mQuick .q, #bdSheet .bs, .mh-glass, .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, .mh-tile,
+    html :is(#mBar, #mSheet .ms-card, #mQuick .q, #bdSheet .bs, .mh-glass, #view > .m-head, .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, .mh-tile,
       .pv-card, .pv-promise, .rp-card, .sc-card, .cd-list li) {
       background-color: var(--glass-bg) !important; background-image: none !important; border: var(--glass-border) !important;
       backdrop-filter: var(--glass-blur) !important; -webkit-backdrop-filter: var(--glass-blur) !important; color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
@@ -248,6 +248,84 @@
     #gHud .g-stats { padding: 6px 12px 6px 6px !important; transform: scale(.86); transform-origin: left top; }
     #gHud .g-stage { top: 110px !important; bottom: auto !important; left: 8px !important; right: auto !important; width: auto !important; max-width: 80vw; padding: 7px 12px !important; border-radius: 14px !important; }
     #gHud .g-stage .gs-t { font-size: 12px !important; line-height: 1.3; } #gHud .g-stage .gs-bar { height: 4px !important; margin-top: 4px !important; } #gHud .g-stage .gs-more { display: none !important; }
+
+    /* ==== LAILISH UI KIT (phone, 12-17): one set of tokens + shared components for every page.
+       Tokens: spacing 4/8/12/16/24/32, gutter 16, radii card 24 / tile 20 / row 14 / pill, type title 18 · section 16 · body 14.5 · small 12.5.
+       Components: .m-head page header (logo + title, same block as the home header), .mc glass card, .mc-h section title,
+       .ml list rows, .mh-tile tile, .mh-btn3d main button, #mBar bottom bar. Glass colours stay the locked GLASS vars above. ==== */
+    :root { --m-s1: 4px; --m-s2: 8px; --m-s3: 12px; --m-s4: 16px; --m-s5: 24px; --m-s6: 32px; --m-gut: 16px;
+      --m-sat: env(safe-area-inset-top, 0px); --m-sab: env(safe-area-inset-bottom, 0px); --m-top: calc(var(--m-sat) + 12px);
+      --m-r-card: 24px; --m-r-tile: 20px; --m-r-row: 14px; --m-r-ico: 12px; --m-r-pill: 999px;
+      --m-head-h: 60px; --m-mark: 40px;
+      --m-f-head: 500 16px/1.25 Unbounded, Montserrat, sans-serif; --m-f-sec: 500 16px/1.25 Unbounded, Montserrat, sans-serif;
+      --m-fs-body: 14.5px; --m-fs-small: 12.5px; }
+    /* page header: logo mark + title on one centre line, same size and place on every page */
+    .stage.inner #view.m-has-head { padding-top: 0 !important; }
+    #view > .m-head { display: flex; align-items: center; gap: var(--m-s3); height: var(--m-head-h); box-sizing: border-box; margin: var(--m-top) 0 var(--m-s4); padding: 0 var(--m-s2) 0 var(--m-s2); border-radius: var(--m-r-card); color: #fff; }
+    .m-head .mk, .mh-top .mh-ava { flex: none; width: var(--m-mark); height: var(--m-mark); }
+    .m-head .mk { display: block; padding: 0; border: 0; background: none; border-radius: var(--m-r-ico); overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
+    .m-head .mk svg { display: block; width: 100%; height: 100%; }
+    .m-head h1 { flex: 1; min-width: 0; margin: 0; font: var(--m-f-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+    .m-head .mh-ic, .mh-top .mh-ic { width: var(--m-mark); height: var(--m-mark); }
+    .m-h-src, #view .unit-head .badge, #view .mp-title { display: none !important; }
+    /* home header uses the same block */
+    .mh-top { height: var(--m-head-h); box-sizing: border-box; margin: var(--m-top) var(--m-gut) 0 !important; padding: 0 var(--m-s2) !important; gap: var(--m-s3) !important; }
+    .mh-top .mh-ava { font-size: 16px; } .mh-hi b { font: var(--m-f-head) !important; } .mh-hi small { display: block; font-size: var(--m-fs-small) !important; line-height: 1.3; }
+    .mh-stats { margin: var(--m-s1) var(--m-gut) 0 !important; }
+    .mh-body { padding: 0 var(--m-gut) var(--m-s4) !important; }
+    .mh-body > :first-child { margin-top: 0; }
+    /* page intro under the header */
+    #view .unit-head { display: block !important; margin: 0 0 var(--m-s4) !important; }
+    #view .unit-head > div { width: 100%; }
+    #view .unit-head :is(p.muted, p.lead, .lead) { margin: 0 !important; font-size: 14px !important; line-height: 1.45; opacity: .82; max-width: none !important; }
+    #view .unit-head > div > :is(p, .lead):first-child, #view .unit-head .m-h-src + :is(p, .lead) { margin-top: 0 !important; }
+    /* section titles: one style, flush with the cards' left edge */
+    #view :is(.mc-h, .sec-h, .sh-h, h2.m-sec) { display: flex; align-items: baseline; justify-content: space-between; gap: var(--m-s2); margin: var(--m-s5) 0 var(--m-s3) !important; padding: 0 !important; font: var(--m-f-sec) !important; color: #fff; }
+    #view .mc-h b { font: var(--m-f-sec) !important; }
+    #view .mc-h button { font: 600 var(--m-fs-small) Inter, sans-serif !important; padding: 0 !important; }
+    /* cards */
+    #view :is(.mc, .ex, .ac-card, .tc-rev, .sb-card, .pf-hero, .mh-cont, .pv-card, .rp-card, .sc-card) { border-radius: var(--m-r-card) !important; padding: var(--m-s4) !important; }
+    #view :is(.mc, .ex, .ac-card, .tc-rev, .pv-card, .rp-card, .sc-card) + :is(.mc, .ex, .ac-card, .tc-rev, .pv-card, .rp-card, .sc-card) { margin-top: var(--m-s3) !important; }
+    #view .ac-card { margin-bottom: 0 !important; } #view .st-wrap { display: flex; flex-direction: column; gap: var(--m-s3); }
+    #view .ac-card h3 { font: var(--m-f-sec) !important; margin: 0 0 var(--m-s2) !important; }
+    /* tiles and stat buttons */
+    #view :is(.mh-tile, .mp-stat, .pf-stats button, .bd, .tc-card, .ms-grid button) { border-radius: var(--m-r-tile) !important; }
+    #view :is(.mh-tiles, .mp-grid, .pf-stats, .bd-grid, .tc-grid) { gap: var(--m-s3) !important; }
+    #view :is(.mh-tile, .mp-stat) { padding: 14px !important; }
+    #view .mh-plan { gap: var(--m-s2) !important; } #view .mh-step { border-radius: var(--m-r-tile) !important; padding: var(--m-s3) 14px !important; }
+    /* list rows */
+    #view .ml { border-radius: var(--m-r-card) !important; } #view .ml button { padding: var(--m-s3) var(--m-s4) !important; min-height: 56px; }
+    #view .ml i, #view .mh-step .s-ico { border-radius: var(--m-r-ico) !important; }
+    /* hub tabs row sits right under the header */
+    #view .hub2 { padding: 0 !important; } #view .hub2 > nav.subnav.side { margin: 0 0 var(--m-s4) !important; width: 100% !important; box-sizing: border-box; }
+    #view .hub2 > :not(nav) > :first-child, #view .hub2 > :not(nav) > :first-child > :first-child { margin-top: 0 !important; }
+    /* main button */
+    #view .mh-btn3d { border-radius: var(--m-r-pill) !important; }
+    #mHome :is(.c-ico, .s-ico) .lxw svg { width: 60%; height: 60%; } #mHome .c-ico .lxw, #mHome .s-ico .lxw { display: grid; place-items: center; width: 100%; height: 100%; }
+    /* home: plan and sections each in ONE glass block (Lana 12-17 04:50) */
+    #view .mh-box { margin-top: var(--m-s4); padding: var(--m-s4) var(--m-s3) var(--m-s3) !important; }
+    #view .mh-box > .mc-h { margin: 0 var(--m-s1) var(--m-s3) !important; }
+    html #mHome .mh-box .mh-step { background-color: rgba(255,255,255,.06) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border: 1px solid rgba(255,255,255,.08) !important; }
+    html #mHome .mh-box .mh-step.cur { border-color: rgba(250,204,21,.6) !important; }
+    html #mHome .mh-box .mh-tile { background-color: rgba(255,255,255,.06) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border: 1px solid rgba(255,255,255,.1) !important; }
+    /* section tiles: bright colour behind the white icon */
+    html #mHome .mh-tile i { background: linear-gradient(135deg, var(--t1), var(--t2)) !important; color: #fff; box-shadow: 0 6px 16px -6px var(--t1), inset 0 1px 0 rgba(255,255,255,.4); }
+    /* the city dims softly while the home page scrolls (the top stays bright) */
+    #mDim { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgb(10,9,24); opacity: 0; transition: opacity .12s linear; }
+    /* section menu (hub tabs): second row of the page header, one tidy scrolling row */
+    #view > .m-head.m-head2 { height: auto; flex-wrap: wrap; row-gap: 0; padding: 0 var(--m-s2) var(--m-s2); }
+    .m-head2 > .mk, .m-head2 > h1, .m-head2 > .mh-ic { margin: 10px 0; }
+    .m-head > nav.subnav.side { flex: 0 0 100%; display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+      overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 24px; -webkit-mask-image: none; mask-image: none; }
+    .m-head > nav.subnav.side::-webkit-scrollbar { display: none; }
+    .m-head > nav.subnav.side.f-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+    .m-head > nav.subnav.side.f-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+    .m-head > nav.subnav.side.f-l.f-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+    .m-head > nav.subnav.side button, #view .m-gtabs button, #view .bk-tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin: 0 !important; padding: 0 14px !important; border-radius: var(--m-r-pill) !important; border: 1px solid rgba(255,255,255,.14) !important; background: rgba(255,255,255,.07) !important; color: rgba(255,255,255,.86) !important; font: 600 13px Inter, system-ui, sans-serif !important; white-space: nowrap; scroll-snap-align: start; box-shadow: none !important; }
+    .m-head > nav.subnav.side button[aria-current="true"], #view .m-gtabs button[aria-pressed="true"], #view .bk-tabs button[aria-pressed="true"] { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4) !important; color: #1c1838 !important; border-color: transparent !important; text-shadow: none; }
+    .m-head > nav.subnav.side button .lxw svg { width: 16px; height: 16px; }
+    #view .m-gtabs { margin: 0 0 var(--m-s4) !important; gap: 6px !important; }
+    #view .bk-tabs { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; overflow-x: auto; scrollbar-width: none; margin: var(--m-s4) 0 !important; padding: 0 !important; background: none !important; border: 0 !important; } #view .bk-tabs::-webkit-scrollbar { display: none; }
   }`;
   document.head.appendChild(css);
 
@@ -280,7 +358,7 @@
   const syncBar = () => { const cur = curView(), tab = ["home", "levels", "me", "all"].includes(cur) ? cur : null; bar.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-current", b.dataset.m === tab)); };
 
   /* ---------- home ---------- */
-  const steps = hp => [...hp.querySelectorAll(".hp-steps li > button")].map(b => ({ go: b.dataset.go, ico: (b.querySelector(".hp-ico") || {}).textContent || "•", t: (b.querySelector(".hp-t b") || {}).textContent || "", sub: [...b.querySelectorAll(".hp-t small")].pop()?.textContent || "", ok: b.classList.contains("ok"), lock: b.classList.contains("lock"), cur: !!b.closest(".hp-cur") }));
+  const steps = hp => [...hp.querySelectorAll(".hp-steps li > button")].map(b => ({ go: b.dataset.go, ico: ((b.querySelector(".hp-ico") || {}).innerHTML || "").trim() || "•", t: (b.querySelector(".hp-t b") || {}).textContent || "", sub: [...b.querySelectorAll(".hp-t small")].pop()?.textContent || "", ok: b.classList.contains("ok"), lock: b.classList.contains("lock"), cur: !!b.closest(".hp-cur") }));
   function homeApp() {
     const home = document.querySelector("#view .home2"); if (!home || home.querySelector("#mHome")) return; const hp = home.querySelector(":scope > .hp"); if (!hp) return;
     const st = steps(hp), doneN = st.filter(s => s.ok).length, cur = st.find(s => s.cur), w = wallet(), d = due(), lv = lvl(), nm = name(), night = A.City && A.City.isNight && A.City.isNight();
@@ -296,13 +374,13 @@
         <button class="e-mini" data-go="review" aria-label="Мета дня"><i>⚡</i><span class="e-bar"><i style="width:${Math.max(4, Math.min(100, rev / goal * 100))}%"></i></span><small>${Math.min(rev, goal)}/${goal}</small></button></div>
       <div class="mh-city" aria-hidden="true"></div>
       <div class="mh-body">
-        ${cur ? `<div class="mh-cont" style="--lc:${LVC[lv]}"><div class="c-row"><span class="c-ico">${esc(cur.ico)}</span><span class="c-t"><span class="c-tag">Крок ${st.indexOf(cur) + 1}/${st.length} · ${lv}</span><b>${esc(cur.t)}</b><small>${esc(cur.sub)}</small></span></div>
+        ${cur ? `<div class="mh-cont" style="--lc:${LVC[lv]}"><div class="c-row"><span class="c-ico">${cur.ico}</span><span class="c-t"><span class="c-tag">Крок ${st.indexOf(cur) + 1}/${st.length} · ${lv}</span><b>${esc(cur.t)}</b><small>${esc(cur.sub)}</small></span></div>
             <div class="c-seg">${st.map(x => `<i class="${x.ok ? "ok" : x.cur ? "cur" : ""}"></i>`).join("")}</div><button class="mh-btn3d" data-go="${esc(cur.go)}">${doneN ? "Продовжити" : "Почати"}</button></div>`
           : `<div class="mh-cont" style="--lc:#34d399"><div class="c-row"><span class="c-ico">🎉</span><span class="c-t"><span class="c-tag">План виконано</span><b>Сьогодні все готово!</b><small>можна пограти в місті або відпочити</small></span></div><div class="c-seg">${st.map(() => `<i class="ok"></i>`).join("")}</div><button class="mh-btn3d" data-go="play">Грати в місті</button></div>`}
-        <div class="mc-h"><b>Мій план</b><button data-go="today">Мій день ›</button></div>
-        <div class="mh-plan">${st.map((s, i) => `<button class="mh-step ${s.ok ? "ok" : ""} ${s.cur ? "cur" : ""} ${s.lock ? "lock" : ""}" data-go="${esc(s.go)}"><span class="s-ico">${esc(s.ico)}</span><span class="s-t"><b>${esc(s.t)}</b><small>${esc(s.lock ? "після кроку " + i : s.sub)}</small></span><span class="s-st">${s.ok ? "✓" : s.lock ? "🔒" : i + 1}</span></button>`).join("")}</div>
-        <div class="mc-h"><b>Розділи</b><button data-m-open>Усе ›</button></div>
-        <div class="mh-tiles">${tiles.map(([go, e, t, s, bg]) => `<button class="mh-tile" data-go="${go}" style="--t1:${bg.split("|")[0]};--t2:${bg.split("|")[1]}"><i>${e}</i><b>${t}</b><small>${s}</small></button>`).join("")}</div>
+        <div class="mc mh-box"><div class="mc-h"><b>Мій план</b><button data-go="today">Мій день ›</button></div>
+        <div class="mh-plan">${st.map((s, i) => `<button class="mh-step ${s.ok ? "ok" : ""} ${s.cur ? "cur" : ""} ${s.lock ? "lock" : ""}" data-go="${esc(s.go)}"><span class="s-ico">${s.ico}</span><span class="s-t"><b>${esc(s.t)}</b><small>${esc(s.lock ? "після кроку " + i : s.sub)}</small></span><span class="s-st">${s.ok ? "✓" : s.lock ? "🔒" : i + 1}</span></button>`).join("")}</div></div>
+        <div class="mc mh-box"><div class="mc-h"><b>Розділи</b><button data-m-open>Усе ›</button></div>
+        <div class="mh-tiles">${tiles.map(([go, e, t, s, bg]) => `<button class="mh-tile" data-go="${go}" style="--t1:${bg.split("|")[0]};--t2:${bg.split("|")[1]}"><i>${e}</i><b>${t}</b><small>${s}</small></button>`).join("")}</div></div>
       </div>`;
     home.classList.add("m-app"); home.prepend(m);
     m.addEventListener("click", e => { if (e.target.closest("[data-quick]")) { e.stopPropagation(); quick(); return; } if (e.target.closest("[data-m-open]")) { open(true); return; } const g = e.target.closest("[data-go]"); if (g) { e.stopPropagation(); A.go(g.dataset.go); } });
@@ -432,10 +510,47 @@
   }
   A.MOBILE_QUICK = quick;
 
-  /* hub tabs: keep the current tab in view */
-  const centerTab = () => { const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (b && phone()) try { b.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); centerTab(); } }); };
+  /* ---------- page header component: logo mark + page title, identical on every phone page ---------- */
+  const TITLE_SEL = ":scope > :not(.m-head) :is(h1, .page-h, .mp-title)";
+  function pageHead() {
+    const v = document.getElementById("view"); if (!v) return;
+    const home = !!v.querySelector(".home2"), playing = document.body.classList.contains("playing");
+    let h = v.querySelector(":scope > .m-head");
+    if (home || playing) { if (h) h.remove(); v.classList.remove("m-has-head"); return; }
+    const src = [...v.querySelectorAll(TITLE_SEL)].find(e => !e.closest(".m-ghide, .lsn, [hidden]") && (e.classList.contains("m-h-src") || e.offsetParent !== null));
+    const cur = curView(), pg = PAGES.find(p => p[0] === cur);
+    const EXTRA_T = { account: "Акаунт", help: "Довідковий центр", start: "Як почати" }, rv = (A.route ? A.route() : {}).view || "";
+    let t = src ? src.textContent.replace(/\s+/g, " ").trim() : EXTRA_T[rv] || (pg ? pg[2] : "Lailish");
+    const rr = A.route ? A.route() : {}, lid = rr.view === "level" ? rr.id : rv;
+    if (lid && A.C && A.C.levels.some(l => l.id === lid) && !t.includes(lid)) t = lid + " · " + t;
+    if (src && !src.classList.contains("m-h-src")) src.classList.add("m-h-src");
+    if (!h) { h = document.createElement("header"); h.className = "m-head";
+      h.innerHTML = `<button class="mk" data-m-open aria-label="Lailish: усі сторінки">${LOGO2}</button><h1></h1><button class="mh-ic" data-quick aria-label="Швидкі налаштування: звук, день і ніч">${I(IC.gear)}</button>`;
+      h.addEventListener("click", e => { if (e.target.closest("[data-quick]")) { e.stopPropagation(); quick(); } else if (e.target.closest("[data-m-open]")) { e.stopPropagation(); open(true); } });
+      v.prepend(h); }
+    const h1 = h.querySelector("h1"); if (h1.textContent !== t) h1.textContent = t;
+    const nav = v.querySelector(":scope > .hub2 > nav.subnav.side"), old = h.querySelector(":scope > nav");
+    if (nav) { if (old !== nav) { if (old) old.remove(); h.appendChild(nav); nav.addEventListener("scroll", () => navFade(nav), { passive: true }); }
+      requestAnimationFrame(() => { const c = nav.querySelector("[aria-current='true']"); if (c && !nav.dataset.c) { nav.dataset.c = 1; nav.scrollLeft = Math.max(0, c.offsetLeft - nav.offsetLeft - 24); } navFade(nav); }); }
+    else if (old && !v.querySelector(":scope > .hub2")) old.remove();
+    h.classList.toggle("m-head2", !!h.querySelector(":scope > nav"));
+    v.classList.add("m-has-head");
+  }
+
+  const navFade = n => { n.classList.toggle("f-l", n.scrollLeft > 4); n.classList.toggle("f-r", n.scrollLeft + n.clientWidth < n.scrollWidth - 4); };
+  /* home: the city dims softly as the page scrolls down to the plan */
+  const dim = document.createElement("div"); dim.id = "mDim"; dim.setAttribute("aria-hidden", "true");
+  const city = document.getElementById("city"); (city && city.parentNode === document.body ? city : document.body.firstChild).after(dim);
+  const dimNow = () => { const on = phone() && !!document.querySelector("#view .home2.m-app") && !document.body.classList.contains("playing");
+    const y = Math.max(window.scrollY || 0, (document.scrollingElement || {}).scrollTop || 0);
+    dim.style.opacity = on ? (Math.min(1, Math.max(0, (y - 40) / 260)) * .5).toFixed(3) : 0; };
+  addEventListener("scroll", dimNow, { passive: true }); addEventListener("hashchange", () => setTimeout(dimNow, 60));
+  /* hub tabs: keep the current tab in view */
+  // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
+  let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
+
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
