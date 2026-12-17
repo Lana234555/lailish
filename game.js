@@ -462,7 +462,7 @@
         { const tx = b.textContent.trim(); if (/[a-z]/i.test(tx) && !/[а-яіїєґ]/i.test(tx) && A.speak) A.speak(tx, false); }
         panel.querySelector(".gq-next").innerHTML = `<button class="btn accent">Перевірити</button>`;
         panel.querySelector(".gq-next button").onclick = () => { panel.dataset.lock = 1; const j = +b.dataset.j, ok = j === a; if (ok) right++; res.push({ ok, q: it.q, right: opts[a] });
-          b.classList.remove("sel"); b.classList.add(ok ? "ok" : "no"); if (!ok) panel.querySelectorAll(".gq-opt")[a].classList.add("ok"); if (it.say && A.speak) A.speak(it.say);
+          b.classList.remove("sel"); b.classList.add(ok ? "ok" : "no"); if (!ok) panel.querySelectorAll(".gq-opt")[a].classList.add("ok"); /* Lana 12-18: no repeat of the answer here: the character only praises or cheers (companion.js) */
           if (++streak5 % 5 === 0 && i + 1 < items.length) setTimeout(() => buddy(...[["Five more done! Keep going!", "Ще п'ять готово! Продовжуй!"], ["Great rhythm! Let's continue!", "Чудовий темп! Далі!"], ["You're doing great, five in a row!", "Ти молодець, ще п'ять!"]][(streak5 / 5) % 3 | 0]), 900);
           panel.querySelector(".gq-next").innerHTML = `<span style="font-weight:600;margin-right:12px;color:${ok ? "#5eead4" : "#fda4af"}">${ok ? "Правильно ✓" : "Неправильно"}</span><button class="btn accent">${i + 1 < items.length ? "Далі →" : "Результат"}</button>`; panel.querySelector(".gq-next button").onclick = () => { delete panel.dataset.lock; i++; draw(); }; }; };
     };
