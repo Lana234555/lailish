@@ -134,6 +134,9 @@
     trash: P, dice: V, moon: V, sun: Y, bolt: Y, check: M, ok: M, wrong: P, live: M, wait: Y, tip: Y, warn: Y, unlock: M,
     coin: Y, star: Y, fire: O, trophy: Y, crown: Y, medal: Y, rankbook: S, sprout: M, chest: V, gem: V, free: M, spark: P };
   A.ICON_COL = COL;
+  /* Лі stickers (stickers/li-*.webp) replace emotion emoji */
+  const STK = { laugh: "😂😄😆😅🥲🙃😁🤣", party: "🎉🙌🥳", wave: "👋", strong: "💪", thumbs: "👍😉🤝🤙", hug: "🙂😊😌🤗🫶", shrug: "🤷🙁😐", think: "🤔🤓", detective: "🧐🕵", sleep: "😴🥱", cry: "😢😟😣🤕🤒🤢🤮🥵🥶😵😭", wow: "😲🤩🤯😳😮", love: "😍🥰", oops: "😬🤦🤫🙈", cool: "😎", fire: "😤", read: "🤓📖", listen: "🎧" };
+  for (const [k, list] of Object.entries(STK)) for (const e of Array.from(list)) if (!MAP[e]) MAP[e] = "li-" + k;
   /* part 2 (icons-more.js): scenes + word pictures */
   const CK = { P, V, Y, M, S, O };
   (window.LX_MORE || []).forEach(([e, n, c, svg]) => { if (!ICO[n]) ICO[n] = svg; if (!MAP[e]) MAP[e] = n; if (CK[c] && !COL[n]) COL[n] = CK[c]; });
@@ -153,7 +156,7 @@
     while ((m = RX.exec(t))) {
       if (m.index > last) f.appendChild(document.createTextNode(t.slice(last, m.index)));
       const s = document.createElement("span"); s.className = "lxw"; s.setAttribute("role", "img"); s.setAttribute("aria-label", m[1]);
-      s.innerHTML = ic(MAP[m[1]]); f.appendChild(s); last = m.index + m[0].length;
+      const nm = MAP[m[1]]; if (nm.startsWith("li-")) { s.className = "lxw lxs"; s.innerHTML = `<img src="stickers/${nm}.webp" alt="" loading="lazy" decoding="async">`; } else s.innerHTML = ic(nm); f.appendChild(s); last = m.index + m[0].length;
     }
     if (last < t.length) f.appendChild(document.createTextNode(t.slice(last)));
     node.parentNode.replaceChild(f, node);
@@ -175,7 +178,8 @@
   const css = document.createElement("style");
   css.textContent = `/* reset: host pages style "parent span" (e.g. .wd-bal span pills); our wrapper must stay a plain icon */
 .lxw{display:inline-block!important;width:1.15em!important;height:1.15em!important;min-width:0!important;vertical-align:-.2em;line-height:0!important;padding:0!important;margin:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;flex:none!important;color:inherit!important}
-.lxw>svg,svg.lx{width:100%;height:100%;display:block;overflow:visible}`;
+.lxw>svg,svg.lx{width:100%;height:100%;display:block;overflow:visible}
+.lxw.lxs{width:1.5em!important;height:1.5em!important;vertical-align:-.4em}.lxs>img{width:100%;height:100%;display:block;object-fit:contain}`;
   const start = () => {
     document.head.appendChild(css);
         scan(document.body);

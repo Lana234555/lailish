@@ -131,8 +131,12 @@
   const H3 = (A.HERO3D && A.HERO3D.list) || [];
   H3.forEach(h => M.push({ id: "3d-" + h.id, hero: true, name: h.name, note: h.note, svg: () => A.HERO3D.flat(h) }));
   const svgOf = (m, cls = "robot", label = "Співрозмовник: відкрити чат") => m.svg ? `<svg class="${cls}" viewBox="0 0 220 260" role="button" aria-label="${esc(label)}" tabindex="0">${m.svg("m" + m.id + Math.random().toString(36).slice(2, 6))}</svg>` : null;
-  const getId = () => { try { return localStorage.getItem("lana-mascot") || (A.S && A.S.mascot) || "bip"; } catch (e) { return "bip"; } };
-  const setId = id => { try { localStorage.setItem("lana-mascot", id); } catch (e) {} if (A.S) { A.S.mascot = id; A.persist && A.persist(); } };
+  /* Lana 12-17: the chosen character must follow her to every device. The choice is kept as a time-stamped log
+     (S.mascotLog {ts: id}); sync merges objects by union, so the newest pick wins on every device, never an old local one. */
+  const lastPick = () => { const L = A.S && A.S.mascotLog; if (!L || typeof L !== "object") return null; const ks = Object.keys(L).map(Number).filter(n => n > 0); return ks.length ? L[Math.max(...ks)] : null; };
+  const getId = () => { try { return lastPick() || (A.S && A.S.mascot) || localStorage.getItem("lana-mascot") || "bip"; } catch (e) { return "bip"; } };
+  const setId = id => { try { localStorage.setItem("lana-mascot", id); } catch (e) {} if (A.S) { A.S.mascot = id; const L = A.S.mascotLog = (A.S.mascotLog && typeof A.S.mascotLog === "object") ? A.S.mascotLog : {};
+      L[Date.now()] = id; const ks = Object.keys(L).map(Number).sort((x, y) => y - x); ks.slice(8).forEach(k => delete L[k]); A.persist && A.persist(); } };
 
   // swap the home mascot after live.js has drawn the classic robot
   const origHome = A.onHome;
