@@ -108,6 +108,28 @@
     S().units[id] = S().units[id] || {}; S().lastUnit = id; A.persist();
     draw();
   }
+  // a set of ready questions {q,o,a,say} (city tasks, residents, week hero) in the same player
+  function openSet(cfg) {
+    const steps = (cfg.items || []).map(it => ({ k: "choice", q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: cfg.ask }));
+    if (!steps.length) { A.toast("Тут поки немає питань"); return; }
+    const lvl = cfg.lvl || "A1", fake = { level: { id: lvl, units: [] }, unit: { id: "" }, idx: 0 };
+    L = { f: fake, cfg, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: cfg.seed || 5 };
+    let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
+    o.style.setProperty("--lc", cfg.col || LVC[lvl] || "#a78bfa"); o.style.setProperty("--li", LVI[lvl] || "#fff");
+    document.body.classList.add("lsn-open"); o.className = "on"; draw();
+  }
+  function finishSet() {
+    const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.length, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
+    try { A.persist(); A.refreshChrome(); } catch (e) {}
+    SND.done(); const ok = s == null ? r >= Math.ceil(n * .6) : s >= 1, nx = c.next && c.next();
+    o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
+      <div class="ls-endh sm">${house(L.seed, ok ? "done lighting" : "cur", r / n, 1)}<div class="ls-endm">${mas()}</div></div>
+      ${s != null ? `<div class="ls-stars">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">★</i>`).join("")}</div>` : ""}
+      <div class="ls-sign">${esc(out.msg || (ok ? "Вікно засвічено!" : "Майже вийшло"))}</div><p class="ls-endp">${esc(c.title || "")}</p>
+      <div class="ls-stats"><div style="--c:#5eead4"><b>${r}/${n}</b><span>правильно</span></div><div style="--c:#facc15"><b>+${out.earn != null ? out.earn : r}</b><span>монет</span></div><div style="--c:#f472b6"><b>${s != null ? s + "★" : "✓"}</b><span>${s != null ? "зірок" : "зараховано"}</span></div></div>
+      <div class="ls-endb">${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button><button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
+    L.nx = nx; setTimeout(() => say(ok ? pick(["Great job! Another window is lit!", "Well done! Keep going!"]) : "Good try! Let's do it again."), 450);
+  }
   function close() { const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
   // the city: every course unit has buildings (stages) in its level's district
   function cityTask(uid, lvl) { const T = (A.GAME && A.GAME.tasks && A.GAME.tasks()) || {}; const ts = T[lvl] || []; return uid ? ts.find(t => t.unit && t.unit.id === uid) : (ts.find(t => A.GAME.unitStars(t) < 1) || ts[0]); }
@@ -147,8 +169,10 @@
       if (t.closest("[data-lsnd]")) { const on = !sndOn(); try { localStorage.setItem("lana-lsnd", on ? "1" : "0"); } catch (er) {} t.closest("[data-lsnd]").textContent = on ? "🔊" : "🔈"; if (on) SND.tap(); return; }
       const h = t.closest("[data-say]"); if (h) { say(h.dataset.say); h.classList.add("pulse"); setTimeout(() => h.classList.remove("pulse"), 900); return; }
       if (t.closest("[data-lnext]")) { next(); return; }
-      if (t.closest("[data-lfin]")) { const lv = L && L.f.level.id; close(); if (lv) A.go(lv); return; }
+      if (t.closest("[data-lfin]")) { const lv = L && L.f.level.id; close(); if (lv && (A.route() || {}).view !== lv) A.go(lv); return; }
       if (t.closest("[data-lredo]")) { open(L.f.unit.id); return; }
+      if (t.closest("[data-lagain]")) { const c = L.cfg; openSet(Object.assign({}, c, { items: c.again ? c.again() : c.items })); return; }
+      if (t.closest("[data-lnextset]")) { const nx = L.nx; if (nx) nx.go(); return; }
       if (!L || L.locked) return; const s = cur();
       const op = t.closest(".ls-opt"); if (op) { o.querySelectorAll(".ls-opt").forEach(x => x.classList.toggle("sel", x === op)); L.sel = +op.dataset.o; SND.tap(); ready(true); return; }
       const tile = t.closest(".ls-tile");
@@ -209,7 +233,7 @@
     o.querySelector(".ls-foot").innerHTML = `${ans}<button class="ls-check ls-next ${ok ? "good" : "bad"}" data-lnext><span>${ok ? "Далі" : "Зрозуміло, далі"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
     if (s.k === "word" && ok) try { if (A.addWord && !(window.isKnown && window.isKnown(s.en))) A.addWord(s.en, s.uk, "", true); } catch (e) {}
   }
-  function next() { L.i++; if (L.i >= L.queue.length) finish(); else draw(); }
+  function next() { L.i++; if (L.i >= L.queue.length) (L.cfg ? finishSet : finish)(); else draw(); }
   function finish() {
     const o = document.getElementById("lsn"), n = L.steps.length, p = Math.round(L.right / n * 100), id = L.f.unit.id, U = S().units[id] = S().units[id] || {}, was = done(id);
     const sec = Math.round((Date.now() - L.t0) / 1000), mm = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
@@ -226,6 +250,33 @@
     setTimeout(() => say(pass ? pick(["You lit up the house! Great work!", "Lesson complete! The street is brighter now!"]) : "Good try! Let's light it up next time."), 500);
   }
 
+  /* ---------- the city's tasks, residents and week hero, playable here ---------- */
+  const GX = () => (A.GAME && A.GAME.ext) || null;
+  const allTasks = lvl => (A.GAME && A.GAME.tasks && (A.GAME.tasks()[lvl] || [])) || [];
+  const tasksOf = (lvl, uid) => allTasks(lvl).filter(t => t.unit && t.unit.id === uid);
+  const tStars = t => { try { return A.GAME.unitStars(t) || 0; } catch (e) { return 0; } };
+  const tOpen = t => { try { return A.GAME.taskOpen(t) || (t.unit && done(t.unit.id)); } catch (e) { return true; } }; // a passed lesson opens its city tasks
+  function playTask(t, lvl) {
+    if (!GX()) return; if (!tOpen(t)) { A.toast(`Засвіти урок цієї теми або пройди завдання ${t.n - 1}, і завдання ${t.n} відкриється`); return; }
+    openSet({ lvl, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: t.items(), again: () => t.items(), seed: t.n,
+      done: (r, n) => GX().finishTask(t.id, r, n),
+      next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
+  }
+  function playResident(r, lvl) { if (!GX()) return; openSet({ lvl, col: "#fde68a", title: `${r.name}: ${r.en}`, ask: r.name, items: GX().residentItems(r.type), again: () => GX().residentItems(r.type), seed: r.name.length,
+    done: (a, n) => { GX().residentDone(r.name, a, n); return { earn: a, msg: a >= Math.ceil(n * .6) ? `${r.name} дякує!` : "Гарна спроба!" }; } }); }
+  function playHero(h, i, lvl) { if (!GX()) return; openSet({ lvl, col: "#fde047", title: `${h.name} · завдання ${i} з 3`, ask: h.name, items: GX().heroItems(i), again: () => GX().heroItems(i), seed: 7 + i,
+    done: (a, n) => { const o = GX().heroDone(i, a, n) || {}; return { earn: o.earn, msg: o.all ? `Ти подружилась з героєм ${h.name}!` : `${h.name} дякує! Завдання ${i} з 3 ✓` }; },
+    next: () => { const p = (GX().hero() || {}).prog || {}, j = [1, 2, 3].find(k => p[k] == null); return j ? { label: `Далі: завдання героя ${j}`, go: () => playHero(h, j, lvl) } : null; } }); }
+  function extrasHtml(lvl) {
+    const X = GX(); if (!X) return ""; const h = X.hero(), rs = X.residents();
+    const HT = [[1, "Слова героя"], [2, "Речення"], [3, "Що це означає?"]];
+    return `<section class="lp-sec lp-extra"><div class="lp-ban"><span class="lp-no">✦</span><div><b>Додаткові завдання</b><span>Жителі міста з «?» і герой тижня, без походу в місто</span></div></div>
+      ${h ? `<div class="lx-card hero"><div class="lx-h"><span class="lx-emo">${h.emo}</span><div><small>Герой тижня</small><b>${esc(h.name)}</b><span class="tuk">${esc(h.say[1])}</span></div></div>
+        <div class="lx-row">${HT.map(([i, n]) => `<button class="lx-b${h.prog[i] != null ? " done" : ""}" data-hero="${i}"><i>${h.prog[i] != null ? "✓" : i}</i>${n}${h.prog[i] != null ? `<small>${h.prog[i]}/5</small>` : ""}</button>`).join("")}</div></div>` : ""}
+      <div class="lx-card"><div class="lx-h"><span class="lx-emo">❓</span><div><small>Жителі міста</small><b>Допоможи сусідам</b><span>Нові завдання щодня</span></div></div>
+        <div class="lx-list">${rs.map((r, k) => `<button class="lx-res${r.done ? " done" : ""}" data-res="${k}"><span><b>${esc(r.name)}</b><small class="tuk">${esc(r.uk)}</small></span><i>${r.done ? "✓" : "?"}</i></button>`).join("")}</div></div></section>`;
+  }
+
   /* ---------- level street (phone level page) ---------- */
   function pathHtml(id) {
     const l = A.C.levels.find(x => x.id === id); if (!l) return "";
@@ -235,9 +286,11 @@
     return `<div class="lp" style="--lc:${LVC[id]};--li:${LVI[id]}">
       <div class="lp-head"><div><span class="lp-chip">${id}</span><h1>${esc(l.title)}</h1></div><button class="lp-test" data-city="" data-lvl="${id}">🏙 Район у місті</button></div>
       <div class="lp-sum"><div class="lp-win">${us.map(u => `<i class="${done(u.id) ? "on" : ""}"></i>`).join("")}</div><span><b>${dn}</b> з ${us.length} будинків світиться</span></div>
+      <div class="lp-count"><span>📘 <b>${us.length}</b> уроків</span><span>🪟 <b>${allTasks(id).length}</b> завдань міста</span><span>✦ жителі й герой тижня</span></div>
       ${gr.map((g, gi) => `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div><button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
-        <div class="lp-road">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid);
-          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", d ? 1 : isC ? .35 : (b || 0) / 100)}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b></span>${isC ? `<span class="lp-mas">${mas()}</span>` : ""}</button>`; }).join("")}</div></section>`).join("")}
+        <div class="lp-road">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid), ts = tasksOf(id, uid), td = ts.filter(x => tStars(x) >= 1).length, lit = ((d ? 1 : 0) + td) / (1 + ts.length);
+          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span>${isC ? `<span class="lp-mas">${mas()}</span>` : ""}</button>${ts.length ? `<div class="lp-ws ${side}" aria-label="Завдання з міста на цю тему">${ts.map(x => { const s = tStars(x), op = tOpen(x); return `<button class="lp-w${s >= 1 ? " on" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}"><b>${x.n}</b><small>${esc(x.kind)}</small>${s >= 1 ? `<i>${"★".repeat(s)}</i>` : op ? "" : "<i>🔒</i>"}</button>`; }).join("")}</div>` : ""}`; }).join("")}</div></section>`).join("")}
+      ${extrasHtml(id)}
       <div class="lp-trophy"><span>🎓</span><b>Кінець вулиці ${id}</b><small>Тест рівня відкриє наступний район</small><button class="ls-check" data-go="test-${id}"><span>Пройти тест</span></button></div></div>`;
   }
   function nodeSheet(uid) {
@@ -245,9 +298,11 @@
     let m = document.getElementById("lpSheet"); if (!m) { m = document.createElement("div"); m.id = "lpSheet"; document.body.appendChild(m); m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-lpx]")) m.className = ""; if (e.target.closest("[data-go], [data-lesson]")) m.className = ""; if (e.target.closest("[data-go]")) A.go(e.target.closest("[data-go]").dataset.go); }); }
     m.style.setProperty("--lc", LVC[f.level.id]); m.style.setProperty("--li", LVI[f.level.id]);
     m.innerHTML = `<div class="lps"><button class="lps-x" data-lpx aria-label="Закрити">✕</button><div class="lps-top"><div class="lps-h">${house(f.idx + 3, d ? "done" : "cur", d ? 1 : (b || 0) / 100 || .2, 1)}</div><div><span class="lp-chip">${f.level.id} · будинок ${f.idx + 1}</span><h2>${esc(u.title)}</h2><p class="tuk">${esc(u.uk || "")}</p></div></div>
-      <div class="lps-meta"><span>🪟 ${n} вікон-завдань</span><span>⏱ ~${Math.max(3, Math.round(n * .3))} хв</span>${b != null ? `<span>${d ? "💡" : "🌙"} ${b}%</span>` : ""}</div>
+      <div class="lps-meta"><span>🧩 урок: ${n} кроків</span><span>⏱ ~${Math.max(3, Math.round(n * .3))} хв</span>${b != null ? `<span>${d ? "💡" : "🌙"} ${b}%</span>` : ""}</div>
       <button class="ls-check" data-lesson="${esc(uid)}"><span>${d ? "Зайти ще раз" : b != null ? "Засвітити до кінця" : "Засвітити будинок"}</span></button>
       <button class="lps-city" data-city="${esc(uid)}" data-lvl="${f.level.id}"><span>🏙</span><span><b>Цей будинок у місті</b><small>${d ? "Він уже світиться в районі " + f.level.id : "Засвітиться, коли пройдеш урок"} · ігри на цю тему</small></span></button>
+      ${(() => { const ts = tasksOf(f.level.id, uid); if (!ts.length) return ""; const td = ts.filter(x => tStars(x) >= 1).length;
+        return `<div class="lps-tl"><div class="lps-th"><b>Завдання з міста на цю тему</b><span>${td}/${ts.length}</span></div><div class="lps-list">${ts.map(x => { const s = tStars(x), op = tOpen(x); return `<button class="lps-task${s >= 1 ? " done" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${f.level.id}"><i>${x.n}</i><span><small>${esc(x.kind)}</small>${esc(x.title)}</span><b>${op ? "★".repeat(s) + "☆".repeat(3 - s) : "🔒"}</b></button>`; }).join("")}</div></div>`; })()}
       <div class="lps-more"><button data-go="u-${esc(uid)}--text">📖 Текст</button><button data-go="u-${esc(uid)}--vocab">🔤 Слова</button><button data-go="u-${esc(uid)}--grammar">📘 Правило</button></div></div>`;
     requestAnimationFrame(() => m.className = "on");
   }
@@ -256,7 +311,7 @@
   const view = document.getElementById("view");
   function enhance() {
     const r = A.route ? A.route() : {};
-    if (r.view === "level" && phone() && view && !view.querySelector(".lp") && view.querySelector(".ggroup")) {
+    if (r.view === "level" && view && !view.querySelector(".lp") && view.querySelector(".ggroup")) {
       const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); }
     }
     if (r.view === "unit" && view && !view.querySelector(".ls-startcard") && view.querySelector(".unit-head")) {
@@ -268,6 +323,9 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-lesson]"); if (b) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; open(b.dataset.lesson); return; }
     const n = e.target.closest("[data-lp]"); if (n) { SND.tap(); nodeSheet(n.dataset.lp); }
+    const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { if (tOpen(x)) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; } playTask(x, tk.dataset.lvl); } return; }
+    const hb = e.target.closest("[data-hero]"); if (hb && GX()) { const h = GX().hero(); if (h) playHero(h, +hb.dataset.hero, (A.route() || {}).id || "A1"); return; }
+    const rb = e.target.closest("[data-res]"); if (rb && GX()) { const r = GX().residents()[+rb.dataset.res]; if (r) playResident(r, (A.route() || {}).id || "A1"); return; }
     const c = e.target.closest("[data-city]"); if (c) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; toCity(c.dataset.city, c.dataset.lvl); }
     const gl = e.target.closest("#gLesson"); if (gl) { const cu = document.querySelector(".gq-unit.cur"), uid = cu && cu.dataset.u.split(":")[0]; if (uid && A.findUnit(uid)) { e.preventDefault(); e.stopPropagation(); open(uid); } }
   }, true);
@@ -382,7 +440,7 @@
   .hs.lighting .hw.on { animation: lightUp .4s calc(var(--d) * 2 + .3s) both; } @keyframes lightUp { from { fill: #15132c; filter: none; } }
 
   /* level street */
-  .lp { padding-bottom: 30px; }
+  .lp { padding-bottom: 30px; max-width: 760px; margin: 0 auto; }
   .lp-head { display: flex; align-items: flex-end; gap: 12px; } .lp-head h1 { font-size: 26px; font-weight: 500; margin: 6px 0 0; } .lp-head > div { flex: 1; }
   .lp-chip { display: inline-block; padding: 3px 11px; border-radius: 99px; background: var(--lc); color: var(--li); font-weight: 800; font-size: 12px; letter-spacing: .04em; }
   .lp-test { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); }
@@ -424,9 +482,39 @@
   .lps-meta { display: flex; gap: 6px; flex-wrap: wrap; } .lps-meta span { padding: 6px 11px; border-radius: 99px; background: rgba(255,255,255,.07); font-size: 12.5px; }
   .lps-city { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; border: 1px solid rgba(255,210,122,.35); background: linear-gradient(135deg, rgba(255,210,122,.12), rgba(255,255,255,.03)); color: #fff; font: inherit; text-align: left; cursor: pointer; }
   .lps-city > span:first-child { font-size: 24px; } .lps-city b { display: block; font-size: 14.5px; } .lps-city small { color: rgba(255,255,255,.65); font-size: 12px; }
+  .lps { max-height: 88dvh; overflow-y: auto; }
+  .lps-tl { display: flex; flex-direction: column; gap: 8px; } .lps-th { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; } .lps-th span { color: #ffd27a; font-weight: 700; }
+  .lps-list { display: flex; flex-direction: column; gap: 6px; max-height: 236px; overflow-y: auto; padding-right: 2px; }
+  .lps-task { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .lps-task i { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; background: color-mix(in srgb, var(--lc) 30%, #1c1a38); }
+  .lps-task.done i { background: #ffd27a; color: #3a2600; box-shadow: 0 0 10px rgba(255,210,122,.5); } .lps-task.lock { opacity: .55; }
+  .lps-task span { flex: 1; display: flex; flex-direction: column; font-size: 14px; line-height: 1.25; } .lps-task small { font-size: 11px; color: rgba(255,255,255,.55); text-transform: uppercase; letter-spacing: .06em; }
+  .lps-task b { flex: none; color: #ffd27a; font-size: 12px; letter-spacing: 1px; }
+  .lp-count { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; } .lp-count span { padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 12px; color: rgba(255,255,255,.75); } .lp-count b { color: #fff; }
+  .lp-tc { font-style: normal; font-size: 11.5px; color: rgba(255,255,255,.55); margin-top: 2px; } .lp-st.done .lp-tc { color: rgba(255,210,122,.8); }
+  .lp-extra .lp-no { font-size: 20px; }
+  .lp-ws { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 18px; justify-content: center; }
+  .lp-w { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 8px 5px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(20,18,42,.85); backdrop-filter: blur(8px); color: #fff; font: inherit; cursor: pointer; line-height: 1.1; }
+  .lp-w b { font-size: 14px; } .lp-w small { font-size: 9.5px; color: rgba(255,255,255,.6); max-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lp-w i { font-style: normal; font-size: 9px; color: #ffd27a; }
+  .lp-w.on { border-color: rgba(255,210,122,.6); background: linear-gradient(180deg, rgba(255,210,122,.22), rgba(20,18,42,.85)); box-shadow: 0 0 12px rgba(255,210,122,.25); } .lp-w.on b { color: #ffd27a; }
+  .lp-w.lock { opacity: .5; }
+  .lx-card { margin-top: 12px; padding: 14px; border-radius: 24px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px; }
+  .lx-card.hero { border-color: rgba(253,224,71,.4); background: linear-gradient(135deg, rgba(253,224,71,.1), rgba(255,255,255,.03)); }
+  .lx-h { display: flex; gap: 12px; align-items: center; } .lx-emo { flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; background: rgba(255,255,255,.08); }
+  .lx-h div { display: flex; flex-direction: column; } .lx-h small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); } .lx-h b { font-size: 16px; } .lx-h span { font-size: 12.5px; color: rgba(255,255,255,.7); }
+  .lx-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .lx-b { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-size: 12.5px; cursor: pointer; text-align: center; }
+  .lx-b i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: #fde047; color: #2a2100; } .lx-b.done i { background: #5eead4; color: #062a24; } .lx-b small { color: rgba(255,255,255,.55); }
+  .lx-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .lx-res { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .lx-res span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .lx-res b { font-size: 13px; } .lx-res small { font-size: 11px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lx-res i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: #fff; color: #17142b; } .lx-res.done i { background: #5eead4; color: #062a24; }
+  .ls-endh.sm { width: 150px; height: 160px; }
+  .ls-stars { display: flex; gap: 8px; font-size: 34px; } .ls-stars i { font-style: normal; color: rgba(255,255,255,.15); } .ls-stars i.on { color: #ffd27a; text-shadow: 0 0 14px rgba(255,210,122,.8); animation: starIn .5s var(--d) both; }
+  @keyframes starIn { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
   .lps-more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .lps-more button { min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { #lsn *, .lp *, #lpSheet * { animation: none !important; } }
   `;
   document.head.appendChild(css);
-  A.LESSON = { open, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
+  A.LESSON = { open, openSet, playTask, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
 })();
