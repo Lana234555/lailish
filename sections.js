@@ -1,0 +1,110 @@
+/* sections.js — the 4 sections (Головна · Вчитися · Практика · Я) on every screen.
+   Phone + computer (Lana 12-17 22:25): icons in the section lists are WHITE (one colour), and every list/plan icon has
+   the same size, centred in its square.
+   Computer: uses the SAME 4 sections as the phone (Lana 12-17: «на комп'ютерній версії
+   теж треба об'єднати сторінки і спростити їх»).
+   · Top menu: Головна · Вчитися · Практика · Я + Повторення (index.html refreshChrome, data from mobile.js A.NAV).
+   · Side menu inside a page: only the neighbours of that page's group (index.html subnav / dGroup), 2–5 buttons.
+   · Section pages #learn, #practice and #all («Я») get a desktop layout here: groups as glass cards in columns.
+   The phone keeps mobile.js for everything else. Loaded last. */
+(() => {
+  const A = window.APP; if (!A || !A.EXTRA) return;
+  const PH = "(max-width: 720px)", phone = () => matchMedia(PH).matches;
+  const css = document.createElement("style");
+  css.textContent = `@media (min-width: 721px) {
+  .subnav.d-gnav .d-gh { display: block; margin: 2px 14px 10px; font: 600 11px/1.3 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .55; }
+  #view .d-sec { max-width: 1180px; }
+  #view .d-sec > .page-h, #view .d-sec > .mp-title { margin-bottom: 6px; }
+  #view .m-lead { margin: 0 0 18px; font-size: 15px; line-height: 1.5; opacity: .8; max-width: 62ch; }
+  #view .d-grid { columns: 3 320px; column-gap: 18px; }
+  #view .d-grid > .d-grp { break-inside: avoid; margin-bottom: 18px; }
+  #view .d-grp { padding: 16px 14px 10px; border-radius: 24px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+  #view .mc-h { display: flex; align-items: baseline; justify-content: space-between; margin: 0 6px 10px; color: #fff; }
+  #view .mc-h b { font: 500 16px Unbounded, Montserrat, sans-serif; } #view .mc-h button { border: 0; background: none; color: #a5b4fc; font: 600 13px Inter, sans-serif; cursor: pointer; }
+  #view .ml { display: flex; flex-direction: column; }
+  #view .ml button { display: flex; align-items: center; gap: 14px; padding: 11px 8px; border: 0; border-top: 1px solid rgba(255,255,255,.07); border-radius: 14px; background: none; color: #fff; font: 600 15px Inter, system-ui, sans-serif; text-align: left; cursor: pointer; transition: background .15s; }
+  #view .ml button:first-child { border-top-color: transparent; }
+  #view .ml button:hover, #view .ml button:focus-visible { background: rgba(255,255,255,.08); }
+  #view .ml i { font-style: normal; flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: rgba(255,255,255,.08); }
+  #view .ml span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  #view .ml small { font: 500 13px/1.35 Inter, system-ui, sans-serif; opacity: .65; }
+  #view .ml em { font-style: normal; opacity: .4; font-size: 20px; }
+  /* «Я»: profile card, numbers, awards, then the groups */
+  #view .d-me-top { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: 18px; margin-bottom: 18px; }
+  #view .pf-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 24px; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  #view .pf-pet { position: relative; flex: none; width: 120px; height: 140px; cursor: pointer; } #view .pf-pet svg { width: 120px !important; height: 140px !important; position: static !important; }
+  #view .pf-bub { position: absolute; left: 140px; right: 16px; top: 14px; z-index: 2; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: #fff; color: #1e1b3a; font: 600 13px/1.3 Inter, sans-serif; opacity: 0; transform: translateY(6px); transition: .25s; pointer-events: none; }
+  #view .pf-bub.on { opacity: 1; transform: none; }
+  #view .pf-id { flex: 1; min-width: 0; padding-top: 40px; } #view .pf-id b { display: block; font: 500 24px Unbounded, Montserrat, sans-serif; } #view .pf-id small { display: block; font-size: 13px; opacity: .72; margin-top: 4px; }
+  #view .pf-id .mh-lv { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; font: 800 12px Inter, sans-serif; }
+  #view .pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #view .pf-stats button { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  #view .pf-stats button:hover { background: rgba(255,255,255,.1); }
+  #view .pf-stats i { font-style: normal; font-size: 24px; } #view .pf-stats b { display: block; font: 800 20px Inter, sans-serif; } #view .pf-stats small { font-size: 12.5px; opacity: .65; }
+  #view .d-aw { margin-bottom: 18px; }
+  #view .bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  #view .bd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: #fff; font: 600 12.5px/1.2 Inter, sans-serif; text-align: center; cursor: pointer; }
+  #view .bd:hover { background: rgba(255,255,255,.1); }
+  #view .bd .b-medal { position: relative; width: 58px; height: 58px; border-radius: 18px; transform: rotate(45deg); display: grid; place-items: center; font-size: 26px; background: var(--bg); box-shadow: 0 0 20px -4px var(--sh), inset 0 0 0 2px rgba(255,255,255,.35); margin: 6px 0 4px; }
+  #view .bd .b-medal > span { transform: rotate(-45deg); }
+  #view .bd .b-medal em { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #fff; color: #1e1b3a; font: 800 11px/22px Inter, sans-serif; font-style: normal; }
+  #view .bd.lock .b-medal { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); } #view .bd.lock .b-medal span { filter: grayscale(1); opacity: .45; }
+  #view .bd .b-bar { width: 80%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } #view .bd .b-bar i { display: block; height: 100%; background: linear-gradient(90deg,#facc15,#fb923c); }
+  /* award sheet: a centred card on a computer */
+  #bdSheet { position: fixed; inset: 0; z-index: 2147483300; display: grid; place-items: center; background: rgba(8,8,18,.6); }
+  #bdSheet .bs { width: min(440px, 92vw); max-height: 88vh; overflow: auto; padding: 24px 22px; border-radius: 28px; background: rgba(28,26,51,.92); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff; text-align: center; }
+  #bdSheet .b-medal { width: 92px; height: 92px; margin: 14px auto 8px; border-radius: 28px; transform: rotate(45deg); display: grid; place-items: center; font-size: 44px; background: var(--bg); box-shadow: 0 0 34px -4px var(--sh), inset 0 0 0 2px rgba(255,255,255,.35); } #bdSheet .b-medal > span { transform: rotate(-45deg); }
+  #bdSheet.lock .b-medal { background: rgba(255,255,255,.06); }
+  #bdSheet h3 { font: 500 20px Unbounded, sans-serif; margin: 16px 0 4px; } #bdSheet p { margin: 0 0 14px; font-size: 14px; opacity: .8; }
+  #bdSheet .bs-tiers { display: flex; flex-direction: column; gap: 8px; text-align: left; margin: 14px 0 16px; }
+  #bdSheet .bs-tiers div { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 16px; background: rgba(255,255,255,.05); font-size: 14px; }
+  #bdSheet .bs-tiers div i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); font-size: 13px; flex: none; }
+  #bdSheet .bs-tiers div.ok i { background: #34d399; color: #053b2a; } #bdSheet .bs-tiers div.next { box-shadow: inset 0 0 0 2px #facc15; } #bdSheet .bs-tiers span { flex: 1; } #bdSheet .bs-tiers small { opacity: .65; }
+  #bdSheet .bs-prog { height: 14px; border-radius: 7px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 6px; } #bdSheet .bs-prog i { display: block; height: 100%; background: linear-gradient(90deg,#facc15,#fb923c); }
+  #bdSheet .bs-row { display: flex; gap: 8px; margin-top: 16px; } #bdSheet .bs-row button { flex: 1; padding: 14px; border-radius: 18px; border: 0; font: 800 15px Inter, sans-serif; cursor: pointer; }
+  #bdSheet .bs-close { background: rgba(255,255,255,.1); color: #fff; } #bdSheet .mh-btn3d { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #a6e8d8); color: #1e1b3a; }
+  #view .d-me-top + .mc-h, #view .d-aw > .mc-h { margin-top: 4px; }
+}
+@media (min-width: 721px) and (max-width: 1100px) { #view .d-me-top { grid-template-columns: 1fr; } }
+/* all screens: section lists, «Мій план» and the all-pages sheet: one icon size, centred, white in the lists */
+html #view .ml i, html #mHome .mh-step .s-ico, html #mSheet .ms-grid i { display: grid !important; place-items: center !important; line-height: 0 !important; padding: 0 !important; }
+html #view .ml i .lxw, html #mHome .mh-step .s-ico .lxw, html #mSheet .ms-grid i .lxw { display: block !important; width: 24px !important; height: 24px !important; margin: 0 !important; vertical-align: 0 !important; }
+html #view .ml i .lxw svg, html #mHome .mh-step .s-ico .lxw svg, html #mSheet .ms-grid i .lxw svg { display: block; width: 24px !important; height: 24px !important; }
+html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx { color: #fff !important; }`;
+  document.head.appendChild(css);
+
+
+  /* Lana 12-17 22:30: «Сцени» and «Бібліотека» stay ONLY in our demo (the Claude app). On the public site
+     (github.io) they are hidden from every menu and their pages lead to «Практика». window.LAILISH_PUBLIC forces it for tests. */
+  const PUBLIC = window.LAILISH_PUBLIC === true || /(^|\.)github\.io$/.test(location.hostname);
+  const HIDE = ["scenes", "library"];
+  if (PUBLIC) {
+    try { if (A.NAV) Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (HIDE.includes(g[1][i][0])) g[1].splice(i, 1); })); } catch (e) {}
+    try { Object.values(A.HUBS || {}).forEach(list => { for (let i = list.length - 1; i >= 0; i--) if (HIDE.includes(String(list[i][0]).split("~")[0])) list.splice(i, 1); }); } catch (e) {}
+    HIDE.forEach(r => { A.EXTRA[r] = () => setTimeout(() => A.go("practice"), 0); });
+    const st = document.createElement("style"); st.textContent = `[data-go="scenes"], [data-go="library"], [data-go^="scenes~"], [data-go^="library~"] { display: none !important; }`; document.head.appendChild(st);
+  }
+  A.PUBLIC_SITE = PUBLIC;
+
+  /* section page: every title + list pair becomes one glass card, the cards stand in columns */
+  function layout(host) {
+    if (phone() || !host || host.querySelector(".d-grid")) return;
+    host.classList.add("d-sec");
+    const heads = [...host.querySelectorAll(":scope > .mc-h")].filter(h => h.nextElementSibling && h.nextElementSibling.classList.contains("ml"));
+    if (!heads.length) return;
+    const grid = document.createElement("div"); grid.className = "d-grid";
+    heads[0].before(grid);
+    heads.forEach(h => { const list = h.nextElementSibling, g = document.createElement("div"); g.className = "d-grp"; grid.appendChild(g); g.append(h, list); });
+    // «Я»: the profile card and the numbers sit side by side, awards under them in their own card
+    const hero = host.querySelector(":scope > .pf-hero"), stats = host.querySelector(":scope > .pf-stats");
+    if (hero && stats) { const top = document.createElement("div"); top.className = "d-me-top"; hero.before(top); top.append(hero, stats); }
+    const bd = host.querySelector(":scope > .bd-grid"), bh = bd && bd.previousElementSibling;
+    if (bd) { const aw = document.createElement("div"); aw.className = "d-grp d-aw"; bd.before(aw); if (bh && bh.classList.contains("mc-h")) aw.appendChild(bh); aw.appendChild(bd); }
+  }
+  ["learn", "practice", "all"].forEach(k => { const f = A.EXTRA[k]; if (!f) return; A.EXTRA[k] = (host, arg) => { const r = f(host, arg); layout(host); return r; }; });
+
+  // the first screen was drawn before mobile.js shared the 4 sections: draw it again once, now with the new menu
+  if (!phone() && A.NAV && A.reroute) A.reroute();
+  matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.reroute && A.reroute());
+})();

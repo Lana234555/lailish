@@ -269,6 +269,9 @@
     .m-head h1 { flex: 1; min-width: 0; margin: 0; font: var(--m-f-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
     .m-head .mh-ic, .mh-top .mh-ic { width: var(--m-mark); height: var(--m-mark); }
     .m-h-src, #view .unit-head .badge, #view .mp-title { display: none !important; }
+    /* unit tabs: all 8 visible as a tidy 4-column grid, nothing cut off at the edge (audit 12-17) */
+    #view .tabs[role=tablist] { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); width: auto !important; max-width: none; border-radius: var(--m-r-tile, 20px) !important; gap: 4px; overflow: visible; }
+    #view .tabs[role=tablist] button { padding: 9px 4px; text-align: center; min-height: 36px; }
     /* home header uses the same block */
     .mh-top { height: var(--m-head-h); box-sizing: border-box; margin: var(--m-top) var(--m-gut) 0 !important; padding: 0 var(--m-s2) !important; gap: var(--m-s3) !important; }
     .mh-top .mh-ava { font-size: 16px; } .mh-hi b { font: var(--m-f-head) !important; } .mh-hi small { display: block; font-size: var(--m-fs-small) !important; line-height: 1.3; }
@@ -393,6 +396,7 @@
   const routeKey = () => { const r = A.route ? A.route() : {}; const v = r.view || "home", a = (r.arg || "").split("~")[0]; return a && GROUP_OF[v + "~" + a] ? v + "~" + a : v; };
   const secOf = k => { const v = k.split("~")[0]; if (k === "home") return "home"; if (SEC_OF[k]) return SEC_OF[k]; if (SEC_OF[v]) return SEC_OF[v]; if (A.C && A.C.levels.some(l => l.id === v)) return "learn"; return null; };
   const secRows = (sec, wide) => rowsOf(sec).map(([g, rows]) => `<div class="mc-h"><b>${esc(g)}</b></div><div class="ml m-sec">${rows.map(([go, e, tt, hint]) => `<button data-go="${go}"><i>${e}</i><span>${esc(tt)}<small>${esc(hint)}</small></span><em>›</em></button>`).join("")}</div>`).join("");
+  A.NAV = { SECTIONS, rowsOf, GROUP_OF, SEC_OF, secOf, routeKey }; // shared with desktop.js (desktop uses the same 4 sections)
   for (const sec of ["learn", "practice"]) A.EXTRA[sec] = host => { host.innerHTML = `<h1 class="page-h">${SECTIONS[sec].t}</h1><p class="m-lead">${esc(SECTIONS[sec].lead)}</p>${secRows(sec)}`; };
 
   /* ---------- bottom bar ---------- */
@@ -571,7 +575,7 @@
 
 
   /* ---------- page header component: logo mark + page title, identical on every phone page ---------- */
-  const TITLE_SEL = ":scope > :not(.m-head) :is(h1, .page-h, .mp-title)";
+  const TITLE_SEL = ":scope > :is(h1, .page-h, .mp-title), :scope > :not(.m-head) :is(h1, .page-h, .mp-title)";
   function pageHead() {
     const v = document.getElementById("view"); if (!v) return;
     const home = !!v.querySelector(".home2"), playing = document.body.classList.contains("playing");
