@@ -28,7 +28,7 @@
   function html(n) {
     n = typeof window.SB_TEST === "number" ? window.SB_TEST : n;
     const s = stage(n), next = MILES.find(m => m > n);
-    return `<div class="sb-card sb-k-${s.k}" style="--sb:${s.body}"><div class="sb-pet" role="button" aria-label="Лі" data-en="${s.en}">${svg(s)}</div>
+    return `<div class="sb-card sb-k-${s.k}" style="--sb:${s.body};--sbt:${(performance.now() / 1000).toFixed(3)}"><div class="sb-pet" role="button" aria-label="Лі" data-en="${s.en}">${svg(s)}</div>
       <div class="sb-t"><small>Моя серія</small><b>🔥 ${n} ${daysWord(n)}</b><em>${s.name}</em><p>${s.say}</p>
         <div class="sb-miles">${MILES.map(m => `<span class="${n >= m ? "on" : ""}"><i></i>${m === 1 ? "1 день" : m === 7 ? "тиждень" : m === 30 ? "місяць" : "рік"}</span>`).join("")}</div>
         ${next ? `<small class="sb-next">до «${next === 1 ? "1 дня" : next === 7 ? "тижня" : next === 30 ? "місяця" : "року"}»: ще ${next - n} ${daysWord(next - n)}</small>` : `<small class="sb-next">усі нагороди зібрано 👑</small>`}</div></div>`;
@@ -47,7 +47,7 @@
   .sb-next { display: block; margin-top: 8px; }
   /* moods */
   .sb-art { position: relative; width: 100%; height: 100%; }
-  .sb-img { position: absolute; left: 50%; bottom: 6px; height: 100%; max-width: 132%; transform: translateX(-50%); transform-origin: 50% 100%; filter: drop-shadow(0 10px 14px rgba(0,0,0,.35)); user-select: none; -webkit-user-drag: none; }
+  .sb-img { position: absolute; left: 50%; bottom: 6px; height: 100%; max-width: 132%; transform: translateX(-50%); transform-origin: 50% 100%; will-change: transform; backface-visibility: hidden; user-select: none; -webkit-user-drag: none; }
   .sb-fx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .sb-shadow { position: absolute; left: 22%; right: 22%; bottom: 0; height: 10px; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(3px); }
   .sb-crown { position: absolute; width: 44px; left: 50%; top: -14px; transform: translateX(-50%) rotate(-8deg); animation: sbShine 2.4s ease-in-out infinite; }
@@ -56,6 +56,7 @@
   .sb-happy .sb-img { animation: sbBob 2.2s ease-in-out infinite, sbBlinkSq 4.6s infinite; }
   .sb-wow .sb-img { animation: sbJump 1.3s cubic-bezier(.3,.7,.4,1) infinite; } .sb-wow .sb-spark path { animation: sbTwinkle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; } .sb-wow .sb-spark path:nth-child(2) { animation-delay: .4s; } .sb-wow .sb-spark path:nth-child(3) { animation-delay: .8s; }
   .sb-party .sb-img, .sb-king .sb-img { animation: sbDance 1s ease-in-out infinite; } .sb-conf > * { animation: sbFall 2.2s linear infinite; transform-box: fill-box; } .sb-conf > :nth-child(2n) { animation-delay: .7s; } .sb-conf > :nth-child(3n) { animation-delay: 1.3s; }
+  .sb-card .sb-img { animation-delay: calc(var(--sbt, 0) * -1s) !important; }
   .sb-pet { cursor: pointer; } .sb-pet.hop .sb-img { animation: sbHop .6s cubic-bezier(.3,.7,.4,1) !important; }
   @keyframes sbBlinkSq { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1.03 .96; } }
   @keyframes sbHop { 40% { transform: translateX(-50%) translateY(-22px) scale(.95, 1.06); } 70% { transform: translateX(-50%) scale(1.06, .94); } }
@@ -73,7 +74,7 @@
   @keyframes sbBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
   @media (prefers-reduced-motion: reduce) { .sb-art, .sb-art * { animation: none !important; } }
   `; document.head.appendChild(css);
-  document.addEventListener("click", e => { const p = e.target.closest(".sb-pet"); if (!p) return; p.classList.remove("hop"); void p.offsetWidth; p.classList.add("hop");
+  document.addEventListener("click", e => { const p = e.target.closest(".sb-pet"); if (!p) return; p.classList.remove("hop"); void p.offsetWidth; p.classList.add("hop"); p.querySelector(".sb-img")?.addEventListener("animationend", () => p.classList.remove("hop"), { once: true });
     const t = p.dataset.en; if (t && A.BUDDY && A.BUDDY.say) try { A.BUDDY.say(t); } catch (x) {} });
   A.BUDDY_STREAK = { html, stage, ST };
 })();
