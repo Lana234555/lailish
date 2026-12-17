@@ -584,6 +584,7 @@ select.field option, select.field optgroup { background: #1e1d1c; color: #f5f3f0
 #icoMore { --c: #e9d5ff; } #icoMore svg { transition: transform .35s ease; } .icocap.open #icoMore { background: rgba(233,213,255,.18); } .icocap.open #icoMore svg { transform: rotate(90deg); } .icocap.open #icoMore::after { display: none; }
 @media (max-width: 720px) { .icocap { width: auto; align-self: flex-end; margin-left: auto; } .ico-tray { max-width: calc(100vw - 24px); } }
 @media (prefers-reduced-motion: reduce) { .ico-tray { transition: opacity .2s, visibility 0s linear .2s; transform: none; clip-path: none; } .icocap.open .ico-tray { transition: opacity .2s; } }
+.gpu-hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(560px,92vw);background:rgba(20,22,40,.94);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.4)}.gpu-hint button{margin-left:8px;border:0;border-radius:10px;padding:6px 12px;background:#a78bfa;color:#111;font-weight:700;cursor:pointer}
 html.app-paused *, html.app-paused *::before, html.app-paused *::after { animation-play-state: paused !important; }
 </style>
 
@@ -729,39 +730,17 @@ function persist() {
   S.updatedAt = Date.now(); S.ls = packLS();
   { const c = (S.game && S.game.coins) || 0; if (S.lastCoins != null && c > S.lastCoins) { const d = today(); S.days[d] = S.days[d] || {}; S.days[d].coins = (S.days[d].coins || 0) + (c - S.lastCoins); } S.lastCoins = c; }
   try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
-  setSaveState(dbDoc ? "Зберігаю…" : "Збережено на пристрої");
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    if (!dbDoc) return;
-    try { await dbDoc.set(JSON.parse(JSON.stringify(S))); setSaveState("Збережено ✓"); }
-    catch (e) { setSaveState("Збережено на пристрої"); }
-  }, 1200);
+  // cloud sync between devices lives in sync.js (APP.SYNC): merges, never overwrites the other device
+  try { window.APP && APP.SYNC && APP.SYNC.dirty(); } catch (e) {}
 }
 async function wipeAll() {
   try { Object.keys(localStorage).filter(k => /^lana/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  S = blank(); S.updatedAt = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
-  try { if (dbDoc) await dbDoc.set(JSON.parse(JSON.stringify(S))); } catch (e) {}
+  { const s = APP.S; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, blank()); } S.updatedAt = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+  try { if (APP.SYNC) await APP.SYNC.wipe(); } catch (e) {}
   location.hash = "#home"; location.reload();
 }
 function bump(field, n = 1) { const d = today(); S.days[d] = S.days[d] || {}; S.days[d][field] = (S.days[d][field] || 0) + n; }
-(async function initCloud() {
-  try {
-    if (!window.claude || !window.claude.use) { setSaveState("Збережено на пристрої"); return; }
-    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
-    if (!db || !user) { setSaveState("Збережено на пристрої"); return; }
-    const id = await user.id(); if (!id) { setSaveState("Збережено на пристрої"); return; }
-    const ref = db.doc("data/users/" + id + "/state");
-    const timer = setTimeout(() => setSaveState("Збережено на пристрої"), 10000);
-    const snap = await ref.get(); clearTimeout(timer);
-    dbDoc = ref;
-    if (snap.exists) {
-      const remote = Object.assign(blank(), snap.data());
-      if ((remote.updatedAt || 0) > (S.updatedAt || 0)) { S = remote; unpackLS(S.ls); try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} render(); }
-      else if ((S.updatedAt || 0) > (remote.updatedAt || 0)) await ref.set(JSON.parse(JSON.stringify(S)));
-    } else if (S.updatedAt) await ref.set(JSON.parse(JSON.stringify(S)));
-    setSaveState("Збережено ✓");
-  } catch (e) { setSaveState("Збережено на пристрої"); }
-})();
+/* initCloud moved to sync.js (12-17): split documents, merge between devices, live updates */
 let sampleFn; const getSample = async () => { if (sampleFn !== undefined) return sampleFn; try { sampleFn = window.claude?.use ? await claude.use("sample") : null; } catch (e) { sampleFn = null; } return sampleFn; };
 getSample();
 
@@ -779,6 +758,11 @@ window.hushAll = () => { try { speechSynthesis.cancel(); } catch (e) {} try { if
 window.setMuted = on => { try { localStorage.setItem("lana-mute", on ? "1" : "0"); } catch (e) {} if (on) { window.hushAll(); try { const S = window.lailishSnd; if (S && S.isOn()) S.stop(); } catch (e) {} } document.documentElement.classList.toggle("all-muted", !!on); document.dispatchEvent(new CustomEvent("lailish-mute", { detail: !!on })); };
 document.documentElement.classList.toggle("all-muted", window.isMuted());
 addEventListener("pagehide", () => window.hushAll()); document.addEventListener("visibilitychange", () => { if (document.hidden) window.hushAll(); });
+/* Lana 12-17: if the browser draws without the graphics card (hardware acceleration off), everything is slow on the computer: say how to switch it on, once */
+setTimeout(() => { try { if (localStorage.getItem("lana-gpuhint")) return; const gl = document.createElement("canvas").getContext("webgl"); if (!gl) return; const ex = gl.getExtension("WEBGL_debug_renderer_info"); const r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : "";
+  if (!/swiftshader|llvmpipe|software|basic render/i.test(r)) return; const d = document.createElement("div"); d.className = "gpu-hint";
+  d.innerHTML = '<b>Сайт може гальмувати:</b> у браузері вимкнене апаратне прискорення. Chrome: Налаштування → Система → увімкни «Використовувати графічне прискорення, якщо доступно» і перезапусти браузер. <button>Зрозуміло</button>';
+  d.querySelector("button").onclick = () => { localStorage.setItem("lana-gpuhint", "1"); d.remove(); }; document.body.appendChild(d); } catch (e) {} }, 4000);
 /* Lana 12-17: when she leaves for another tab or window, the whole app rests (city, music, animations, heroes) so the computer is not slowed; it wakes when she comes back */
 (function () { let off = false, tmr = 0; window.appPaused = false;
   const set = v => { if (v === off) return; off = v; window.appPaused = v; document.documentElement.classList.toggle("app-paused", v);
@@ -817,7 +801,7 @@ function addWord(en, uk, ctx, quiet) {
   en = String(en).trim(); if (!en) return;
   const k = wordKey(en);
   if (S.words[k]) { if (uk && !S.words[k].uk) { S.words[k].uk = uk; persist(); } if (!quiet) toast(`«${en}» вже у списку`); return false; }
-  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), seen: 0, right: 0 };
+  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), at: Date.now(), seen: 0, right: 0 };
   bump("added"); persist(); refreshChrome();
   if (!quiet) toast(uk ? `Додано: ${en} — ${uk}` : `Додано: ${en}. Впиши переклад`);
   document.querySelectorAll(".w").forEach(el => { if (wordKey(el.textContent) === k) el.classList.add("saved"); });
@@ -1184,7 +1168,7 @@ function mountUnit({ level, unit }, tab) {
 
 /* ---------------- known words ---------------- */
 function isKnown(en) { return !!(S.known && S.known[wordKey(en)]); }
-function setKnown(en, uk, on) { S.known = S.known || {}; const k = wordKey(en); if (on) { S.known[k] = 1; const w = S.words[k]; if (w) { w.box = Math.max(w.box || 0, MASTER); w.known = 1; w.due = "2099-01-01"; } } else if (S.words[wordKey(en)] && S.words[wordKey(en)].known) { const w = S.words[wordKey(en)]; delete w.known; w.due = today(); delete S.known[wordKey(en)]; } if (!on) delete S.known[k]; persist(); refreshChrome(); return on; }
+function setKnown(en, uk, on) { S.known = S.known || {}; const k = wordKey(en); if (!on) { try { APP.SYNC && APP.SYNC.tomb("known", k, true); } catch (e) {} } if (on) { S.known[k] = Date.now(); const w = S.words[k]; if (w) { w.box = Math.max(w.box || 0, MASTER); w.known = 1; w.due = "2099-01-01"; } } else if (S.words[wordKey(en)] && S.words[wordKey(en)].known) { const w = S.words[wordKey(en)]; delete w.known; w.due = today(); delete S.known[wordKey(en)]; } if (!on) delete S.known[k]; persist(); refreshChrome(); return on; }
 /* ---------------- lesson footer: next step + check all exercises ---------------- */
 function unitFoot({ level, unit, idx }, tab) {
   const F = $("#unitFoot"); if (!F) return;
@@ -1333,7 +1317,7 @@ function mountWords() {
     const r = e.target.closest(".wrow"); if (!r) return; const w = S.words[r.dataset.k];
     if (e.target.closest("[data-say]")) speak(w.en);
     const del = e.target.closest("[data-del]");
-    if (del) { if (del.dataset.sure) { delete S.words[r.dataset.k]; persist(); refreshChrome(); draw(); toast("Слово видалено"); } else { del.dataset.sure = 1; del.style.background = "var(--bad)"; del.style.color = "#fff"; del.setAttribute("aria-label", "Натисни ще раз, щоб видалити"); toast("Натисни ще раз, щоб видалити"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.style.cssText = ""; } }, 2500); } }
+    if (del) { if (del.dataset.sure) { delete S.words[r.dataset.k]; try { APP.SYNC && APP.SYNC.tomb("words", r.dataset.k, true); } catch (e) {} persist(); refreshChrome(); draw(); toast("Слово видалено"); } else { del.dataset.sure = 1; del.style.background = "var(--bad)"; del.style.color = "#fff"; del.setAttribute("aria-label", "Натисни ще раз, щоб видалити"); toast("Натисни ще раз, щоб видалити"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.style.cssText = ""; } }, 2500); } }
   });
 }
 
@@ -1456,6 +1440,7 @@ window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, 
 route = parseHash(); City.start(); render();
 })();
 </script>
+<script src="sync.js"></script>
 <script src="live.js"></script>
 <script src="practice.js"></script>
 <script src="drill.js"></script>

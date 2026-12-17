@@ -28,6 +28,8 @@
       <section class="ac-card"><h3>📖 Допомога</h3>
         <div class="ac-set"><span>Довідковий центр<small>Як грати, значки, монети, повторення, що нового.</small></span><button class="btn accent small" data-go="help">Відкрити</button></div>
         <div class="ac-set"><span>Екскурсія по додатку<small>Коротко покаже, що де.</small></span><button class="btn ghost small" id="stTour2">▶ Показати</button></div></section>
+      <section class="ac-card" id="stSync"><h3>☁️ Синхронізація</h3>
+        <div class="ac-set"><span id="stSyncTx">Перевіряю…<small></small></span><button class="btn accent small" id="stSyncNow">🔄 Синхронізувати зараз</button></div></section>
       <section class="ac-card"><h3>📦 Перенести прогрес</h3>
         <div class="ac-set"><span>Забрати прогрес звідси<small>Слова, уроки, зірки, монети, персонаж і налаштування в одному коді. Скопіюй його й встав у іншій версії додатка (наприклад, на твоєму сайті).</small></span><button class="btn ghost small" id="stExp">📤 Отримати код</button></div>
         <div class="ac-set"><span>Вставити прогрес сюди<small>Встав код з іншої версії. Поточний прогрес на цьому пристрої заміниться.</small></span><button class="btn ghost small" id="stImp">📥 Вставити код</button></div>
@@ -36,6 +38,13 @@
         <div class="ac-set"><span>Вийти з акаунта<small>Прогрес збережеться. Увійти можна будь-коли однією кнопкою.</small></span><button class="btn ghost small st-out" id="stOut">Вийти</button></div>
         <div class="ac-set"><span>Видалити акаунт<small>Стирає весь прогрес, слова, зірки й монети назавжди. Скасувати не можна.</small></span><button class="btn ghost small st-out" data-del-acc>🗑 Видалити</button></div></section>
     </div>`;
+    const syncTx = () => { const el = $("#stSyncTx", host); if (!el || !A.SYNC) return; const i = A.SYNC.info();
+      el.innerHTML = i.mode === "cloud" ? `✅ Синхронізація увімкнена<small>Комп'ютер і телефон бачать один прогрес. Остання синхронізація: ${esc(i.when)}.</small>`
+        : i.mode === "off" ? `Підключаюсь…<small>Зачекай кілька секунд.</small>`
+        : `📱 Прогрес лише на цьому пристрої<small>${i.mode === "site" ? "Ця копія відкрита поза Claude, тут хмари немає. Відкрий Lailish у Claude під своїм акаунтом, щоб прогрес був на всіх пристроях, або скористайся «Перенести прогрес» нижче." : "Увійди в Claude під своїм акаунтом (на телефоні теж), і прогрес почне синхронізуватися сам."}</small>`;
+      const b = $("#stSyncNow", host); if (b) b.hidden = i.mode !== "cloud"; };
+    syncTx(); const onSync = () => { if (!host.isConnected) { document.removeEventListener("lailish-sync", onSync); return; } syncTx(); }; document.addEventListener("lailish-sync", onSync);
+    { const b = $("#stSyncNow", host); if (b) b.onclick = async () => { b.disabled = true; await A.SYNC.now(); b.disabled = false; syncTx(); toast("Синхронізовано ✓"); }; }
     const XB = $("#stXfer", host);
     $("#stExp", host).onclick = () => { const ls = {}; try { Object.keys(localStorage).filter(k => /^lana/.test(k) && k !== "lana-english-v1" && k !== "lana-out").forEach(k => { const v = localStorage.getItem(k); if (v && v.length < 200000) ls[k] = v; }); } catch (e) {}
       const code = "LANA1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ S: A.S, ls }))));
@@ -46,7 +55,7 @@
       XB.innerHTML = `<textarea class="st-in" id="stIn" placeholder="Встав сюди код, що починається з LANA1:" style="width:100%;height:110px;margin-top:10px;font:12px monospace"></textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn accent small" id="stLoad">Завантажити прогрес</button></div>`;
       $("#stLoad", XB).onclick = () => { const raw = $("#stIn", XB).value.trim();
         try { if (!raw.startsWith("LANA1:")) throw 0; const o = JSON.parse(decodeURIComponent(escape(atob(raw.slice(6))))); if (!o || !o.S || !o.S.words) throw 0;
-          o.S.updatedAt = Date.now(); localStorage.setItem("lana-english-v1", JSON.stringify(o.S)); for (const k in (o.ls || {})) if (/^lana/.test(k)) localStorage.setItem(k, o.ls[k]);
+          o.S.updatedAt = Date.now(); o.S.epoch = Date.now(); localStorage.setItem("lana-english-v1", JSON.stringify(o.S)); for (const k in (o.ls || {})) if (/^lana/.test(k)) localStorage.setItem(k, o.ls[k]);
           A.persist && (Object.assign(A.S, o.S), A.persist()); toast("Прогрес перенесено! Перезавантажую…"); setTimeout(() => location.reload(), 900);
         } catch (e) { toast("Код не підходить. Скопіюй його ще раз повністю."); } }; };
     $("#stName", host).onchange = e => { prof.name = e.target.value.trim().slice(0, 24) || "Лана"; persist(); A.refreshChrome && A.refreshChrome(); toast("Ім'я збережено"); };

@@ -421,7 +421,7 @@ window.makeCity = function (cv) {
         for (let i = 0; i < 11; i++) { let x, y, a = 0;
           if (i === 0) { x = R.x + .15; y = R.y - .1; } // figure skater spinning in the middle
           else { const lane = [.82, .82, .62, .7, .45, .9, .55, .75, .4, .66, .86][i], w = (i === 3 ? .16 : .26 + hash(i * 3.1) * .16) * (i === 8 ? -1 : 1); a = t * w + i * .62 + (i === 2 ? -.16 : 0); x = R.x + Math.cos(a) * R.rx * lane * .92; y = R.y + Math.sin(a) * R.ry * lane * .92; }
-          if (i === 2) continue; items.push([x + y + .2, 18, { x, y, i, a, rink: true }]); } }
+          if (i === 2 || i === 6 || i === 7 || i >= 9) continue; items.push([x + y + .2, 18, { x, y, i, a, rink: true }]); } } // Lana: 5 adults (spinner, couple, 2 more) + 2 kids
       else for (let i = 0; i < 4; i++) { const a = t * (.4 + i * .1) * (i % 2 ? -1 : 1) + i * 1.7, rr = pond.r * (.28 + i * .13), x = pond.x + Math.cos(a) * rr, y = pond.y + Math.sin(a) * rr * .8; items.push([x + y + .2, 18, { x, y, i }]); } }
     if (CAL.festive) { for (const f of festoons) items.push([f.ax + f.ay + 1.2, 13, f]); for (const h of huts) items.push([h.x + h.y, 14, h]); }
     if (G && G.player) items.push([G.player.x + G.player.y + .1, 11, G.player]);
@@ -1312,6 +1312,7 @@ window.makeCity = function (cv) {
     setQuality(m) { qMode = m; qSum = qN = 0; setQ(m === "low" ? 2 : m === "high" ? 0 : Q, true); try { localStorage.setItem("lana-q", JSON.stringify({ mode: qMode, q: Q })); } catch (e) {} },
     start,
     hold(v) { held = !!v; if (held) cancelAnimationFrame(raf); else if (!dim && !document.hidden) start(); }, // app paused while Lana is in another tab or window
+    fitZoom() { const cover = Math.max(W / (2 * WS * .866) * 1.04, H / WS * .96), fit = Math.min(W / (2 * WS * .866), H / (WS * 1.1)); return fit / cover * .96; }, // zoom at which the whole city fits the screen
     setDim(v) { const was = dim; dim = v; if (was && !v && !held) start(); else if (v) { cancelAnimationFrame(raf); size(); lastDraw = 0; draw(performance.now()); } },
     setMode(m) { mode = m; if (dim) { size(); lastDraw = 0; draw(performance.now()); } },
     getMode() { return mode; },

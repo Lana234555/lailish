@@ -175,7 +175,25 @@
     if (f0.complete && f0.naturalWidth) ready(); else { f0.onload = ready; f0.onerror = ready; }
     host.appendChild(el); if (getComputedStyle(host).position === "static") host.style.position = "relative";
     svg.classList.add("h3on");
-    inst.set(svg, { cv: el, id, photo: true, imgs: [...el.querySelectorAll("img")], inner: el.firstChild, st: { nextBlink: 1, blinkT: -1, mouth: 0, mTarget: 0, mNext: 0, wave: performance.now() / 1000, f: 0 } });
+    inst.set(svg, { cv: el, id, photo: true, imgs: [...el.querySelectorAll("img")], inner: el.firstChild, vid: dir ? { st: 0 } : null, st: { nextBlink: 1, blinkT: -1, mouth: 0, mTarget: 0, mNext: 0, wave: performance.now() / 1000, f: 0 } });
+  }
+  /* «жива людина + фраза»: in scenes a talking hero plays its transparent talk clip live-cut/<id>-talk (Safari: HEVC alpha mp4, others: VP9 alpha webm).
+     Loaded only on the hero's first line; until it is ready (or if it does not exist) the 4 photo frames move the mouth as before. */
+  const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+  const vidMiss = {};
+  function talkVid(o, on) {
+    const v = o.vid; if (!v || vidMiss[o.id]) return false;
+    if (on && !v.el) {
+      const el = document.createElement("video"); el.className = "hp-vid"; el.muted = true; el.loop = true; el.playsInline = true; el.setAttribute("playsinline", ""); el.preload = "auto"; el.setAttribute("aria-hidden", "true");
+      el.src = SAFARI ? `live-cut/${o.id}-talk-hevc.mp4` : `live-cut/${o.id}-talk.webm`;
+      el.onerror = () => { vidMiss[o.id] = 1; el.remove(); v.el = null; o.cv.classList.remove("vid"); };
+      el.oncanplay = () => { v.st = 1; };
+      o.inner.appendChild(el); v.el = el;
+    }
+    const el = v.el; if (!el) return false;
+    if (on && v.st) { if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => {}); } o.cv.classList.add("vid"); return true; }
+    if (!on && !el.paused) el.pause();
+    o.cv.classList.remove("vid"); return false;
   }
   function attach(svg) {
     const ph = svg.querySelector(".h3ph"), id = ph && ph.dataset.h3, h = byId(id); if (!h) return;
@@ -205,6 +223,7 @@
     let f = 0;
     if (st.talk) { if (t > st.mNext) { st.f = [2, 3, 2, 0, 3, 2][Math.floor(Math.random() * 6)]; st.mNext = t + .09 + Math.random() * .08; } f = st.f; }
     if (t - st.blinkT < .13) f = 1;
+    if (o.vid && talkVid(o, st.talk)) f = 0;
     if (f !== st.shown) { o.imgs.forEach((im, k) => im.classList.toggle("on", k === f)); st.shown = f; }
     // in a scene the hero looks at its partner (data-look on a parent), elsewhere it follows the pointer
     const lk = svg.closest("[data-look]"), tx = lk ? (+lk.dataset.look || 0) * 2.2 : mouse.x, ty = lk ? .05 : mouse.y;
@@ -220,7 +239,7 @@
   let hoverCard = null;
   document.addEventListener("pointerover", e => { hoverCard = e.target.closest ? e.target.closest(".m-card") : null; }, { passive: true });
   const still = svg => { const c = svg.closest(".m-card"); return c && c !== hoverCard && !c.classList.contains("on"); };
-  function rest(o) { if (!o.photo || o.st.rest) return; o.st.rest = true; o.imgs.forEach((im, k) => im.classList.toggle("on", k === 0)); o.st.shown = 0; o.inner.style.transform = ""; }
+  function rest(o) { if (!o.photo || o.st.rest) return; o.st.rest = true; if (o.vid) talkVid(o, false); o.imgs.forEach((im, k) => im.classList.toggle("on", k === 0)); o.st.shown = 0; o.inner.style.transform = ""; }
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || window.appPaused || now - last < 1000 / fps) return; last = now; const t = now / 1000;
@@ -270,6 +289,8 @@
   .h3photo .hp-in { position: relative; width: 92%; aspect-ratio: 1; border-radius: 26%; overflow: hidden; border: 3px solid rgba(255,255,255,.75); box-shadow: 0 10px 26px rgba(0,0,0,.35), 0 0 0 4px color-mix(in srgb, var(--hc) 55%, transparent), 0 0 26px color-mix(in srgb, var(--hc) 45%, transparent); background: var(--hc); transform-origin: 50% 70%; will-change: transform; }
   .h3photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; }
   .h3photo img.on { opacity: 1; }
+  .h3photo .hp-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .h3photo.vid .hp-vid { opacity: 1; } .h3photo.vid img { opacity: 0 !important; transition: opacity .15s; }
   .h3photo .hp-in { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--hc) 45%, #fff), var(--hc)); }
   .h3photo:not(.ready) img { visibility: hidden; }
   .h3photo:not(.ready)::after { opacity: 0; }

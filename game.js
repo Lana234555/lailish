@@ -185,9 +185,9 @@
     return Object.entries(DIST).map(([k, d]) => { const [i, j] = k.split(",").map(Number), x = (BR[i][0] + BR[i][1]) / 2, y = (BR[j][0] + BR[j][1]) / 2; const l = C.levels.find(l => l.id === d);
       let sub = ""; if (l) { const qs = TASKS[d] || [], s = qs.filter(u => unitStars(u) >= 1).length; sub = `${s}/${qs.length} завдань · ${qs.reduce((a, u) => a + unitStars(u), 0)}★`; }
       const pct = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length / Math.max(1, (TASKS[d] || []).length) : null;
-      return { x, y, z: 6.5, text: l ? `${d} · ${l.title}` : distName(k), sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(() => zoom < 1.6);
+      return { x, y, z: 6.5, text: l ? `${d} · ${l.title}` : distName(k), sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(() => zoom < 1.6 && zoom > .75);
   }
-  function sync() { if (!G) return; G.player = player; G.route = path ? [[player.x, player.y], ...path] : null; G.markers = markers(); G.labels = labels(); G.zoom = zoom; const dl = DIST[curBlock]; G.trails = C.levels.some(l => l.id === dl) ? trailOf(dl).map(t => ({ pts: t.pts, color: t.done ? "#fbbf24" : (LCOL[dl] || "#f472b6") })) : null; G.jz = player.jz; G.focus = follow ? [player.x, player.y] : focus; }
+  function sync() { if (!G) return; G.player = player; G.route = path ? [[player.x, player.y], ...path] : null; G.markers = markers(); G.labels = labels(); G.zoom = zoom; const dl = DIST[curBlock]; G.trails = C.levels.some(l => l.id === dl) ? trailOf(dl).map(t => ({ pts: t.pts, color: t.done ? "#fbbf24" : (LCOL[dl] || "#f472b6") })) : null; G.jz = player.jz; { const f0 = follow ? [player.x, player.y] : focus, zm = zMin(), k = zoom < .9 && zm < .9 ? clamp((.9 - zoom) / (.9 - zm), 0, 1) : 0; G.focus = k ? [f0[0] + (WS / 2 - f0[0]) * k, f0[1] + (WS / 2 - f0[1]) * k] : f0; } }
 
   const keys = new Set(); let jumpT = -1;
   function loop(now) {
@@ -236,7 +236,13 @@
     if (m) { const tgt = m.follow ? [m.follow.cx ?? m.x, (m.follow.cy ?? m.y) + .6] : [m.wx ?? m.x, m.wy ?? m.y]; const p = findPath([player.x, player.y], tgt); if (p) { path = p.slice(1); onArrive = null; } openQuest(m); return; }
     const [wx, wy] = City.toWorld(e.clientX, e.clientY); if (wx < 0 || wy < 0 || wx > WS || wy > WS) return; walkTo(wx, wy);
   }
-  function onWheel(e) { if (!G || e.target.id !== "city") return; e.preventDefault(); zoom = clamp(zoom * (e.deltaY > 0 ? .88 : 1.12), .9, 4); }
+  const zMin = () => Math.min(.9, (City.fitZoom && City.fitZoom()) || .9); // phone: zoom out until the whole city is visible
+  const Z = z => clamp(z, zMin(), 4);
+  function onWheel(e) { if (!G || e.target.id !== "city") return; e.preventDefault(); zoom = Z(zoom * (e.deltaY > 0 ? .88 : 1.12)); }
+  const pts = new Map(); let pinch = null; // two-finger pinch to zoom on phone and trackpad touch
+  addEventListener("pointerdown", e => { if (!G || e.target.id !== "city") return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: zoom }; down = null; } });
+  addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; zoom = Z(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d); } });
+  const unp = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; }; addEventListener("pointerup", unp); addEventListener("pointercancel", unp);
   const KEYDIR = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1], w: [-1, -1], s: [1, 1], a: [-1, 1], d: [1, -1], W: [-1, -1], S: [1, 1], A: [-1, 1], D: [1, -1], "ц": [-1, -1], "і": [1, 1], "ф": [-1, 1], "в": [1, -1] };
   function nearest() { let best = null, bd = 3.2; for (const m of (G && G.markers) || []) { const x = m.follow ? (m.follow.cx ?? m.x) : (m.wx ?? m.x), y = m.follow ? (m.follow.cy ?? m.y) : (m.wy ?? m.y), d = Math.hypot(x - player.x, y - player.y); if (d < bd) { bd = d; best = m; } } return best; }
   function onKeyUp(e) { keys.delete(e.key); }
@@ -247,7 +253,7 @@
     if (e.key === "Enter" || e.key === "e" || e.key === "у") { e.preventDefault(); const m = nearest(); if (m) openQuest(m); else { const any = (G.markers || []).filter(q => q.glow)[0]; if (any) { walkTo(any.wx ?? any.x, any.wy ?? any.y, () => openQuest(any)); toast("Йду до наступного етапу"); } } return; }
     if (true) return; const k = e.key; const step = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1], w: [-1, -1], s: [1, 1], a: [-1, 1], d: [1, -1] }[k];
     if (step) { e.preventDefault(); const nx = player.x + step[0] * 1.2, ny = player.y + step[1] * 1.2, c = cell(nx, ny); if (walk[c[0] * GN + c[1]]) walkTo(nx, ny); }
-    if (k === "+" || k === "=") zoom = clamp(zoom * 1.15, .9, 4); if (k === "-") zoom = clamp(zoom / 1.15, .9, 4); }
+    if (k === "+" || k === "=") zoom = Z(zoom * 1.15); if (k === "-") zoom = Z(zoom / 1.15); }
 
   /* ---------- quest panel ---------- */
   let side = null, house = null, houseOpen = false;
@@ -575,7 +581,7 @@
     house = document.createElement("div"); house.id = "gHouse"; hud.appendChild(house);
     hud.insertAdjacentHTML("beforeend", `<button class="g-card g-stage" id="gStage" hidden title="Мій прогрес на цьому рівні"><div class="gs-t" id="gStageT"></div><div class="gs-bar"><i id="gStageBar"></i></div><small class="gs-more">Натисни, щоб побачити прогрес ›</small></button>`);
     $("#gStage", hud).onclick = () => levelPanel(DIST[curBlock]);
-    $("#gZin", hud).onclick = () => zoom = clamp(zoom * 1.25, .9, 4); $("#gZout", hud).onclick = () => zoom = clamp(zoom / 1.25, .9, 4);
+    $("#gZin", hud).onclick = () => zoom = Z(zoom * 1.25); $("#gZout", hud).onclick = () => zoom = Z(zoom / 1.25);
     $("#gMap", hud).onclick = () => { zoom = 1; follow = false; focus = [WS / 2, WS / 2]; }; $("#gMe", hud).onclick = () => { follow = true; zoom = Math.max(zoom, 2.2); };
     $("#gExit", hud).onclick = () => go("home"); $("#gLook", hud).onclick = () => A.WARDROBE ? A.WARDROBE.open() : lookPanel(); $("#gHelp", hud).onclick = legend; $("#gSet", hud).onclick = setPanel;
     setTimeout(() => { const h = $("#gHint", hud); if (h) h.classList.add("fade"); }, 9000);

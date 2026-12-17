@@ -247,7 +247,7 @@
     // the listener reacts after a line: a nod, sometimes a small emoji (question → 🤔, joke/excited → 😄, thanks → 😊, sorry → 😟)
     const react = l => { const other = host.querySelector(`.sc-actor:not([data-a="${l[0]}"])`); if (!other) return;
       const t = l[1], e = /sorry|afraid|bad|terrible|worried|sad|ill|hurt/i.test(t) ? "😟" : /thank/i.test(t) ? "😊" : /\?\s*$/.test(t) ? "🤔" : /!\s*$/.test(t) ? "😄" : "";
-      other.classList.remove("nod"); void other.offsetWidth; other.classList.add("nod"); const em = other.querySelector(".sc-emo"); if (em && e && Math.random() < .7) { em.textContent = e; em.classList.remove("pop"); void em.offsetWidth; em.classList.add("pop"); } };
+      other.classList.remove("nod"); void other.offsetWidth; other.classList.add("nod"); const em = other.querySelector(".sc-emo"); if (em && e && Math.random() < .7) { em.textContent = e; em.classList.remove("scpop"); void em.offsetWidth; em.classList.add("scpop"); } };
     const paint = () => { if (!host.isConnected || !host.querySelector("#scSt")) { SYNC.delete(paint); SND.stop(); return; } host.querySelectorAll(".sc-actor").forEach(a => a.classList.toggle("talking", !!SPK && a.dataset.a === SPK && (LIVE || !TT))); };
     SYNC.forEach(f => { if (f.host === host || !f.host || !f.host.isConnected) SYNC.delete(f); }); paint.host = host; SYNC.add(paint);
     const talk = (who, on) => { SPK = on ? who : null; paint(); };
@@ -368,7 +368,7 @@
   .sc-stage[data-sp] .sc-actor:not(.act) { filter: saturate(.9) brightness(.97); }
   .sc-actor.nod .sc-body { animation: scNod .7s ease; } @keyframes scNod { 30% { transform: translateY(3px) rotate(0) scaleY(.98); } 60% { transform: translateY(-2px); } }
   .sc-emo { position: absolute; top: -4%; right: 4%; font-size: clamp(22px, 3.4vw, 34px); opacity: 0; transform: scale(.4); pointer-events: none; }
-  .sc-emo.pop { animation: scPop 1.6s ease forwards; } @keyframes scPop { 15% { opacity: 1; transform: scale(1.15) translateY(-6px); } 30% { transform: scale(1) translateY(-8px); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+  .sc-emo.scpop { animation: scPop 1.6s ease forwards; } @keyframes scPop { 15% { opacity: 1; transform: scale(1.15) translateY(-6px); } 30% { transform: scale(1) translateY(-8px); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
   .sc-name { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); background: #1d1410cc; color: #fff; font-weight: 700; font-size: 12px; border-radius: 99px; padding: 2px 10px; white-space: nowrap; z-index: 2; }
   .sc-chat { position: absolute; top: 4%; left: 4%; right: 4%; display: flex; flex-direction: column; gap: 6px; z-index: 3; pointer-events: none; }
   .sc-msg { max-width: 46%; padding: 8px 12px 9px; border-radius: 18px; background: #fff; color: #1d1410; font-weight: 600; font-size: clamp(12.5px, 1.7vw, 16px); line-height: 1.3; box-shadow: 0 8px 20px -10px #0006; transition: opacity .4s, transform .4s; }
@@ -395,7 +395,7 @@
   .sc-stage .sc-actor.act .h3photo.cut img { filter: drop-shadow(0 0 10px #fff9) drop-shadow(0 10px 14px #0004); }
   .sc-stage .h3photo::after { display: none; } .sc-stage .h3photo .hp-in { border: 3px solid #fff; box-shadow: 0 12px 26px -12px #0007; transition: box-shadow .4s; }
   .sc-stage .sc-actor.act .h3photo .hp-in { box-shadow: 0 0 0 4px color-mix(in srgb, var(--hc) 75%, transparent), 0 16px 30px -12px #0008; }
-  @media (prefers-reduced-motion: reduce) { .sc-cam, .sc-actor, .sc-body { transition: none; } .sc-actor.nod .sc-body, .sc-emo.pop { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .sc-cam, .sc-actor, .sc-body { transition: none; } .sc-actor.nod .sc-body, .sc-emo.scpop { animation: none; } }
   @media (max-width: 560px) { .sc-stage { min-height: 0; aspect-ratio: 4 / 3; } .sc-actor { width: 34%; } .sc-actor.l { left: 7%; } .sc-actor.r { right: 7%; } .sc-msg { max-width: 82%; font-size: 12.5px; padding: 6px 10px; } .sc-chat { gap: 4px; } .sc-msg.old { display: none; } #scAmb { grid-column: span 3; } .sc-stage[data-sp] .sc-cam { transform: scale(1.03); } }
   .sc-sub { background: rgba(255,255,255,.95); color: #1d1410; border-radius: 18px; padding: 14px 16px; transition: box-shadow .2s; } .sc-sub.you { box-shadow: 0 0 0 4px #22c55e; }
   .sc-num { font-size: 13px; font-weight: 800; color: #6b5a50; } .sc-en { font-size: 20px; font-weight: 800; line-height: 1.4; } .sc-uk { color: #5e4f46; margin-top: 4px; }

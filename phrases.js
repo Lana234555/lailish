@@ -59,7 +59,11 @@
 
   /* ---------- questions ---------- */
   function makeQ(p, pool) {
-    const others = shuffle(pool.filter(x => x !== p)).concat(shuffle(ALL.filter(x => x.lv !== p.lv))); // same level first
+    // distractors must MEAN something else (Lana 12-17: two options were both right, e.g. Me too / Same here)
+    const segs = x => x.uk.toLowerCase().replace(/\([^)]*\)/g, "").split(/[.,!?;/…—–]+/).map(t => t.replace(/[«»"']/g, "").trim()).filter(t => t.length > 1);
+    const mine = new Set(segs(p)), kw = new Set([...mine].flatMap(t => t.split(/\s+/)).filter(w => w.length > 4));
+    const clash = x => segs(x).some(t => mine.has(t) || t.split(/\s+/).some(w => kw.has(w))) || core(x.en).toLowerCase() === core(p.en).toLowerCase();
+    const others = shuffle(pool.filter(x => x !== p && !clash(x))).concat(shuffle(ALL.filter(x => x.lv !== p.lv && !clash(x)))); // same level first
     const types = ["mean", "sit"]; if (words(p.en).length >= 3 && words(p.en).length <= 9) types.push("build");
     const c = core(p.en), at = p.ex.toLowerCase().indexOf(c.toLowerCase()); if (at >= 0 && p.ex.replace(new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "").trim().split(/\s+/).length >= 2) types.push("gap");
     const t = types[Math.floor(Math.random() * types.length)];
@@ -71,18 +75,26 @@
     return { t: "build", p, q: p.uk, hint: "Збери фразу англійською (цілком, а не слово в слово)", parts: shuffle(words(p.en)), a: words(p.en).join(" ") };
   }
 
+  /* the end screen lists every question: what you chose, the right answer, ✅ / ❌ */
+  const KIND = { mean: "Що означає", sit: "Ситуація", gap: "Встав фразу", build: "Збери фразу" };
+  const review = log => `<div class="ph-rev"><h3>Твої відповіді</h3>${log.map(({ q, pick, good }, k) => `<div class="ph-ri ${good ? "ok" : "no"}">
+      <div class="ph-rh"><span>${good ? "✅" : "❌"} ${k + 1}. ${KIND[q.t]}</span><button class="ph-ic" data-say="${esc(q.p.en)}" title="Послухати">🔊</button></div>
+      <div class="ph-rq">${q.t === "mean" ? `<b>${esc(q.p.en)}</b>` : q.t === "gap" ? esc(q.q) : q.t === "sit" ? `«${esc(q.p.uk)}»` : `«${esc(q.q)}»`}</div>
+      ${good ? `<div>Твоя відповідь: <b>${esc(pick)}</b></div>` : `<div>Твоя відповідь: <s>${esc(pick || "—")}</s></div><div>Правильно: <b>${esc(q.a)}</b></div>`}
+      <small>${esc(q.p.en)} = <span class="tuk">${esc(q.p.uk)}</span></small></div>`).join("")}</div>`;
+
   /* run a list of questions in host; done(right, n) at the end */
   function quiz(host, qs, done) {
-    let i = 0, right = 0;
+    let i = 0, right = 0; const log = [];
     const draw = () => {
-      if (i >= qs.length) return done(right, qs.length);
+      if (i >= qs.length) { done(right, qs.length, log); const end = host.querySelector(".ph-end"); if (end) end.insertAdjacentHTML("beforeend", review(log)); return; }
       const q = qs[i], p = q.p;
       const head = `<div class="ph-qn"><span>${i + 1} / ${qs.length}</span><span class="ph-lvb" style="--c:${COL[p.lv]}">${p.lv}</span></div>`;
       let body;
       if (q.t === "build") body = `<div class="ph-qh">${esc(q.hint)}</div><div class="ph-qq tuk on">${esc(q.q)}</div><div class="ph-built" id="phBuilt"></div><div class="ph-parts">${q.parts.map((w, k) => `<button class="ph-part" data-k="${k}">${esc(w)}</button>`).join("")}</div>`;
       else body = `<div class="ph-qh">${q.t === "sit" ? `Ситуація: <b>${esc(q.q)}</b>` : esc(q.hint)}</div>
         ${q.t === "mean" ? `<button class="ph-qq ph-big" data-say="${esc(q.q)}">🔊 ${esc(q.q)}</button>` : q.t === "gap" ? `<div class="ph-qq">${esc(q.q)}</div>` : `<div class="ph-qq">Треба сказати: «${esc(p.uk)}»</div><div class="ph-qh">Яка фраза підходить?</div>`}
-        <div class="ph-opts">${q.opts.map(o => `<button class="ph-opt">${esc(o)}</button>`).join("")}</div>`;
+        <div class="ph-opts">${q.opts.map((o, k) => `<button class="ph-opt" data-i="${k}">${esc(o)}</button>`).join("")}</div>`;
       host.innerHTML = `<div class="ph-quiz">${head}${body}<div class="ph-fb" id="phFb" aria-live="polite"></div>
         <div class="ph-act"><button class="btn accent" id="phChk" disabled>Перевірити</button><button class="btn accent" id="phNext" hidden>Далі →</button></div></div>`;
       if (q.t === "mean") say(q.q);
@@ -95,15 +107,16 @@
         $("#phBuilt", host).onclick = e => { const b = e.target.closest("[data-j]"); if (b && !chk.hidden) { built.splice(+b.dataset.j, 1); redraw(); } };
         redraw();
       } else {
-        host.querySelector(".ph-opts").onclick = e => { const b = e.target.closest(".ph-opt"); if (!b || b.disabled) return; host.querySelectorAll(".ph-opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); pick = b.textContent; chk.disabled = false; };
+        host.querySelector(".ph-opts").onclick = e => { const b = e.target.closest(".ph-opt"); if (!b || b.disabled) return; host.querySelectorAll(".ph-opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); pick = q.opts[+b.dataset.i]; chk.disabled = false; };
       }
       host.querySelector(".ph-big")?.addEventListener("click", () => say(q.q));
       chk.onclick = () => {
         const good = pick === q.a; if (good) right++; mark(p, good); if (good) coins(1);
-        host.querySelectorAll(".ph-opt").forEach(x => { x.disabled = true; if (x.textContent === q.a) x.classList.add("ok"); else if (x.classList.contains("sel")) x.classList.add("no"); });
+        host.querySelectorAll(".ph-opt").forEach(x => { x.disabled = true; if (q.opts[+x.dataset.i] === q.a) x.classList.add("ok"); else if (x.classList.contains("sel")) x.classList.add("no"); });
+        log.push({ q, pick, good });
         host.querySelectorAll(".ph-part").forEach(x => x.disabled = true);
         const trap = q.t === "mean" && !good && pick === p.lit;
-        $("#phFb", host).innerHTML = `<div class="${good ? "good" : "bad"}">${good ? "✅ Так!" : trap ? "❌ Це пастка: так виходить, якщо перекладати слово за словом." : "❌ Не зовсім."}</div>
+        $("#phFb", host).innerHTML = `<div class="${good ? "good" : "bad"}">${good ? "✅ Так!" : trap ? "❌ Це пастка: так виходить, якщо перекладати слово за словом." : "❌ Не зовсім."}${good ? "" : `<div class="ph-your">Твоя відповідь: <s>${esc(pick || "—")}</s><br>Правильно: <b>${esc(q.a)}</b></div>`}</div>
           <div class="ph-fbx"><b>${esc(p.en)}</b> = ${esc(p.uk)}${p.lit ? `<br><small>Дослівно було б «${esc(p.lit)}», але фраза означає інше. Запам'ятай її цілком.</small>` : ""}</div>`;
         say(q.t === "gap" ? q.full : p.en);
         chk.hidden = true; $("#phNext", host).hidden = false; $("#phNext", host).focus();
@@ -192,6 +205,10 @@
   .ph-parts { display: flex; flex-wrap: wrap; gap: 6px; } .ph-part { padding: 9px 13px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
   .ph-part.on { background: rgba(250,204,21,.18); border-color: #facc15; } .ph-part:disabled:not(.on) { opacity: .3; cursor: default; }
   .ph-fb .good { color: #34d399; font-weight: 600; } .ph-fb .bad { color: #fca5a5; font-weight: 600; } .ph-fbx { margin-top: 4px; font-size: 14.5px; } .ph-fbx small { opacity: .8; }
+  .ph-your { margin-top: 4px; font-size: 14px; color: inherit; font-weight: 400; } .ph-your s { opacity: .75; }
+  .ph-rev { align-self: stretch; text-align: left; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; } .ph-rev h3 { margin: 4px 0 0; font-size: 17px; }
+  .ph-ri { padding: 10px 12px; border-radius: 14px; border: 1px solid; font-size: 14px; display: flex; flex-direction: column; gap: 3px; } .ph-ri.ok { border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.1); } .ph-ri.no { border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.1); }
+  .ph-rh { display: flex; justify-content: space-between; align-items: center; font-weight: 600; } .ph-rq { font-size: 15px; } .ph-ri small { opacity: .75; } .ph-ri s { opacity: .75; }
   .ph-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .ph-end { text-align: center; align-items: center; } .ph-endb { font-size: 48px; } .ph-end h2 { margin: 0; font-size: 30px; } .ph-end p { margin: 0; }
   @media (max-width: 600px) { .ph-cmp { grid-template-columns: 1fr; } .ph-grid { grid-template-columns: 1fr; } .ph-quiz { padding: 16px; border-radius: 20px; } .ph-big { font-size: 20px; } .ph-lvs { flex-wrap: nowrap; gap: 4px; } .ph-lvs button { flex: 1; min-width: 0; padding: 6px 2px; } }
