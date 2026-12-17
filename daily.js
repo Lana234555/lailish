@@ -105,7 +105,28 @@
     <div><i>7</i><b>Щодня «Слова дня»</b><span>10 нових слів (половина з нашої дошки, половина з тем твого рівня) і 5 неправильних дієслів. Помилки потрапляють у «Мої слова» й повертаються в «Повторенні».</span></div></div>`;
 
   /* ---------- learn + check session (used by the daily task and by "learn this topic") ---------- */
+  /* Lana 12-18: «Слова дня» in the SAME player as lessons (full screen, 🔊 on every card and question, «Перевірити» → «Далі» always at the bottom) */
+  function playerSession(host, head, words, verbs, extraBtns) {
+    const b = B(), pool = BANK.filter(w => !words.includes(w)), uk3 = not => shuffle(pool.slice(0, 800)).filter(x => x.uk !== not).slice(0, 3).map(x => x.uk), en3 = not => shuffle(pool.slice(0, 800)).filter(x => x.en !== not).slice(0, 3).map(x => x.en);
+    const picOf = en => (P() && P().has(en) ? P().get(en) : pic(en)) || "";
+    const items = [], meta = [];
+    words.forEach(w => { items.push({ card: 1, en: w.en, uk: w.uk, say: w.en, pic: picOf(w.en) }); meta.push(null); });
+    verbs.forEach(v => { items.push({ card: 1, en: `${v[0]} · ${v[1]} · ${v[2]}`, uk: v[3], say: `${v[0]}, ${v[1]}, ${v[2]}`, pic: picOf(v[0]) || "⚡" }); meta.push(null); });
+    words.forEach((w, k) => { items.push(k % 2 === 0 ? { q: w.en, o: [w.uk, ...uk3(w.uk)], a: 0, say: w.en, h: "Обери переклад" } : { q: w.uk, o: [w.en, ...en3(w.en)], a: 0, say: w.en, h: "Обери, як це англійською" }); meta.push({ w }); });
+    verbs.forEach(v => { const wrong = shuffle(VERBS.filter(x => x[0] !== v[0])).slice(0, 3).map(x => `${x[1]} · ${x[2]}`); items.push({ q: `${v[0]} → V2 · V3 ?`, o: [`${v[1]} · ${v[2]}`, ...wrong], a: 0, say: `${v[0]}, ${v[1]}, ${v[2]}`, h: "Обери минулий час і третю форму" }); meta.push({ v }); });
+    const byQ = new Map(); items.forEach((it, i) => { if (meta[i]) byQ.set(it.q, meta[i]); });
+    const start = () => A.LESSON.openSet({ items, mix: true, lvl: myLv(), title: "Слова дня", seed: 7,
+      next: () => ({ label: "Готово → Мій план", go: () => { A.LESSON.close(); A.go("home"); } }),
+      done: (r, n) => { const L = A.LESSON.state() || {}, first = L.first || {}; let right = 0, all = 0; const miss = [];
+        (L.steps || []).forEach((st, i) => { const m = st.k === "choice" && byQ.get(st.q); if (!m) return; all++; const good = first[i] === true; if (good) { right++; if (m.w) b.learned[m.w.k] = today(); if (m.v) b.verbs[m.v[0]] = today(); } else { miss.push(m); if (m.w && A.addWord) A.addWord(m.w.en, m.w.uk, "", "auto"); } });
+        const score = all ? Math.round(right / all * 100) : 100; delete b.pos; if (typeof extraBtns === "function") extraBtns(score); persist();
+        return { msg: score >= 80 ? "Чудово! Ці слова вже твої." : "Помилки пішли в «Повторення», вони повернуться.", stars: score >= 95 ? 3 : score >= 80 ? 2 : score >= 60 ? 1 : 0, earn: right }; } });
+    host.innerHTML = head + `<div class="dl-done"><div class="dl-big">🔤</div><h2>${words.length} слів і ${verbs.length} дієслів</h2><p class="muted">Спершу картки (послухай і подивись переклад), потім питання. Усе як в уроках.</p><div class="row" style="justify-content:center;gap:10px"><button class="btn accent" id="dlStart">Почати</button></div></div>`;
+    $("#dlStart").onclick = start; start();
+  }
   function runSession(host, head, words, verbs, extraBtns) {
+    if (A.LESSON && A.LESSON.openSet) return playerSession(host, head, words, verbs, extraBtns);
+    if (document.readyState !== "complete") { addEventListener("load", () => { if (host.isConnected && A.LESSON) playerSession(host, head, words, verbs, extraBtns); }, { once: true }); host.innerHTML = head + `<div class="dl-done"><div class="dl-big">🔤</div><p class="muted">Готую слова…</p></div>`; return; }
     // Lana 12-17: «Продовжити» = the same card / question where she stopped (saved after every step, also after closing the app)
     const b = B(), sid = words.map(w => w.k).concat(verbs.map(v => v[0])).join("|"), pos = b.pos && b.pos.id === sid ? b.pos : null;
     const keepPos = o => { b.pos = Object.assign({ id: sid, at: Date.now() }, o); persist(); };
