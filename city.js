@@ -7,7 +7,7 @@
    - People at work: cook, florist, baker, street musician, road workers, window cleaner, mural painter, sweeper / snow shoveller.
    Canvas 2D, no libraries. window.CITY_DATE (ISO string) can override the clock for testing. */
 window.makeCity = function (cv) {
-  const cx = cv.getContext("2d");
+  let cx = cv.getContext("2d"); const CX0 = cx;
   let W = 0, H = 0, dpr = 1, raf = 0, dim = false, mode = "auto", mx = 0, my = 0, lastDraw = 0;
   const t0 = performance.now();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -246,7 +246,10 @@ window.makeCity = function (cv) {
   try { if (!localStorage.getItem("lana-q")) { const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, small = Math.min(screen.width, screen.height) < 500;
     if (cores <= 2 || mem <= 2) Q = 2; else if (cores <= 4 || mem <= 3 || (small && (devicePixelRatio || 1) > 2.5 && cores <= 6)) Q = 1; } } catch (e) {}
   const SB = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
-  if (SB && SB.set) Object.defineProperty(cx, "shadowBlur", { configurable: true, get() { return SB.get.call(cx); }, set(v) { SB.set.call(cx, Q ? 0 : v); } });
+  const lowBlur = c => { if (SB && SB.set) Object.defineProperty(c, "shadowBlur", { configurable: true, get() { return SB.get.call(c); }, set(v) { SB.set.call(c, Q ? 0 : v); } }); }; lowBlur(cx);
+  /* building sprites: every house is painted once into its own small canvas and then just copied each frame.
+     Same pixels as drawing it live (camera snaps to whole device pixels), redrawn only when zoom, light, season or lit windows change. */
+  const SPC = new Map(); let sprBudget = 0, sprFrame = 0, sprLastS = 0, SPR = false, animHit = false, SPB = null;
   function setQ(q, save) { if (q === Q) return; Q = q; document.documentElement.classList.toggle("lowfx", Q > 0); try { if (save !== false) localStorage.setItem("lana-q", JSON.stringify({ mode: qMode, q: Q })); } catch (e) {} size(); lastDraw = 0; dispatchEvent(new CustomEvent("cityquality", { detail: Q })); }
   document.documentElement.classList.toggle("lowfx", Q > 0);
   /* smooth motion: frames land on a steady beat of the screen refresh (no 33/50 ms jumps); fast devices get every frame (60 fps) */
@@ -281,9 +284,11 @@ window.makeCity = function (cv) {
     let S = Math.max(W / (2 * WS * .866) * 1.04, H / WS * .96);
     let OX = W / 2 - mx * 18, OY = H * .62 - (WS / 2) * S - my * 10 + Math.sin(t * .5) * 3;
     if (G) { const f = G.focus || [WS / 2, WS / 2], z = G.zoom || 1, k = Math.min(1, dt * 6);
-      cam.x += (f[0] - cam.x) * k; cam.y += (f[1] - cam.y) * k; cam.z += (z - cam.z) * k;
+      cam.x += (f[0] - cam.x) * k; cam.y += (f[1] - cam.y) * k; cam.z += (z - cam.z) * k; if (Math.abs(z - cam.z) < 2e-4) cam.z = z; if (Math.abs(f[0] - cam.x) + Math.abs(f[1] - cam.y) < 2e-3) { cam.x = f[0]; cam.y = f[1]; } // settle exactly, so house pictures can be reused
       S *= cam.z; OX = W / 2 - (cam.x - cam.y) * S * .866; OY = H * .58 - (cam.x + cam.y) * S * .5; }
-    proj = { S, OX, OY, t };
+    OX = Math.round(OX * dpr) / dpr; OY = Math.round(OY * dpr) / dpr; proj = { S, OX, OY, t };
+    sprFrame++; sprBudget = S === sprLastS ? 8 : 0; sprLastS = S; // while zooming draw live; once still, paint up to 8 house sprites per frame
+    if (sprFrame % 300 === 0) for (const [k, e] of SPC) if (sprFrame - e.used > 300) SPC.delete(k);
     const pr = (x, y, z) => [OX + (x - y) * S * .866, OY + (x + y) * S * .5 - z * S];
     const poly = (pts, fill) => { cx.fillStyle = fill; cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) cx.lineTo(pts[i][0], pts[i][1]); cx.closePath(); cx.fill(); };
     const polyS = (pts, fill) => { poly(pts, fill); cx.strokeStyle = fill; cx.lineWidth = .7; cx.lineJoin = "round"; cx.stroke(); };
@@ -433,7 +438,7 @@ window.makeCity = function (cv) {
       if (kind === 0) { if (offB(o)) continue; }
       else if (kind === 6 || kind === 12) { if (offP(o.ax === "x" ? o.p : o.lane, o.ax === "x" ? o.lane : o.p, 3)) continue; }
       else if (kind !== 13 && kind !== 15 && kind !== 19 && !o.big && typeof o.x === "number" && offP(o.x, o.y, 6)) continue;
-      if (kind === 0) drawBuilding(o);
+      if (kind === 0) drawBuildingC(o);
       else if (kind === 1) drawTree(o);
       else if (kind === 2) drawBush(o);
       else if (kind === 3) drawLamp(o);
@@ -523,7 +528,7 @@ window.makeCity = function (cv) {
     function onFace(b, f, u0, u1, z0, z1, fill, out = 0) { const P = f === "R" ? (u, z) => pr(b.x1 + out, b.y1 - u, z) : (u, z) => pr(b.x0 + u, b.y1 + out, z); poly([P(u0, z0), P(u1, z0), P(u1, z1), P(u0, z1)], fill); }
     function faceXf(b, f, u0, z) { const o = f === "R" ? pr(b.x1 + .02, b.y1 - u0, z) : pr(b.x0 + u0, b.y1 + .02, z); const ux = .866 * S / 20, uy = (f === "R" ? -.5 : .5) * S / 20; cx.save(); cx.setTransform(dpr * ux, dpr * uy, 0, dpr * S / 20, dpr * o[0], dpr * o[1]); }
     function faceText(b, f, u0, z, txt, size, color, glowC) { faceXf(b, f, u0, z); cx.font = `700 ${size}px Unbounded, Montserrat, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; if (glowC) { cx.shadowColor = glowC; cx.shadowBlur = 12; } cx.fillStyle = color; cx.fillText(txt, 0, 0); cx.restore(); }
-    function bulbs(pts, k0) { for (let i = 0; i < pts.length; i++) { const c = NEON[(i + k0) % NEON.length], on = Math.sin(t * 3 + i * 1.3 + k0) > -.2; cx.fillStyle = rgb(c, on ? (.55 + .45 * N) : .25); if (on && N > .4) { cx.shadowColor = rgb(c); cx.shadowBlur = 6; } cx.beginPath(); cx.arc(pts[i][0], pts[i][1], Math.max(1.1, S * .07), 0, 7); cx.fill(); } cx.shadowBlur = 0; }
+    function bulbs(pts, k0) { if (SPR) { SPB.push([pts, k0]); return; } for (let i = 0; i < pts.length; i++) { const c = NEON[(i + k0) % NEON.length], on = Math.sin(t * 3 + i * 1.3 + k0) > -.2; cx.fillStyle = rgb(c, on ? (.55 + .45 * N) : .25); if (on && N > .4) { cx.shadowColor = rgb(c); cx.shadowBlur = 6; } cx.beginPath(); cx.arc(pts[i][0], pts[i][1], Math.max(1.1, S * .07), 0, 7); cx.fill(); } cx.shadowBlur = 0; }
     function walls(b, x0, y0, x1, y1, z0, z1, floor0, shopWalls) {
       const bx = { x0, y0, x1, y1 }, wx = x1 - x0, wy = y1 - y0;
       boxF(x0, y0, x1, y1, z0, z1, b.col, 0);
@@ -577,6 +582,28 @@ window.makeCity = function (cv) {
         if (f === "R" && b.fire && z0 === 0 && !b.mural) fireEscape(b, x1, y0, y1, z1);
         if (CAL.festive && b.garland && z1 === b.h && (f === "L" ? b.shopL : b.shopR || b.shopL)) { const pts = []; for (let u = .1; u < len; u += .38) { const P = f === "R" ? pr(x1 + .03, y1 - u, z1 - .2 - Math.abs(Math.sin(u * 2.6)) * .12) : pr(x0 + u, y1 + .03, z1 - .2 - Math.abs(Math.sin(u * 2.6)) * .12); pts.push(P); } bulbs(pts, b.id); }
       }
+    }
+    function drawBuildingC(b) {
+      if (b.noCache || (G && cam.z > 1.5)) return drawBuilding(b); // close-ups show few houses: drawing them live is cheaper than copying big pictures
+      const gk = S + "|" + dpr + "|" + Q + "|" + snow + "|" + CAL.festive, sk = TCk + "|" + Math.floor(t / 9) + "|" + Math.floor(t / 11);
+      let e = SPC.get(b.id); const ok = e && e.gk === gk;
+      if (!ok || e.sk !== sk) { if (sprBudget <= 0) { if (!ok) return drawBuilding(b); } else { sprBudget--; e = buildSprite(b, e, gk, sk); if (!e) return drawBuilding(b); } }
+      e.used = sprFrame; const X = e.dx + Math.round((OX - e.ox) * dpr), Y = e.dy + Math.round((OY - e.oy) * dpr), x0 = Math.max(0, -X), y0 = Math.max(0, -Y), x1 = Math.min(e.c.width, CX0.canvas.width - X), y1 = Math.min(e.c.height, CX0.canvas.height - Y);
+      if (x1 > x0 && y1 > y0) CX0.drawImage(e.c, x0, y0, x1 - x0, y1 - y0, (X + x0) / dpr, (Y + y0) / dpr, (x1 - x0) / dpr, (y1 - y0) / dpr); // only the part on screen, landing on whole device pixels (no setTransform: it stalls the canvas)
+      if (b._sm) smoke(b, b._sm[0], b._sm[1]);
+      if (e.bl) { const sx = e.dx / dpr + OX - e.ox, sy = e.dy / dpr + OY - e.oy; for (const [pts, k0] of e.bl) bulbs(pts.map(q => [q[0] + sx, q[1] + sy]), k0); } // festive bulbs keep twinkling
+    }
+    function buildSprite(b, e, gk, sk) {
+      const top = b.h + 4.2, xs = [pr(b.x0, b.y1, 0)[0], pr(b.x1, b.y0, 0)[0]], ys = [pr(b.x0, b.y0, top)[1], pr(b.x1, b.y1, 0)[1]], pad = S * .8 + 4;
+      const dx = Math.floor((xs[0] - pad) * dpr), dy = Math.floor((ys[0] - pad) * dpr), w = Math.ceil((xs[1] + pad) * dpr) - dx, h = Math.ceil((ys[1] + pad) * dpr) - dy;
+      if (w * h > 2.2e6 || w <= 0 || h <= 0) return null;
+      if (!e) { const c = document.createElement("canvas"); e = { c, x: c.getContext("2d") }; lowBlur(e.x); SPC.set(b.id, e); }
+      if (e.c.width !== w || e.c.height !== h) { e.c.width = w; e.c.height = h; } else e.x.clearRect(0, 0, w, h);
+      e.x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const ox = OX, oy = OY; OX -= dx / dpr; OY -= dy / dpr; cx = e.x; SPR = true; animHit = false; b._sm = null; SPB = [];
+      try { drawBuilding(b); } finally { cx = CX0; SPR = false; OX = ox; OY = oy; }
+      if (animHit) { b.noCache = true; SPC.delete(b.id); return null; } // shop windows with moving things stay live
+      Object.assign(e, { gk, sk, dx, dy, ox, oy, bl: SPB.length ? SPB : null }); return e;
     }
     function drawBuilding(b) {
       if (b.type === "tower") return drawTower(b);
@@ -650,7 +677,7 @@ window.makeCity = function (cv) {
         fill([110, 72, 50]); rect(0, Hd - 2.4, Wd, 2.4); fill([150, 104, 74]); rect(0, Hd - 2.6, Wd, .4);
         for (let x = 1.6; x < Wd - 1; x += 3.2) { if (/TEA/.test(nm) && x < 4) { fill([94, 160, 140]); c.beginPath(); c.ellipse(x + .4, Hd - 4, 1.6, 1.3, 0, 0, 7); c.fill(); rect(x + 1.6, Hd - 4.6, 1.2, .4); c.strokeStyle = rgb([94, 160, 140]); c.lineWidth = .4; c.beginPath(); c.arc(x - 1.2, Hd - 4, .8, Math.PI * .5, Math.PI * 1.5); c.stroke(); continue; }
           fill("#fff"); c.beginPath(); c.ellipse(x, Hd - 2.75, 1.3, .3, 0, 0, 7); c.fill(); rect(x - .8, Hd - 4.2, 1.6, 1.45); c.strokeStyle = "#fff"; c.lineWidth = .3; c.beginPath(); c.arc(x + 1, Hd - 3.5, .4, -1.4, 1.4); c.stroke();
-          c.strokeStyle = "rgba(255,255,255,.6)"; for (const k of [-.3, .3]) { c.beginPath(); c.moveTo(x + k, Hd - 4.6); c.bezierCurveTo(x + k + .5, Hd - 5.4, x + k - .5, Hd - 6, x + k, Hd - 6.8 - Math.sin(t * 2 + x) * .3); c.stroke(); } }
+          animHit = true; c.strokeStyle = "rgba(255,255,255,.6)"; for (const k of [-.3, .3]) { c.beginPath(); c.moveTo(x + k, Hd - 4.6); c.bezierCurveTo(x + k + .5, Hd - 5.4, x + k - .5, Hd - 6, x + k, Hd - 6.8 - Math.sin(t * 2 + x) * .3); c.stroke(); } }
         fill("#26302c"); rect(Wd * .5 - 3.6, 1, 7.2, 4.6); fill("#fff"); c.font = "700 1.6px Montserrat, sans-serif"; c.textAlign = "center"; c.fillText(/TEA/.test(nm) ? "TEA" : "MENU", Wd * .5, 2.7); fill("rgba(255,255,255,.7)"); for (let k = 0; k < 3; k++) rect(Wd * .5 - 2.6, 3.4 + k * .7, 4 - k * .6, .2);
         c.strokeStyle = "#333"; c.lineWidth = .2; for (const x of [Wd * .15, Wd * .85]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1.5); c.stroke(); fill(lit ? [255, 214, 120] : [60, 60, 70]); c.beginPath(); c.arc(x, 2.2, .9, Math.PI, 0); c.fill(); }
       } else if (/BOOK/.test(nm)) {
@@ -662,11 +689,11 @@ window.makeCity = function (cv) {
         for (let x = 1.8, k = 0; x < Wd - 1.5; x += 3.6, k++) { const y = 2.4 + (k % 2) * .6; fill("#111"); circ(x, y, 1.6); c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = .1; c.beginPath(); c.arc(x, y, 1.15, 0, 7); c.stroke(); fill(LB[k % LB.length]); circ(x, y, .55); fill("#111"); circ(x, y, .1); }
         const gx = Math.min(Wd - 3, Wd * .7); fill([200, 110, 50]); circ(gx, Hd - 2.1, 1.6); circ(gx, Hd - 4.2, 1.2); fill("#1b1b1b"); circ(gx, Hd - 3.2, .45); fill([90, 56, 34]); c.save(); c.translate(gx, Hd - 5); c.rotate(.12); rect(-.25, -4.6, .5, 4.6); rect(-.45, -5.3, .9, .9); c.restore();
         c.strokeStyle = "#1e1e28"; c.lineWidth = .5; const hx = Wd * .25; c.beginPath(); c.arc(hx, Hd - 3, 1.7, Math.PI, 0); c.stroke(); fill("#1e1e28"); rect(hx - 2.1, Hd - 3.2, 1, 1.8); rect(hx + 1.1, Hd - 3.2, 1, 1.8);
-        fill(lit ? "#fde68a" : "#7c3aed"); c.font = "700 2.2px sans-serif"; c.textAlign = "center"; c.fillText("♪", Wd * .45, Hd - 5 - Math.sin(t * 2) * .4); c.fillText("♫", Wd * .55, Hd - 6.5 + Math.sin(t * 2) * .4);
+        animHit = true; fill(lit ? "#fde68a" : "#7c3aed"); c.font = "700 2.2px sans-serif"; c.textAlign = "center"; c.fillText("♪", Wd * .45, Hd - 5 - Math.sin(t * 2) * .4); c.fillText("♫", Wd * .55, Hd - 6.5 + Math.sin(t * 2) * .4);
       } else if (/PIZZA/.test(nm)) {
         const ox = Math.min(5, Wd * .3); fill([150, 70, 50]); c.beginPath(); c.moveTo(ox - 4, Hd); c.lineTo(ox - 4, Hd - 5); c.arc(ox, Hd - 5, 4, Math.PI, 0); c.lineTo(ox + 4, Hd); c.fill();
         fill([30, 18, 16]); c.beginPath(); c.moveTo(ox - 2.4, Hd); c.lineTo(ox - 2.4, Hd - 3.4); c.arc(ox, Hd - 3.4, 2.4, Math.PI, 0); c.lineTo(ox + 2.4, Hd); c.fill();
-        for (let k = 0; k < 4; k++) { fill(k % 2 ? [255, 200, 60] : [255, 120, 40], .9); c.beginPath(); const fx = ox - 1.2 + k * .8, fh = 1.4 + Math.abs(Math.sin(t * 6 + k * 1.7)) * 1.1; c.moveTo(fx - .5, Hd - .2); c.quadraticCurveTo(fx, Hd - .2 - fh * 1.4, fx + .5, Hd - .2); c.fill(); }
+        animHit = true; for (let k = 0; k < 4; k++) { fill(k % 2 ? [255, 200, 60] : [255, 120, 40], .9); c.beginPath(); const fx = ox - 1.2 + k * .8, fh = 1.4 + Math.abs(Math.sin(t * 6 + k * 1.7)) * 1.1; c.moveTo(fx - .5, Hd - .2); c.quadraticCurveTo(fx, Hd - .2 - fh * 1.4, fx + .5, Hd - .2); c.fill(); }
         c.strokeStyle = "rgba(0,0,0,.25)"; c.lineWidth = .15; for (let yy = Hd - 7; yy < Hd; yy += 1) { c.beginPath(); c.moveTo(ox - 4, yy); c.lineTo(ox + 4, yy); c.stroke(); }
         if (Wd > 10) { const px = Wd * .68, py = Hd - 3; fill([120, 80, 50]); c.beginPath(); c.ellipse(px, py + .6, 3.4, 1.2, 0, 0, 7); c.fill(); fill([240, 190, 90]); c.beginPath(); c.ellipse(px, py, 3, 1, 0, 0, 7); c.fill(); fill([220, 60, 40]); c.beginPath(); c.ellipse(px, py, 2.5, .8, 0, 0, 7); c.fill(); fill([250, 220, 120]); c.beginPath(); c.ellipse(px, py, 2.2, .65, 0, 0, 7); c.fill(); fill([170, 30, 30]); for (let k = 0; k < 6; k++) circ(px + Math.cos(k * 1.05) * 1.4, py + Math.sin(k * 1.05) * .4, .32); }
         fill("#e11d48"); c.font = "700 2.2px Unbounded, sans-serif"; c.textAlign = "center"; c.fillText("HOT", Wd * .7, 2.6);
@@ -746,6 +773,9 @@ window.makeCity = function (cv) {
     }
     function chimney(b, h, r) {
       if (!b.chimney) return; const cx0 = b.x0 + (b.x1 - b.x0) * .25, cy0 = b.y0 + (b.y1 - b.y0) * .3; boxF(cx0, cy0, cx0 + .4, cy0 + .4, h, h + r + .6, [120, 56, 46], 1.08, .95, .72, snow ? SNOW : null);
+      if (SPR) { b._sm = [h, r]; return; } smoke(b, h, r);
+    }
+    function smoke(b, h, r) { const cx0 = b.x0 + (b.x1 - b.x0) * .25, cy0 = b.y0 + (b.y1 - b.y0) * .3;
       if (!reduce) { const top = pr(cx0 + .2, cy0 + .2, h + r + .7), puffs = snow ? 4 : 2; for (let k = 0; k < puffs; k++) { const ph = (t * .4 + k / puffs + b.id * .13) % 1; cx.fillStyle = `rgba(${N > .5 ? "150,150,165" : "236,236,240"},${.38 * (1 - ph)})`; cx.beginPath(); cx.arc(top[0] + ph * S * 1.2 + wind * ph * S, top[1] - ph * S * 1.6, S * (.15 + ph * .38), 0, 7); cx.fill(); } }
     }
     function turret(b, x, y, h) { // a round corner turret with a pointed cone roof and a gold finial

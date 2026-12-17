@@ -9,16 +9,16 @@
   const A = window.APP; if (!A) return;
 
   const HEROES = [
-    { id: "nova", name: "Нова", note: "Музикантка з навушниками: качає головою в ритм", topic: "музика", skin: "#f3c9a8", hair: "#f472b6", style: "bob", shirt: "#8b5cf6", pants: "#312e81", shoes: "#ffffff", iris: "#0ea5e9", acc: "music", voice: ["airy", 1.05], hello: "Hi, I'm Nova! Music is my world. Let's learn English with a beat!" },
-    { id: "kai", name: "Кай", note: "Веброзробник в окулярах: друкує на ноутбуці", topic: "веб", skin: "#8d5a3b", hair: "#1f2937", style: "curly", shirt: "#0ea5e9", pants: "#334155", shoes: "#f97316", iris: "#3b2414", acc: "web", voice: ["buttery", 1], hello: "Hey, I'm Kai. I build websites. Let's code some English together!" },
-    { id: "mira", name: "Міра", note: "Художниця в береті: малює пензлем у повітрі", topic: "малювання", skin: "#fde2cc", hair: "#9a3412", style: "long", shirt: "#facc15", pants: "#1e40af", shoes: "#f472b6", iris: "#16a34a", acc: "art", voice: ["airy", .95], hello: "Hello, I'm Mira. Every word is a colour. Let's paint with English!" },
-    { id: "leo", name: "Лео", note: "Геймер у кепці: грає на джойстику", topic: "ігри", skin: "#c68642", hair: "#3f2a14", style: "short", shirt: "#22c55e", pants: "#1f2937", shoes: "#ef4444", iris: "#3b2414", acc: "games", voice: ["glassy", 1.1], hello: "Yo, I'm Leo! Level up your English with me. Ready, player one?" },
-    { id: "bea", name: "Бі", note: "Бариста з кавою: робить ковток і посміхається", topic: "кава", skin: "#e0ac69", hair: "#1f2937", style: "bun", shirt: "#fb7185", pants: "#7c2d12", shoes: "#ffffff", iris: "#422006", acc: "coffee", voice: ["rounded", 1], hello: "Hi there, I'm Bea. Grab a coffee and let's have a nice chat in English." },
-    { id: "tom", name: "Том", note: "Мандрівник з рюкзаком: розглядає мапу", topic: "подорожі", skin: "#f5d0b0", hair: "#d97706", style: "spiky", shirt: "#f97316", pants: "#365314", shoes: "#78350f", iris: "#2563eb", acc: "travel", voice: ["buttery", .95], hello: "Hello! I'm Tom. I travel the world, and English is my passport." },
-    { id: "zara", name: "Зара", note: "Спортсменка з м'ячем: дриблінг без зупинки", topic: "спорт", skin: "#6b4226", hair: "#111827", style: "puffs", shirt: "#ef4444", pants: "#111827", shoes: "#fde047", iris: "#3b2414", acc: "sport", voice: ["glassy", 1.15], hello: "Hi, I'm Zara! Let's train your English like a champion!" },
-    { id: "pip", name: "Доктор Піп", note: "Науковець у халаті: колба світиться й булькає", topic: "наука", skin: "#f0c8a0", hair: "#e5e7eb", style: "spiky", shirt: "#f8fafc", pants: "#475569", shoes: "#1f2937", iris: "#7c3aed", acc: "science", voice: ["buttery", .85], hello: "Greetings! Doctor Pip here. Let's do some English experiments!" },
-    { id: "lumi", name: "Люмі", note: "Модниця в сонцезахисних окулярах: позує, як на фото", topic: "мода", skin: "#ffdbac", hair: "#fde047", style: "long", shirt: "#ec4899", pants: "#f8fafc", shoes: "#ec4899", iris: "#0e7490", acc: "fashion", voice: ["airy", 1.1], hello: "Hi darling, I'm Lumi! English is always in fashion." },
-    { id: "sol", name: "Сол", note: "Друг природи: листочки на голові гойдаються, квітка росте", topic: "природа", skin: "#a0673e", hair: "#422006", style: "short", shirt: "#16a34a", pants: "#854d0e", shoes: "#a3e635", iris: "#14532d", acc: "nature", voice: ["buttery", 1.05], hello: "Hello, friend. I'm Sol. Let's grow your English like a garden." }
+    { id: "nova", name: "Нова", note: "Музикантка з навушниками: качає головою в ритм", topic: "музика", skin: "#f3c9a8", hair: "#f472b6", style: "bob", shirt: "#8b5cf6", pants: "#312e81", shoes: "#ffffff", iris: "#0ea5e9", acc: "music", voice: ["airy", 1.08], hello: "Hi, I'm Nova! Music is my life. Let's rock this English, yeah!" },
+    { id: "kai", name: "Кай", note: "Веброзробник в окулярах: друкує на ноутбуці", topic: "веб", skin: "#8d5a3b", hair: "#1f2937", style: "curly", shirt: "#0ea5e9", pants: "#334155", shoes: "#f97316", iris: "#3b2414", acc: "web", voice: ["buttery", 1], hello: "Hi. I'm Kai. I build websites. Let's learn English step by step." },
+    { id: "mira", name: "Міра", note: "Художниця-мрійниця: малює пензлем у повітрі", topic: "малювання", skin: "#fde2cc", hair: "#9a3412", style: "long", shirt: "#facc15", pants: "#1e40af", shoes: "#f472b6", iris: "#16a34a", acc: "art", voice: ["airy", 0.93], hello: "Hello… I'm Mira. Every word has a colour. Shall we paint with English?" },
+    { id: "leo", name: "Лео", note: "Геймер у кепці: грає на джойстику", topic: "ігри", skin: "#c68642", hair: "#3f2a14", style: "short", shirt: "#22c55e", pants: "#1f2937", shoes: "#ef4444", iris: "#3b2414", acc: "games", voice: ["glassy", 1.12], hello: "Yo, I'm Leo! Level up your English with me. Ready, player one?" },
+    { id: "bea", name: "Бі", note: "Бариста з кавою: робить ковток і посміхається", topic: "кава", skin: "#e0ac69", hair: "#1f2937", style: "bun", shirt: "#fb7185", pants: "#7c2d12", shoes: "#ffffff", iris: "#422006", acc: "coffee", voice: ["rounded", 0.92], hello: "Oh, hi… I'm Bea. Um, would you like a coffee? Let's chat in English." },
+    { id: "tom", name: "Том", note: "Мандрівник з рюкзаком: розглядає мапу", topic: "подорожі", skin: "#f5d0b0", hair: "#d97706", style: "spiky", shirt: "#f97316", pants: "#365314", shoes: "#78350f", iris: "#2563eb", acc: "travel", voice: ["buttery", 1], hello: "Hello! I'm Tom. I've been to so many places! Where shall we go today?" },
+    { id: "zara", name: "Зара", note: "Спортсменка з м'ячем: дриблінг без зупинки", topic: "спорт", skin: "#6b4226", hair: "#111827", style: "puffs", shirt: "#ef4444", pants: "#111827", shoes: "#fde047", iris: "#3b2414", acc: "sport", voice: ["glassy", 1.15], hello: "Hi, I'm Zara! Ready? Let's train your English like a champion!" },
+    { id: "pip", name: "Доктор Піп", note: "Науковець у халаті: колба світиться й булькає", topic: "наука", skin: "#f0c8a0", hair: "#e5e7eb", style: "spiky", shirt: "#f8fafc", pants: "#475569", shoes: "#1f2937", iris: "#7c3aed", acc: "science", voice: ["buttery", 0.9], hello: "Greetings! Doctor Pip here. Fascinating! Let's do some English experiments!" },
+    { id: "lumi", name: "Люмі", note: "Модниця в сонцезахисних окулярах: позує, як на фото", topic: "мода", skin: "#ffdbac", hair: "#fde047", style: "long", shirt: "#ec4899", pants: "#f8fafc", shoes: "#ec4899", iris: "#0e7490", acc: "fashion", voice: ["airy", 1.08], hello: "Hi darling, I'm Lumi! English is always in fashion. Gorgeous!" },
+    { id: "sol", name: "Сол", note: "Друг природи: листочки на голові гойдаються, квітка росте", topic: "природа", skin: "#a0673e", hair: "#422006", style: "short", shirt: "#16a34a", pants: "#854d0e", shoes: "#a3e635", iris: "#14532d", acc: "nature", voice: ["buttery", 0.9], hello: "Hello, friend. I'm Sol. No hurry. Let's grow your English like a garden." }
   ];
   const byId = id => HEROES.find(h => h.id === id);
 
@@ -160,10 +160,14 @@
   /* photo heroes: heroes/<id>-0..3.webp (falls back to .jpg) (0 normal, 1 blink, 2 "a", 3 "o"), made with ChatGPT on Lana's Mac */
   const photoOK = {};
   const probe = id => photoOK[id] || (photoOK[id] = new Promise(res => { const t = ext => { const i = new Image(); i.onload = () => res(ext); i.onerror = () => ext === "webp" ? t("jpg") : res(false); i.src = `heroes/${id}-0.${ext}`; }; t("webp"); }));
-  function attachPhoto(svg, id, h, ext) {
+  // in «Сцени» heroes stand in the place itself: transparent cut-out frames heroes-cut/<id>-0..3.webp (all 4 must exist)
+  const cutOK = {};
+  const probeCut = id => cutOK[id] || (cutOK[id] = Promise.all([0, 1, 2, 3].map(k => new Promise(res => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = `heroes-cut/${id}-${k}.webp`; }))).then(a => a.every(Boolean)));
+  function attachPhoto(svg, id, h, ext, dir) {
     const host = svg.parentElement; if (!host) return;
     const el = document.createElement("div"); el.className = "h3photo"; el.setAttribute("aria-hidden", "true"); el.style.setProperty("--hc", h.shirt);
-    el.innerHTML = `<div class="hp-in">${[0, 1, 2, 3].map(k => `<img ${k ? "data-src" : "src"}="heroes/${id}-${k}.${ext || "jpg"}" alt="" decoding="async" loading="lazy" draggable="false"${k ? "" : ' class="on"'}>`).join("")}</div>`;
+    if (dir) el.classList.add("cut");
+    el.innerHTML = `<div class="hp-in">${[0, 1, 2, 3].map(k => `<img ${k ? "data-src" : "src"}="${dir || "heroes"}/${id}-${k}.${ext || "jpg"}" alt="" decoding="async" loading="lazy" draggable="false"${k ? "" : ' class="on"'}>`).join("")}</div>`;
     // frame 0 first (fades in when ready, no stale picture), the blink/mouth frames only after it
     // blink/mouth frames load only when this hero really starts moving (on screen, hovered or chosen)
     const f0 = el.querySelector("img"), ready = () => el.classList.add("ready");
@@ -177,10 +181,12 @@
     const ph = svg.querySelector(".h3ph"), id = ph && ph.dataset.h3, h = byId(id); if (!h) return;
     const host = svg.parentElement; if (!host) return;
     inst.set(svg, { pending: true, cv: { remove() {} } }); svg.classList.add("h3wait");
-    probe(id).then(ok => { if (!document.body.contains(svg)) { inst.delete(svg); return; } inst.delete(svg); svg.classList.remove("h3wait"); if (ok) attachPhoto(svg, id, h, ok); else need3d().then(g => { if (g && document.body.contains(svg)) attach3d(svg, id, h); }); });
+    const inScene = !!svg.closest(".sc-stage");
+    (inScene ? probeCut(id) : Promise.resolve(false)).then(cut => cut ? "cut" : probe(id)).then(ok => { if (!document.body.contains(svg)) { inst.delete(svg); return; } inst.delete(svg); svg.classList.remove("h3wait"); if (ok === "cut") attachPhoto(svg, id, h, "webp", "heroes-cut"); else if (ok) attachPhoto(svg, id, h, ok); else need3d().then(g => { if (g && document.body.contains(svg)) attach3d(svg, id, h); }); });
   }
   function attach3d(svg, id, h) {
     const host = svg.parentElement; if (!host) return;
+    svg.classList.add("h3gl");
     const cv = document.createElement("canvas"); cv.className = "h3cv"; cv.setAttribute("aria-hidden", "true"); host.appendChild(cv);
     if (getComputedStyle(host).position === "static") host.style.position = "relative";
     svg.classList.add("h3on");
@@ -271,7 +277,7 @@
   .h3photo::after { content: ""; position: absolute; right: 9%; bottom: 9%; width: 13%; aspect-ratio: 1; border-radius: 50%; background: #34d058; border: 2px solid #fff; box-shadow: 0 0 8px rgba(52,208,88,.8); z-index: 2; }
   svg.robot.h3on > * { opacity: 0; }
   svg.robot.h3on { filter: none !important; }
-  @media (prefers-reduced-motion: reduce) { .h3cv { display: none; } svg.robot.h3on > * { opacity: 1; } }`;
+  @media (prefers-reduced-motion: reduce) { .h3cv { display: none; } svg.robot.h3on.h3gl > * { opacity: 1; } }`;
   document.head.appendChild(css);
   start();
 })();

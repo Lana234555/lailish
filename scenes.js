@@ -26,7 +26,10 @@
       task: { q: "Оберіть правильне порівняння:", o: ["The button is bigger than the title.", "The button is more big than the title.", "The button is biger then the title.", "The button is big than the title."], a: 0, why: "Короткі прикметники: big → bigger (подвоюємо g) + than. good → better → the best." } },
     { id: "doctor", lv: "A2", title: "У лікаря", place: "clinic", cast: ["pip", "tom"], focus: "Здоров'я: should / shouldn't",
       lines: [["pip", "Good morning, Tom. What's the matter?", "Доброго ранку, Томе. Що сталося?"], ["tom", "I have a headache and a sore throat.", "У мене болить голова і горло."], ["pip", "When did it start?", "Коли це почалося?"], ["tom", "It started yesterday evening.", "Почалося вчора ввечері."], ["pip", "You should drink warm tea and rest.", "Тобі варто пити теплий чай і відпочивати."], ["tom", "Should I stay at home tomorrow?", "Мені варто залишитися вдома завтра?"], ["pip", "Yes, you should. And you shouldn't eat ice cream!", "Так, варто. І не їж морозива!"]],
-      task: { q: "Порада «Тобі не варто їсти морозиво»:", o: ["You shouldn't eat ice cream.", "You don't should eat ice cream.", "You shouldn't to eat ice cream.", "You not should eat ice cream."], a: 0, why: "Після should / shouldn't дієслово без to: You shouldn't eat …" } }
+      task: { q: "Порада «Тобі не варто їсти морозиво»:", o: ["You shouldn't eat ice cream.", "You don't should eat ice cream.", "You shouldn't to eat ice cream.", "You not should eat ice cream."], a: 0, why: "Після should / shouldn't дієслово без to: You shouldn't eat …" } },
+    { id: "call", lv: "A2", title: "Дзвінок у вихідні", place: "park", cast: ["tom", "zara"], focus: "Плани: be going to, Are you free …?",
+      lines: [["tom", "Hello? Oh, hi Zara!", "Алло? О, привіт, Заро!", "phone"], ["zara", "Hi Tom! Are you free on Saturday?", "Привіт, Томе! Ти вільний у суботу?", "phone"], ["tom", "Yes, I am. Why?", "Так. А що?", "phone"], ["zara", "I'm going to play basketball in the park. Do you want to come?", "Я збираюся грати в баскетбол у парку. Хочеш прийти?", "phone"], ["tom", "Sure! What time are you going to start?", "Звісно! О котрій ви збираєтесь почати?", "phone"], ["zara", "At ten o'clock. Don't be late!", "О десятій. Не спізнюйся!", "phone"], ["tom", "I won't. See you on Saturday!", "Не спізнюсь. До суботи!", "wave"]],
+      task: { q: "Як сказати «Я збираюся грати в баскетбол»?", o: ["I'm going to play basketball.", "I going to play basketball.", "I'm go to play basketball.", "I'm going play basketball."], a: 0, why: "Плани: am / is / are + going to + дієслово. I'm going to play." } },
   ];
 
   (window.SCENES_MORE || []).forEach(s => { if (!SC.some(x => x.id === s.id)) SC.push(s); });
@@ -110,6 +113,72 @@
     return T;
   }
 
+  /* ---------- Сцени 2.0: actions, chat bubbles, background sounds (Lana 12-17) ---------- */
+  // what a hero DOES while saying a line: a prop in the hand (or at the ear), a small motion and a sound. Picked from the words of the line;
+  // a scene can also set it per line: line[3] = "phone" | "coffee" | …
+  const ACTS = [
+    ["phone", /\b(phone|call(ing)?|ring(ing)?|text me|message)\b/i, "📱", "ear", "ring"],
+    ["coffee", /\b(coffee|tea|cocoa|hot chocolate|latte|cappuccino|drink)\b/i, "☕", "hand", "clink"],
+    ["food", /\b(cake|pizza|sandwich|breakfast|lunch|dinner|eat|eggs|pancakes?|soup|salad|apple)\b/i, "🍽️", "hand", "clink"],
+    ["ticket", /\b(ticket|train|platform|boarding|passport|flight|gate)\b/i, "🎫", "hand", "beep"],
+    ["book", /\b(book|read(ing)?|library|novel|story)\b/i, "📖", "hand", "page"],
+    ["music", /\b(song|guitar|music|sing|band|concert|melody)\b/i, "🎸", "hand", "notes"],
+    ["photo", /\b(camera|photo|picture|selfie)\b/i, "📷", "face", "shutter"],
+    ["pay", /\b(pay|price|cost|euros?|dollars?|pounds?|card|cash|how much)\b/i, "💳", "hand", "beep"],
+    ["map", /\b(map|travel|where is|directions?|turn left|turn right|street)\b/i, "🗺️", "hand", "page"],
+    ["laptop", /\b(laptop|website|code|computer|email|button|app|online)\b/i, "💻", "hand", "keys"],
+    ["sport", /\b(ball|match|goal|training|run(ning)?|gym|team|game)\b/i, "⚽", "hand", "bounce"],
+    ["doctor", /\b(medicine|headache|doctor|sore|pills?|temperature|ill|sick)\b/i, "💊", "hand", ""],
+    ["gift", /\b(gift|present|birthday|surprise)\b/i, "🎁", "hand", "ding"],
+    ["wave", /^(hi|hello|hey|good (morning|afternoon|evening)|bye|goodbye|see you)\b/i, "👋", "wave", ""],
+    ["laugh", /\b(haha|funny|joke|laugh)\b/i, "😂", "face", ""],
+  ];
+  const actOf = l => { if (l[3]) { const a = ACTS.find(x => x[0] === l[3]); if (a) return a; } return ACTS.find(a => a[1].test(l[1])) || null; };
+
+  /* sounds: everything synthesised with Web Audio (no files, works offline), quiet, respects the global mute */
+  const SND = (() => {
+    let ac = null, bed = null, timer = 0, place = "", on = true;
+    try { on = localStorage.getItem("lana-scamb") !== "0"; } catch (e) {}
+    const muted = () => !!(window.isMuted && window.isMuted());
+    const ctx = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === "suspended") ac.resume().catch(() => {}); return ac; };
+    const noise = (c, sec = 2) => { const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; } return b; };
+    const tone = (f, t0, dur, vol = .05, type = "sine", f2) => { const c = ctx(); if (!c || muted()) return; const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, c.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + t0 + dur); g.gain.setValueAtTime(0, c.currentTime + t0); g.gain.linearRampToValueAtTime(vol, c.currentTime + t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + dur); o.connect(g).connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .05); };
+    const burst = (t0, dur, vol, freq) => { const c = ctx(); if (!c || muted()) return; const s = c.createBufferSource(); s.buffer = noise(c, dur + .1); const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; const g = c.createGain(); g.gain.setValueAtTime(vol, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + dur); s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime + t0); };
+    const FX = {
+      ring: () => { for (let r = 0; r < 2; r++) for (let k = 0; k < 8; k++) { tone(1320, r * .9 + k * .05, .045, .035, "square"); tone(1760, r * .9 + k * .05 + .025, .045, .03, "square"); } },
+      clink: () => { tone(2600, 0, .25, .03, "sine"); tone(3400, .02, .2, .02, "sine"); },
+      beep: () => tone(1046, 0, .12, .03, "sine"),
+      page: () => burst(0, .18, .05, 2500),
+      notes: () => [523, 659, 784].forEach((f, k) => tone(f, k * .14, .3, .03, "triangle")),
+      shutter: () => { burst(0, .05, .08, 3000); burst(.07, .05, .06, 2500); },
+      keys: () => { for (let k = 0; k < 5; k++) burst(k * .09 + Math.random() * .03, .03, .05, 3500); },
+      bounce: () => [0, .35, .62].forEach((t, k) => tone(110 - k * 10, t, .12, .06, "sine", 60)),
+      ding: () => { tone(1568, 0, .6, .03); tone(2093, .05, .5, .02); },
+      door: () => { tone(1318, 0, .5, .03); tone(1046, .25, .6, .03); },
+      chime: () => [659, 523, 587, 392].forEach((f, k) => tone(f, k * .35, .5, .035, "sine")),
+      bell: () => { for (let k = 0; k < 10; k++) tone(1800, k * .06, .05, .02, "square"); },
+      applause: () => { for (let k = 0; k < 40; k++) burst(Math.random() * 1.8, .04, .04, 1500 + Math.random() * 2000); },
+      bird: () => { const f = 2400 + Math.random() * 1400; tone(f, 0, .09, .018, "sine", f * 1.4); tone(f * 1.1, .12, .08, .015, "sine", f * .8); },
+    };
+    // background bed per place: [noise colour (filter Hz), volume, occasional event, how often (s), opening sound]
+    const BED = { cafe: [700, .022, "clink", 7, ""], park: [400, .012, "bird", 3, ""], shop: [800, .018, "beep", 9, "door"], studio: [250, .01, "", 0, ""], office: [600, .012, "keys", 6, ""],
+      clinic: [500, .01, "beep", 10, ""], school: [900, .018, "", 0, "bell"], kitchen: [1500, .012, "clink", 6, ""], station: [180, .03, "", 0, "chime"], cinema: [300, .01, "", 0, ""],
+      airport: [220, .025, "", 0, "chime"], gym: [500, .012, "bounce", 6, ""], museum: [350, .008, "", 0, ""], street: [160, .03, "", 0, ""], hotel: [600, .014, "ding", 12, "ding"],
+      stage: [900, .025, "", 0, "applause"], library: [300, .006, "page", 9, ""] };
+    function start(p) {
+      stop(); place = p; if (!on || muted()) return; const c = ctx(); if (!c) return; const b = BED[p] || BED.cafe;
+      const s = c.createBufferSource(); s.buffer = noise(c, 4); s.loop = true; const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = b[0]; const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(b[1], c.currentTime + 1.2);
+      s.connect(f).connect(g).connect(c.destination); s.start(); bed = { s, g };
+      if (b[4]) FX[b[4]] && FX[b[4]]();
+      if (b[2] && FX[b[2]]) { const tick = () => { if (!bed) return; if (!muted() && !document.hidden) FX[b[2]](); timer = setTimeout(tick, (b[3] * (.6 + Math.random() * .8)) * 1000); }; timer = setTimeout(tick, 1500); }
+    }
+    function stop() { clearTimeout(timer); if (bed) { const { s, g } = bed; bed = null; try { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + .4); s.stop(ac.currentTime + .5); } catch (e) {} } }
+    const fx = n => { if (n && FX[n] && !muted()) FX[n](); };
+    const toggle = () => { on = !on; try { localStorage.setItem("lana-scamb", on ? "1" : "0"); } catch (e) {} if (on) start(place); else stop(); return on; };
+    addEventListener("pagehide", stop); document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+    return { start, stop, fx, toggle, isOn: () => on };
+  })();
+
   /* ---------- views ---------- */
   let curLv = null;
   function list(host) {
@@ -119,7 +188,7 @@
       <p class="sc-lead">Короткі мультсцени з живими героями Lailish. Дивись, слухай голоси героїв, натискай на слова, повторюй за героєм. Після сцени 5 завдань.</p>
       <div class="sc-tabs" role="tablist">${LVS.filter(lv => of(lv).length).map(lv => `<button role="tab" class="sc-tab" data-lv="${lv}" aria-selected="${lv === curLv}" style="--lc:${LCOL[lv]}"><b>${lv}</b><small>${done(lv)}/${of(lv).length}</small></button>`).join("")}</div>
       <div class="sc-grid">${of(curLv).map(s => { const b = (S[s.id] || {}).best; return `<button class="sc-card" data-sc="${s.id}">
-        <svg viewBox="0 0 640 300" class="sc-thumb" aria-hidden="true">${BG[s.place] || BG.cafe}</svg>
+        <span class="sc-thumbw"><svg viewBox="0 0 640 300" class="sc-thumb" aria-hidden="true">${BG[s.place] || BG.cafe}</svg><img class="sc-pic" src="scenes-bg/bg-${s.place}.webp" alt="" aria-hidden="true" loading="lazy" onload="this.classList.add('on')" onerror="this.remove()"></span>
         <span class="sc-cast">${s.cast.map(heroSVG).join("")}</span>
         <b>${esc(s.title)}</b><small>${esc(s.cast.map(c => H(c).name).join(" і "))} · ${s.lines.length} реплік</small><small class="sc-f">${esc(s.focus)}</small>
         <em class="${b >= 70 ? "ok" : ""}">${b != null ? (b >= 70 ? "✓ Пройдено " : "Спробувати ще · ") + b + "%" : "Нова"}</em></button>`; }).join("")}</div>
@@ -134,9 +203,9 @@
     host.innerHTML = `<div class="sc-wrap"><button class="sc-back" data-b>‹ Усі сцени</button>
       <div class="sc-head"><span class="sc-badge" style="background:${LCOL[s.lv]}">${s.lv}</span><h1 class="page-h">${esc(s.title)}</h1></div>
       <p class="sc-focus">🎯 ${esc(s.focus)}</p>
-      <div class="sc-stage" id="scSt"><div class="sc-cam"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" class="sc-bg" aria-hidden="true">${BG[s.place]}</svg>
-        ${s.cast.map((c, k) => `<div class="sc-actor ${k ? "r" : "l"} in" data-a="${c}" data-look="${k ? -.5 : .5}" title="Натисни, щоб почути голос"><div class="sc-body">${heroSVG(c)}</div><span class="sc-name">${esc(H(c).name)}</span><span class="sc-emo"></span></div>`).join("")}</div>
-        <div class="sc-bubble" id="scB"></div></div>
+      <div class="sc-stage" id="scSt"><div class="sc-cam"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" class="sc-bg" aria-hidden="true">${BG[s.place]}</svg><img class="sc-pic" src="scenes-bg/bg-${s.place}.webp" alt="" aria-hidden="true" onload="this.classList.add('on')" onerror="this.remove()">
+        ${s.cast.map((c, k) => `<div class="sc-actor ${k ? "r" : "l"} in" data-a="${c}" data-look="${k ? -.5 : .5}" title="Натисни, щоб почути голос"><div class="sc-body">${heroSVG(c)}</div><span class="sc-name">${esc(H(c).name)}</span><span class="sc-emo"></span><span class="sc-prop" aria-hidden="true"></span></div>`).join("")}</div>
+        <div class="sc-chat" id="scB" aria-live="polite"></div></div>
       <div class="sc-sub"><div class="sc-num" id="scN"></div><div class="sc-en sent" id="scEn"></div><div class="sc-uk" id="scUk" hidden></div></div>
       <div class="sc-ctr">
         <button class="sc-btn main" id="scPlay">▶ Уся сцена</button>
@@ -146,6 +215,7 @@
         <button class="sc-btn" id="scSlow">🐢 Повільно</button>
         <button class="sc-btn" id="scShadow">🎙️ Повтори за героєм</button>
         <button class="sc-btn" id="scTr" aria-pressed="false">👁 Переклад</button>
+        <button class="sc-btn" id="scAmb" aria-pressed="${SND.isOn()}">${SND.isOn() ? "🔊" : "🔈"} Звуки місця</button>
       </div>
       <details class="sc-words"><summary>📒 Слова й фрази сцени</summary><div>${s.lines.map(l => `<div class="sc-wl"><span class="sent" data-s="${esc(l[1])}">${A.tokenize(l[1])}</span><small>${esc(l[2])}</small><button class="sc-add" data-en="${esc(l[1])}" data-uk="${esc(l[2])}">＋ Вчити</button></div>`).join("")}</div></details>
       <button class="sc-btn main wide" id="scTasks">✏️ Завдання до сцени (5)</button>
@@ -154,22 +224,39 @@
       const l = s.lines[i]; $("#scN", host).textContent = `${i + 1}/${s.lines.length} · ${H(l[0]).name}`;
       const en = $("#scEn", host); en.innerHTML = A.tokenize(l[1]); en.dataset.s = l[1];
       const uk = $("#scUk", host); uk.textContent = l[2]; uk.hidden = !tr;
-      const b = $("#scB", host); b.textContent = l[1]; b.className = "sc-bubble on " + (s.cast.indexOf(l[0]) ? "r" : "l");
+      chat();
       const side = s.cast.indexOf(l[0]) ? "r" : "l", stg = $("#scSt", host); if (stg) stg.dataset.sp = side;
       host.querySelectorAll(".sc-actor").forEach(a => { const me = a.dataset.a === l[0], r = a.classList.contains("r"); a.classList.toggle("act", me); a.dataset.look = (r ? -1 : 1) * (me ? .3 : .7); });
     };
+    // the conversation as chat bubbles (like a messenger): the newest at the bottom, the last 3 lines stay visible
+    let shownUpTo = -1;
+    const bub = (k, fresh) => { const l = s.lines[k], side = s.cast.indexOf(l[0]) ? "r" : "l"; return `<div class="sc-msg ${side}${fresh ? " new" : ""}"><b>${esc(H(l[0]).name)}</b>${esc(l[1])}</div>`; };
+    const chat = () => { const box = $("#scB", host); if (!box) return;
+      if (i === shownUpTo + 1 && box.children.length) { box.insertAdjacentHTML("beforeend", bub(i, true)); while (box.children.length > 2) box.firstElementChild.remove(); }
+      else if (i !== shownUpTo) { box.innerHTML = s.lines.slice(Math.max(0, i - 1), i + 1).map((_, k, arr) => bub(i - arr.length + 1 + k, k === arr.length - 1)).join(""); }
+      [...box.children].forEach((m, k, a) => m.classList.toggle("old", k < a.length - 1)); shownUpTo = i; };
+    // what the speaker does: a prop in the hand or at the ear, a motion and a sound (phone: it rings first, then the hero lifts it)
+    const act = async (l, my) => { const a = actOf(l), el = host.querySelector(`.sc-actor[data-a="${l[0]}"]`); if (!a || !el) return;
+      const p = el.querySelector(".sc-prop"); p.textContent = a[2]; p.className = "sc-prop at-" + a[3]; el.dataset.act = a[0];
+      const inCall = a[0] === "phone" && i > 0 && (actOf(s.lines[i - 1]) || [])[0] === "phone";
+      if (a[0] === "phone" && !inCall) { p.classList.add("ringing"); SND.fx("ring"); await new Promise(r => setTimeout(r, 1500)); if (my !== run) return; p.classList.remove("ringing"); }
+      else SND.fx(a[4]);
+      requestAnimationFrame(() => p.classList.add("on")); };
+    const unact = who => { const nx = s.lines[i + 1]; if (nx && (actOf(nx) || [])[0] === "phone" && (actOf(s.lines[i]) || [])[0] === "phone") return; const el = host.querySelector(`.sc-actor[data-a="${who}"]`); if (!el) return; const p = el.querySelector(".sc-prop"); p.classList.remove("on"); delete el.dataset.act; };
+    const amb = () => { if (!SND.started) { SND.started = true; } SND.start(s.place); };
     // the listener reacts after a line: a nod, sometimes a small emoji (question → 🤔, joke/excited → 😄, thanks → 😊, sorry → 😟)
     const react = l => { const other = host.querySelector(`.sc-actor:not([data-a="${l[0]}"])`); if (!other) return;
       const t = l[1], e = /sorry|afraid|bad|terrible|worried|sad|ill|hurt/i.test(t) ? "😟" : /thank/i.test(t) ? "😊" : /\?\s*$/.test(t) ? "🤔" : /!\s*$/.test(t) ? "😄" : "";
       other.classList.remove("nod"); void other.offsetWidth; other.classList.add("nod"); const em = other.querySelector(".sc-emo"); if (em && e && Math.random() < .7) { em.textContent = e; em.classList.remove("pop"); void em.offsetWidth; em.classList.add("pop"); } };
-    const paint = () => { if (!host.isConnected) { SYNC.delete(paint); return; } host.querySelectorAll(".sc-actor").forEach(a => a.classList.toggle("talking", !!SPK && a.dataset.a === SPK && (LIVE || !TT))); };
+    const paint = () => { if (!host.isConnected || !host.querySelector("#scSt")) { SYNC.delete(paint); SND.stop(); return; } host.querySelectorAll(".sc-actor").forEach(a => a.classList.toggle("talking", !!SPK && a.dataset.a === SPK && (LIVE || !TT))); };
     SYNC.forEach(f => { if (f.host === host || !f.host || !f.host.isConnected) SYNC.delete(f); }); paint.host = host; SYNC.add(paint);
     const talk = (who, on) => { SPK = on ? who : null; paint(); };
-    const one = async (slow) => { const my = ++run; const l = s.lines[i]; show(); talk(l[0], true); try { await say1(l[0], l[1], slow); } finally { if (my === run) { talk(l[0], false); react(l); } } };
+    const one = async (slow) => { const my = ++run; const l = s.lines[i]; show(); if (!SND.playing) { SND.playing = 1; amb(); } await act(l, my); if (my !== run) return; talk(l[0], true); try { await say1(l[0], l[1], slow); } finally { if (my === run) { talk(l[0], false); react(l); setTimeout(() => unact(l[0]), 700); } } };
     host.querySelectorAll(".sc-actor").forEach(a => a.onclick = () => { if (SPK) return; stop(); run++; const c = a.dataset.a; talk(c, true); say1(c, H(c).hello || `Hi, I'm ${H(c).name}!`).finally(() => talk(c, false)); });
     setTimeout(() => host.querySelectorAll(".sc-actor.in").forEach(a => a.classList.remove("in")), 60);
-    const all = async () => { stop(); const my = ++run; $("#scPlay", host).textContent = "⏹ Стоп"; for (i = 0; i < s.lines.length; i++) { if (my !== run) return; const l = s.lines[i]; show(); talk(l[0], true); await say1(l[0], l[1]); talk(l[0], false); if (my !== run) return; react(l); await new Promise(r => setTimeout(r, 650)); } i = s.lines.length - 1; if (my === run) { $("#scPlay", host).textContent = "▶ Уся сцена"; run++; } };
-    $("[data-b]", host).onclick = () => { stop(); run++; A.go ? A.go("scenes") : (location.hash = "scenes"); };
+    const all = async () => { stop(); const my = ++run; SND.playing = 1; amb(); shownUpTo = -1; $("#scB", host).innerHTML = ""; $("#scPlay", host).textContent = "⏹ Стоп"; for (i = 0; i < s.lines.length; i++) { if (my !== run) return; const l = s.lines[i]; show(); await act(l, my); if (my !== run) return; talk(l[0], true); await say1(l[0], l[1]); talk(l[0], false); if (my !== run) return; react(l); setTimeout(() => unact(l[0]), 500); await new Promise(r => setTimeout(r, 650)); } i = s.lines.length - 1; if (my === run) { $("#scPlay", host).textContent = "▶ Уся сцена"; run++; } };
+    $("#scAmb", host).onclick = e => { const on = SND.toggle(); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = (on ? "🔊" : "🔈") + " Звуки місця"; if (on) SND.start(s.place); };
+    $("[data-b]", host).onclick = () => { stop(); run++; SND.stop(); A.go ? A.go("scenes") : (location.hash = "scenes"); };
     $("#scPlay", host).onclick = () => { if ($("#scPlay", host).textContent.includes("Стоп")) { run++; stop(); talk("", false); $("#scPlay", host).textContent = "▶ Уся сцена"; } else all(); };
     $("#scOne", host).onclick = () => { stop(); one(false); };
     $("#scSlow", host).onclick = () => { stop(); one(true); };
@@ -183,7 +270,8 @@
       sub.classList.remove("you"); b.disabled = false; show();
     };
     host.querySelectorAll(".sc-add").forEach(b => b.onclick = () => { A.addWord(b.dataset.en, b.dataset.uk, b.dataset.en); A.persist(); b.textContent = "✓ У повторенні"; b.disabled = true; });
-    $("#scTasks", host).onclick = () => { stop(); run++; tasks(host, s); };
+    $("#scTasks", host).onclick = () => { stop(); run++; SND.stop(); tasks(host, s); };
+    SND.playing = 0;
     show();
   }
 
@@ -232,7 +320,7 @@
     draw();
   }
 
-  EXTRA.scenes = (host, arg) => { stop(); const s = SC.find(x => x.id === (arg || "").split("~")[0]); s ? play(host, s) : list(host); };
+  EXTRA.scenes = (host, arg) => { stop(); SND.stop(); const s = SC.find(x => x.id === (arg || "").split("~")[0]); s ? play(host, s) : list(host); };
   A.SCENES = { list: SC, bg: BG };
 
   /* menu: Практика → Сцени (first) */
@@ -282,12 +370,33 @@
   .sc-emo { position: absolute; top: -4%; right: 4%; font-size: clamp(22px, 3.4vw, 34px); opacity: 0; transform: scale(.4); pointer-events: none; }
   .sc-emo.pop { animation: scPop 1.6s ease forwards; } @keyframes scPop { 15% { opacity: 1; transform: scale(1.15) translateY(-6px); } 30% { transform: scale(1) translateY(-8px); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
   .sc-name { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); background: #1d1410cc; color: #fff; font-weight: 700; font-size: 12px; border-radius: 99px; padding: 2px 10px; white-space: nowrap; z-index: 2; }
+  .sc-chat { position: absolute; top: 4%; left: 4%; right: 4%; display: flex; flex-direction: column; gap: 6px; z-index: 3; pointer-events: none; }
+  .sc-msg { max-width: 46%; padding: 8px 12px 9px; border-radius: 18px; background: #fff; color: #1d1410; font-weight: 600; font-size: clamp(12.5px, 1.7vw, 16px); line-height: 1.3; box-shadow: 0 8px 20px -10px #0006; transition: opacity .4s, transform .4s; }
+  .sc-msg b { display: block; font-size: 11px; font-weight: 800; opacity: .55; margin-bottom: 1px; }
+  .sc-msg.l { align-self: flex-start; border-bottom-left-radius: 6px; } .sc-msg.r { align-self: flex-end; border-bottom-right-radius: 6px; background: #e8f0ff; }
+  .sc-msg.old { opacity: .62; transform: scale(.96); } .sc-msg.new { animation: scMsg .35s ease; } @keyframes scMsg { from { opacity: 0; transform: translateY(10px) scale(.95); } }
+  .sc-prop { position: absolute; z-index: 4; font-size: clamp(26px, 4.6vw, 52px); opacity: 0; transform: scale(.3); transition: opacity .35s, transform .5s cubic-bezier(.3,1.5,.5,1), left .6s, top .6s; pointer-events: none; filter: drop-shadow(0 6px 8px #0004); }
+  .sc-prop.on, .sc-prop.ringing { opacity: 1; transform: none; }
+  .sc-actor.l .sc-prop.at-hand { left: 64%; top: 64%; } .sc-actor.r .sc-prop.at-hand { left: 4%; top: 64%; }
+  .sc-actor.l .sc-prop.at-ear, .sc-actor.l .sc-prop.at-face { left: 62%; top: 24%; } .sc-actor.r .sc-prop.at-ear, .sc-actor.r .sc-prop.at-face { left: 6%; top: 24%; }
+  .sc-actor .sc-prop.ringing { top: 74%; animation: scRing .12s linear infinite; } @keyframes scRing { 50% { transform: rotate(14deg) translateX(2px); } }
+  .sc-actor.l .sc-prop.at-wave { left: 70%; top: 34%; } .sc-actor.r .sc-prop.at-wave { left: -2%; top: 34%; } .sc-prop.at-wave.on { animation: scWave .5s ease-in-out 3; transform-origin: 70% 90%; } @keyframes scWave { 50% { transform: rotate(-22deg); } }
+  .sc-actor[data-act="phone"] .sc-body { transform: translateY(-6px) scale(1.05) rotate(-3deg); }
+  .sc-actor[data-act="music"] .sc-body, .sc-actor[data-act="sport"] .sc-body { animation: scBob .45s ease-in-out infinite; } @keyframes scBob { 50% { transform: translateY(-8px) scale(1.04); } }
   .sc-bubble { position: absolute; top: 5%; max-width: 44%; background: #fff; color: #1d1410; border-radius: 18px; padding: 10px 14px; font-weight: 700; font-size: clamp(13px, 1.9vw, 17px); line-height: 1.3; box-shadow: 0 10px 24px -8px #0004; opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .35s, transform .35s, left .5s, right .5s; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; z-index: 3; }
   .sc-bubble.on { opacity: 1; transform: none; } .sc-bubble.l { left: 6%; } .sc-bubble.r { right: 6%; }
+  .sc-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; opacity: 0; transition: opacity .4s; } .sc-pic.on { opacity: 1; }
+  .sc-thumbw { position: relative; display: block; height: 130px; overflow: hidden; } .sc-thumbw .sc-thumb { height: 130px; }
+  /* cut-out heroes: no own frame or background, they stand right in the place */
+  .h3photo.cut .hp-in { border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; overflow: visible; }
+  .h3photo.cut img { object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 10px 14px #0004); }
+  .h3photo.cut::after { display: none; }
+  .sc-stage .h3photo.cut { transform: translateY(9%); } .sc-actor:has(.h3photo.cut)::after { display: none; }
+  .sc-stage .sc-actor.act .h3photo.cut img { filter: drop-shadow(0 0 10px #fff9) drop-shadow(0 10px 14px #0004); }
   .sc-stage .h3photo::after { display: none; } .sc-stage .h3photo .hp-in { border: 3px solid #fff; box-shadow: 0 12px 26px -12px #0007; transition: box-shadow .4s; }
   .sc-stage .sc-actor.act .h3photo .hp-in { box-shadow: 0 0 0 4px color-mix(in srgb, var(--hc) 75%, transparent), 0 16px 30px -12px #0008; }
   @media (prefers-reduced-motion: reduce) { .sc-cam, .sc-actor, .sc-body { transition: none; } .sc-actor.nod .sc-body, .sc-emo.pop { animation: none; } }
-  @media (max-width: 560px) { .sc-stage { min-height: 0; aspect-ratio: 4 / 3; } .sc-actor { width: 34%; } .sc-actor.l { left: 7%; } .sc-actor.r { right: 7%; } .sc-bubble { max-width: 84%; left: 8% !important; right: 8% !important; text-align: center; } .sc-stage[data-sp] .sc-cam { transform: scale(1.03); } }
+  @media (max-width: 560px) { .sc-stage { min-height: 0; aspect-ratio: 4 / 3; } .sc-actor { width: 34%; } .sc-actor.l { left: 7%; } .sc-actor.r { right: 7%; } .sc-msg { max-width: 82%; font-size: 12.5px; padding: 6px 10px; } .sc-chat { gap: 4px; } .sc-msg.old { display: none; } #scAmb { grid-column: span 3; } .sc-stage[data-sp] .sc-cam { transform: scale(1.03); } }
   .sc-sub { background: rgba(255,255,255,.95); color: #1d1410; border-radius: 18px; padding: 14px 16px; transition: box-shadow .2s; } .sc-sub.you { box-shadow: 0 0 0 4px #22c55e; }
   .sc-num { font-size: 13px; font-weight: 800; color: #6b5a50; } .sc-en { font-size: 20px; font-weight: 800; line-height: 1.4; } .sc-uk { color: #5e4f46; margin-top: 4px; }
   .sc-ctr { display: flex; flex-wrap: wrap; gap: 8px; }
