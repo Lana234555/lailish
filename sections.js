@@ -92,6 +92,27 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     if (box && pbox && pbox.parentNode === box.parentNode && box.compareDocumentPosition(pbox) & Node.DOCUMENT_POSITION_PRECEDING) pbox.before(box); };
   { const v = document.getElementById("view"); if (v) new MutationObserver(homeOrder).observe(v, { childList: true, subtree: true }); setTimeout(homeOrder, 400); }
   // hush on leave (Lana 22:39): any voice that is still reading stops the moment you open another page
+  // phone: «Звук» opens as its own bottom sheet (Lana 12-17: it opened on top of «Швидкі налаштування» and looked broken)
+  { const st = document.createElement("style");
+    st.textContent = `@media (max-width: 720px) {
+  #sndPanel { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: 100% !important; max-height: 82vh !important; overflow-y: auto;
+    z-index: 2147483400; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; border: 0; border-top: 1px solid rgba(255,255,255,.18);
+    background: rgba(28,25,52,.88); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+    box-shadow: 0 0 0 100vmax rgba(8,8,18,.5); font-size: 15px; animation: bsUp .3s cubic-bezier(.2,.8,.2,1); }
+  #sndPanel .sp-h { margin: 0 4px 14px; } #sndPanel .sp-h b { font: 500 16px Unbounded, sans-serif; }
+  #sndPanel .sp-x { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.1); opacity: 1; }
+  #sndPanel .sp-main { padding: 14px; border-radius: 18px; font-weight: 600; }
+  #sndPanel .sp-row { padding: 14px 4px; }
+  #sndPanel .sp-l { margin: 16px 4px 8px; }
+  #sndPanel .sp-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #sndPanel .sp-tracks button { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
+}`;
+    document.head.appendChild(st);
+    document.addEventListener("click", e => { const b = phone() && e.target.closest && e.target.closest('#mQuick [data-q="sndIco"]'); if (!b) return;
+      e.stopPropagation(); e.preventDefault(); const q = document.getElementById("mQuick"); q && q.remove();
+      const ico = document.getElementById("sndIco"); ico && setTimeout(() => ico.click(), 0); }, true);
+    addEventListener("hashchange", () => { const p = document.getElementById("sndPanel"); if (p) p.hidden = true; }); }
+
   addEventListener("hashchange", () => { try { window.hushAll && window.hushAll(); } catch (e) {} }, { capture: true });
 
   /* section page: every title + list pair becomes one glass card, the cards stand in columns */
