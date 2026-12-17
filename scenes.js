@@ -32,26 +32,51 @@
   (window.SCENES_MORE || []).forEach(s => { if (!SC.some(x => x.id === s.id)) SC.push(s); });
   const LVS = ["A1", "A2", "B1", "B2", "C1", "C2"]; SC.sort((a, b) => LVS.indexOf(a.lv) - LVS.indexOf(b.lv));
 
-  /* ---------- places (flat drawn backdrops) ---------- */
-  const BG = {
-    cafe: `<rect width="640" height="300" fill="#ffd9b8"/><rect y="210" width="640" height="90" fill="#c97a4a"/><rect x="40" y="40" width="150" height="100" rx="12" fill="#9fd8ff"/><path d="M40 115l50-35 40 25 60-40v75H40z" fill="#7cc58f"/><rect x="420" y="34" width="180" height="64" rx="12" fill="#3b2414"/><text x="510" y="62" fill="#ffc52e" font-size="18" font-weight="800" text-anchor="middle" font-family="sans-serif">MENU</text><text x="510" y="86" fill="#fff" font-size="13" text-anchor="middle" font-family="sans-serif">cocoa · tea · coffee</text><rect x="0" y="190" width="640" height="24" fill="#8a4b2a"/><circle cx="250" cy="70" r="16" fill="#fff3"/><circle cx="330" cy="50" r="10" fill="#fff3"/>`,
-    park: `<rect width="640" height="300" fill="#bfe7ff"/><circle cx="560" cy="60" r="34" fill="#ffd54a"/><rect y="200" width="640" height="100" fill="#79c96b"/><ellipse cx="110" cy="150" rx="70" ry="60" fill="#3fa65a"/><rect x="102" y="170" width="16" height="50" fill="#7a4a2a"/><ellipse cx="520" cy="160" rx="60" ry="50" fill="#4dbb68"/><rect x="512" y="180" width="16" height="40" fill="#7a4a2a"/><rect x="250" y="196" width="140" height="12" rx="6" fill="#a0522d"/><path d="M0 250q160-30 320 0t320 0v50H0z" fill="#e8d29a"/>`,
-    shop: `<rect width="640" height="300" fill="#ffe1ef"/><rect y="215" width="640" height="85" fill="#f4b6d0"/><rect x="40" y="30" width="560" height="22" fill="#ff7ab0"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${70 + i * 110} 110 q30-40 60 0z" fill="${["#ef4444", "#3b82f6", "#facc15", "#22c55e", "#a855f7"][i]}"/><rect x="${66 + i * 110}" y="108" width="68" height="8" rx="4" fill="${["#ef4444", "#3b82f6", "#facc15", "#22c55e", "#a855f7"][i]}"/>`).join("")}<rect x="40" y="130" width="560" height="10" fill="#c26a8f"/><text x="320" y="190" fill="#c2185b" font-size="22" font-weight="800" text-anchor="middle" font-family="sans-serif">SALE · HATS $10</text>`,
-    studio: `<rect width="640" height="300" fill="#2b1d4f"/><rect y="215" width="640" height="85" fill="#3e2a6e"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${30 + i * 76}" y="40" width="50" height="50" rx="6" fill="#4b3787"/>`).join("")}<rect x="250" y="120" width="140" height="70" rx="10" fill="#1b1233"/>${[0, 1, 2, 3, 4, 5].map(i => `<circle cx="${270 + i * 20}" cy="140" r="5" fill="${i % 2 ? "#f472b6" : "#22d3ee"}"/>`).join("")}<rect x="262" y="160" width="116" height="16" rx="4" fill="#fff"/><path d="M80 200v-70M80 130l26 12" stroke="#ddd" stroke-width="4"/><circle cx="80" cy="124" r="12" fill="#9ca3af"/><text x="560" y="120" fill="#f472b6" font-size="20" font-weight="800" text-anchor="middle" font-family="sans-serif">ON AIR</text>`,
-    office: `<rect width="640" height="300" fill="#e0f2fe"/><rect y="215" width="640" height="85" fill="#94a3b8"/><rect x="200" y="40" width="240" height="140" rx="12" fill="#0f172a"/><rect x="214" y="54" width="212" height="112" rx="6" fill="#fff"/><rect x="230" y="66" width="120" height="14" rx="4" fill="#0ea5e9"/><rect x="230" y="90" width="180" height="8" rx="4" fill="#cbd5e1"/><rect x="230" y="104" width="150" height="8" rx="4" fill="#cbd5e1"/><rect x="230" y="128" width="70" height="26" rx="13" fill="#f97316"/><rect x="300" y="180" width="40" height="26" fill="#334155"/><circle cx="560" cy="120" r="28" fill="#22c55e"/><rect x="548" y="140" width="24" height="40" rx="6" fill="#b45309"/><rect x="40" y="60" width="100" height="70" rx="8" fill="#fde68a"/>`,
-    clinic: `<rect width="640" height="300" fill="#ecfeff"/><rect y="215" width="640" height="85" fill="#a5f3fc"/><rect x="270" y="40" width="100" height="100" rx="16" fill="#fff" stroke="#67e8f9" stroke-width="4"/><path d="M305 90h30M320 75v30" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/><rect x="40" y="70" width="120" height="120" rx="10" fill="#cffafe"/><text x="100" y="110" fill="#0e7490" font-size="16" font-weight="800" text-anchor="middle" font-family="sans-serif">E</text><text x="100" y="135" fill="#0e7490" font-size="12" font-weight="800" text-anchor="middle" font-family="sans-serif">F P</text><text x="100" y="155" fill="#0e7490" font-size="9" font-weight="800" text-anchor="middle" font-family="sans-serif">T O Z</text><rect x="470" y="150" width="140" height="50" rx="10" fill="#fff"/>`,
-    school: `<rect width="640" height="300" fill="#fef3c7"/><rect y="215" width="640" height="85" fill="#d6b27a"/><rect x="170" y="30" width="300" height="130" rx="8" fill="#14532d" stroke="#a16207" stroke-width="8"/><text x="320" y="85" fill="#fff" font-size="22" font-family="sans-serif" text-anchor="middle">Hello, class!</text><text x="320" y="120" fill="#fde68a" font-size="16" font-family="sans-serif" text-anchor="middle">A B C · 1 2 3</text><rect x="30" y="50" width="100" height="120" rx="6" fill="#bae6fd" stroke="#fff" stroke-width="6"/><rect x="520" y="40" width="80" height="80" rx="40" fill="#fff" stroke="#334155" stroke-width="5"/><path d="M560 80V56M560 80l16 8" stroke="#334155" stroke-width="4"/>`,
-    kitchen: `<rect width="640" height="300" fill="#fff7ed"/><rect y="205" width="640" height="95" fill="#fdba74"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${i * 80}" y="0" width="40" height="300" fill="#ffedd5" opacity=".6"/>`).join("")}<rect x="40" y="40" width="200" height="80" rx="10" fill="#fdf2f8" stroke="#f472b6" stroke-width="4"/><rect x="400" y="120" width="200" height="90" rx="8" fill="#e5e7eb"/><circle cx="450" cy="140" r="14" fill="#1f2937"/><circle cx="550" cy="140" r="14" fill="#1f2937"/><rect x="420" y="170" width="160" height="30" rx="6" fill="#9ca3af"/><circle cx="300" cy="80" r="26" fill="#fff" stroke="#fb923c" stroke-width="5"/>`,
-    station: `<rect width="640" height="300" fill="#dbeafe"/><rect y="200" width="640" height="100" fill="#64748b"/><rect y="236" width="640" height="8" fill="#cbd5e1"/><rect x="0" y="120" width="640" height="80" fill="#1e3a8a"/>${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${20 + i * 92}" y="135" width="60" height="34" rx="6" fill="#bfdbfe"/>`).join("")}<rect x="230" y="20" width="180" height="60" rx="8" fill="#0f172a"/><text x="320" y="48" fill="#facc15" font-size="16" font-weight="800" font-family="monospace" text-anchor="middle">LONDON 10:15</text><text x="320" y="70" fill="#4ade80" font-size="13" font-family="monospace" text-anchor="middle">PLATFORM 4</text>`,
-    cinema: `<rect width="640" height="300" fill="#450a0a"/><rect x="60" y="20" width="520" height="160" rx="6" fill="#f8fafc"/><rect x="60" y="20" width="520" height="160" rx="6" fill="#fde68a" opacity=".35"/><path d="M0 0h70v300H0zM570 0h70v300h-70z" fill="#991b1b"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<rect x="${40 + i * 64}" y="230" width="48" height="40" rx="10" fill="#b91c1c"/>`).join("")}<rect y="270" width="640" height="30" fill="#7f1d1d"/>`,
-    airport: `<rect width="640" height="300" fill="#e0f2fe"/><rect y="210" width="640" height="90" fill="#cbd5e1"/><rect x="0" y="30" width="640" height="140" fill="#bae6fd"/>${[0, 1, 2, 3].map(i => `<rect x="${i * 160}" y="30" width="6" height="140" fill="#fff"/>`).join("")}<path d="M380 100l120-30 20 6-70 30 40 22-10 6-50-16-50 18z" fill="#fff" stroke="#64748b" stroke-width="2"/><rect x="40" y="185" width="140" height="22" rx="6" fill="#0f172a"/><text x="110" y="201" fill="#facc15" font-size="12" font-family="monospace" text-anchor="middle">GATE 7 · BOARDING</text>`,
-    gym: `<rect width="640" height="300" fill="#ecfccb"/><rect y="215" width="640" height="85" fill="#65a30d"/><rect x="40" y="60" width="16" height="120" fill="#475569"/><rect x="20" y="70" width="56" height="10" rx="5" fill="#1f2937"/><rect x="420" y="150" width="160" height="12" rx="6" fill="#1f2937"/><rect x="408" y="130" width="22" height="52" rx="6" fill="#ef4444"/><rect x="570" y="130" width="22" height="52" rx="6" fill="#ef4444"/><circle cx="300" cy="80" r="40" fill="#fde047" opacity=".7"/><text x="300" y="88" fill="#3f6212" font-size="20" font-weight="800" text-anchor="middle" font-family="sans-serif">GO!</text>`,
-    museum: `<rect width="640" height="300" fill="#f5f5f4"/><rect y="220" width="640" height="80" fill="#a8a29e"/><rect x="60" y="40" width="160" height="120" fill="#1e40af" stroke="#ca8a04" stroke-width="10"/><path d="M70 140q40-60 80-20t60-30v60H70z" fill="#60a5fa"/><rect x="420" y="50" width="160" height="110" fill="#fef3c7" stroke="#ca8a04" stroke-width="10"/><circle cx="500" cy="100" r="28" fill="#fb7185"/><rect x="280" y="150" width="80" height="70" fill="#e7e5e4"/><circle cx="320" cy="130" r="22" fill="#d6d3d1"/>`,
-    street: `<rect width="640" height="300" fill="#c7d2fe"/><rect y="210" width="640" height="90" fill="#6b7280"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${i * 130}" y="${60 + (i % 2) * 30}" width="120" height="${150 - (i % 2) * 30}" fill="${["#f472b6", "#fb923c", "#facc15", "#34d399", "#60a5fa"][i]}"/><rect x="${20 + i * 130}" y="${90 + (i % 2) * 30}" width="30" height="30" fill="#fff8"/><rect x="${70 + i * 130}" y="${90 + (i % 2) * 30}" width="30" height="30" fill="#fff8"/>`).join("")}<path d="M0 255h640" stroke="#fff" stroke-width="6" stroke-dasharray="30 24"/>`,
-    hotel: `<rect width="640" height="300" fill="#fdf4ff"/><rect y="215" width="640" height="85" fill="#a21caf" opacity=".35"/><rect x="380" y="130" width="240" height="85" rx="10" fill="#7e22ce"/><rect x="380" y="122" width="240" height="14" rx="6" fill="#c084fc"/><rect x="60" y="30" width="200" height="50" rx="8" fill="#581c87"/><text x="160" y="62" fill="#f5d0fe" font-size="20" font-weight="800" text-anchor="middle" font-family="serif">GRAND HOTEL</text><circle cx="320" cy="60" r="24" fill="#fde68a"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${400 + i * 44}" y="40" width="30" height="40" rx="4" fill="#e9d5ff"/>`).join("")}`,
-    stage: `<rect width="640" height="300" fill="#1e1b4b"/><path d="M120 0l60 220h-80zM320 0l50 220h-100zM520 0l20 220h-80z" fill="#fde68a" opacity=".18"/><rect y="210" width="640" height="90" fill="#312e81"/><rect y="200" width="640" height="14" fill="#6366f1"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<circle cx="${30 + i * 66}" cy="280" r="16" fill="#0f0d2e"/>`).join("")}<path d="M0 0h80v200H0zM560 0h80v200h-80z" fill="#be123c"/>`,
-    library: `<rect width="640" height="300" fill="#fef9c3"/><rect y="220" width="640" height="80" fill="#92400e"/>${[0, 1, 2].map(r => `<rect x="20" y="${30 + r * 60}" width="600" height="8" fill="#78350f"/>` + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(i => `<rect x="${30 + i * 42}" y="${38 + r * 60 - 0}" width="${26 + (i * 7 % 10)}" height="${44 - (i * 3 % 8)}" fill="${["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316", "#0ea5e9"][(i + r) % 6]}" transform="translate(0 ${(i * 3 % 8)})"/>`).join("")).join("")}`
+  /* ---------- places: minimal soft backdrops (Lana 12-17: «не too much, мінімалістично, гарно, зрозуміло») ---------- */
+  const P = {
+    cafe:    ["#fde8d7", "#f8d3b8", "#d9a27c", "#b45309", "#7c2d12"],
+    park:    ["#e0f2fe", "#cfeefa", "#a7d9a0", "#16a34a", "#166534"],
+    shop:    ["#fce7f3", "#f9d4e7", "#efc0d6", "#db2777", "#831843"],
+    studio:  ["#2e2557", "#221b44", "#3b3170", "#a78bfa", "#ede9fe"],
+    office:  ["#eef2ff", "#e0e7ff", "#c7cbe0", "#4f46e5", "#1e1b4b"],
+    clinic:  ["#ecfeff", "#d9f6f8", "#bfe4e8", "#0891b2", "#164e63"],
+    school:  ["#fef6e4", "#fbeccb", "#dcc29a", "#15803d", "#713f12"],
+    kitchen: ["#fff7ed", "#ffedd5", "#f2c79c", "#ea580c", "#7c2d12"],
+    station: ["#e5edf8", "#d5e1f2", "#9aa8bd", "#1d4ed8", "#1e293b"],
+    cinema:  ["#3b0d14", "#2a0a10", "#4a1219", "#fbbf24", "#fde68a"],
+    airport: ["#eaf5fd", "#d7ebf8", "#c9d3df", "#0284c7", "#0c4a6e"],
+    gym:     ["#f0f9e8", "#e2f2d3", "#b9d79a", "#65a30d", "#365314"],
+    museum:  ["#f6f4f1", "#ebe7e1", "#cfc8bd", "#b45309", "#44403c"],
+    street:  ["#e3e8fb", "#d3dbf6", "#a6adbb", "#f97316", "#334155"],
+    hotel:   ["#faf0fb", "#f1e1f5", "#d9c2df", "#9333ea", "#3b0764"],
+    stage:   ["#1f1b4d", "#16133a", "#2b2667", "#f472b6", "#fde68a"],
+    library: ["#fdf7e7", "#f8ecc9", "#d7b98d", "#92400e", "#451a03"],
   };
+  const r = (x, y, w, h, rx, f, o = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" opacity="${o}"/>`;
+  const c = (x, y, rr, f, o = 1) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${f}" opacity="${o}"/>`;
+  const PROP = {
+    cafe: ([, , , a, d]) => r(60, 52, 150, 96, 18, "#fff", .7) + r(74, 66, 122, 68, 10, "#bfe3f5", .8) + r(430, 46, 160, 84, 16, d, .9) + `<text x="510" y="82" fill="#fde68a" font-size="17" font-weight="700" text-anchor="middle" font-family="Montserrat,sans-serif">MENU</text><text x="510" y="108" fill="#fff" font-size="13" text-anchor="middle" font-family="Inter,sans-serif" opacity=".85">cocoa · tea · coffee</text>` + c(320, 30, 7, a, .5) + `<path d="M320 37v26" stroke="${a}" stroke-width="2" opacity=".5"/>` + `<path d="M298 63h44l-6 18h-32z" fill="${a}" opacity=".55"/>`,
+    park: ([, , , a, d]) => c(560, 62, 30, "#fde68a", .9) + `<ellipse cx="110" cy="150" rx="64" ry="60" fill="${a}" opacity=".55"/>` + r(104, 170, 12, 50, 4, d, .6) + `<ellipse cx="520" cy="165" rx="46" ry="42" fill="${a}" opacity=".45"/>` + r(515, 180, 10, 40, 4, d, .5) + r(250, 196, 140, 10, 5, d, .35),
+    shop: ([, , , a, d]) => r(40, 30, 560, 18, 9, a, .55) + [0, 1, 2, 3].map(i => `<path d="M${90 + i * 130} 112 q34 -44 68 0z" fill="${["#f87171", "#60a5fa", "#facc15", "#34d399"][i]}" opacity=".75"/>` + r(84 + i * 130, 112, 80, 8, 4, d, .25)).join("") + r(40, 150, 560, 6, 3, d, .2),
+    studio: ([, , , a, d]) => [0, 1, 2, 3, 4, 5].map(i => r(40 + i * 96, 44, 64, 64, 14, "#fff", .06)).join("") + r(250, 128, 140, 64, 14, "#0f0c29", .8) + [0, 1, 2, 3, 4].map(i => r(266 + i * 24, 150 - (i % 3) * 8, 12, 30 + (i % 3) * 8, 4, a, .8)).join("") + c(320, 40, 8, a, .7),
+    office: ([, , , a, d]) => r(210, 44, 220, 132, 16, d, .9) + r(222, 56, 196, 108, 8, "#fff") + r(236, 70, 110, 12, 6, a, .7) + r(236, 92, 160, 8, 4, "#cbd5e1") + r(236, 108, 130, 8, 4, "#cbd5e1") + r(336, 134, 64, 20, 10, a) + r(300, 176, 40, 26, 4, d, .6) + `<ellipse cx="560" cy="150" rx="22" ry="40" fill="#22c55e" opacity=".5"/>` + r(548, 182, 24, 34, 6, d, .4),
+    clinic: ([, , , a, d]) => r(272, 44, 96, 96, 24, "#fff") + `<path d="M302 92h36M320 74v36" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/>` + r(70, 60, 120, 140, 14, "#fff", .6) + r(470, 70, 110, 70, 14, a, .25),
+    school: ([, , , a, d]) => r(170, 36, 300, 128, 14, a, .95) + `<text x="320" y="96" fill="#fff" font-size="20" text-anchor="middle" font-family="Inter,sans-serif" opacity=".9">Hello, class!</text><text x="320" y="124" fill="#fff" font-size="13" text-anchor="middle" font-family="Inter,sans-serif" opacity=".6">A B C · 1 2 3</text>` + c(548, 70, 26, "#fff") + `<path d="M548 70v-14M548 70l10 6" stroke="${d}" stroke-width="3" stroke-linecap="round"/>`,
+    kitchen: ([, , , a, d]) => r(40, 46, 190, 70, 14, "#fff", .75) + r(410, 46, 190, 70, 14, "#fff", .75) + r(40, 150, 560, 64, 12, a, .35) + c(330, 140, 20, d, .5) + r(300, 134, 60, 10, 5, d, .5),
+    station: ([, , , a, d]) => r(0, 120, 640, 80, 0, a, .75) + [0, 1, 2, 3, 4, 5].map(i => r(28 + i * 104, 136, 72, 36, 8, "#fff", .7)).join("") + r(240, 34, 160, 50, 10, d) + `<text x="320" y="65" fill="#fde047" font-size="15" text-anchor="middle" font-family="monospace">LONDON 10:15</text>`,
+    cinema: ([, , , a, d]) => r(70, 24, 500, 150, 10, "#fff", .92) + r(70, 24, 500, 150, 10, d, .25) + `<path d="M0 0h56v300H0zM584 0h56v300h-56z" fill="#7f1d1d" opacity=".9"/>` + [0, 1, 2, 3, 4, 5, 6, 7].map(i => c(90 + i * 66, 200, 14, "#1c0508", .8)).join(""),
+    airport: ([, , , a, d]) => r(0, 34, 640, 136, 0, "#fff", .45) + [1, 2, 3].map(i => r(i * 160, 34, 4, 136, 2, "#fff")).join("") + `<path d="M390 104l110 -28l18 8l-72 32z" fill="${a}" opacity=".7"/>` + r(60, 54, 150, 44, 10, d) + `<text x="135" y="82" fill="#fde047" font-size="13" text-anchor="middle" font-family="monospace">GATE 12 · ON TIME</text>`,
+    gym: ([, , , a, d]) => r(60, 70, 14, 130, 6, d, .55) + r(40, 80, 54, 10, 5, d, .7) + r(410, 160, 170, 12, 6, d, .55) + c(420, 166, 20, d, .7) + c(570, 166, 20, d, .7) + c(260, 80, 30, a, .25),
+    museum: ([, , , a, d]) => r(70, 46, 150, 110, 6, "#1e40af", .85) + r(70, 46, 150, 110, 6, "none") + `<rect x="70" y="46" width="150" height="110" fill="none" stroke="${a}" stroke-width="8" rx="6"/>` + `<path d="M80 140q40 -50 78 -14t52 -24v50H80z" fill="#93c5fd" opacity=".8"/>` + r(430, 56, 140, 100, 6, "#fff", .9) + `<rect x="430" y="56" width="140" height="100" fill="none" stroke="${a}" stroke-width="8" rx="6"/>` + c(500, 106, 24, "#f472b6", .7) + r(300, 120, 40, 96, 6, "#fff", .6),
+    street: ([, , , a, d]) => [0, 1, 2, 3, 4].map(i => r(i * 132, 50 + (i % 2) * 30, 118, 170 - (i % 2) * 30, 10, ["#f9a8d4", "#fdba74", "#fde68a", "#86efac", "#93c5fd"][i], .75) + r(i * 132 + 26, 80 + (i % 2) * 30, 24, 30, 5, "#fff", .7) + r(i * 132 + 68, 80 + (i % 2) * 30, 24, 30, 5, "#fff", .7)).join(""),
+    hotel: ([, , , a, d]) => r(380, 132, 230, 84, 14, a, .6) + r(380, 124, 230, 14, 7, a, .85) + r(60, 40, 190, 120, 14, "#fff", .7) + c(155, 100, 30, "#fde68a", .7) + c(495, 60, 18, "#fde68a", .9),
+    stage: ([, , , a, d]) => `<path d="M120 0l60 216h-90zM320 0l46 216h-92zM520 0l24 216h-86z" fill="${d}" opacity=".14"/>` + r(0, 200, 640, 14, 0, a, .6) + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => c(40 + i * 70, 20, 7, d, .8)).join(""),
+    library: ([, , , a, d]) => [0, 1, 2].map(k => r(30, 50 + k * 56, 580, 6, 3, d, .5) + [...Array(14)].map((_, i) => r(40 + i * 40, 14 + k * 56, 26, 36, 3, ["#f87171", "#60a5fa", "#facc15", "#34d399", "#a78bfa", "#fb923c"][(i + k) % 6], .7)).join("")).join(""),
+  };
+  const bgOf = place => { const p = P[place] || P.cafe, f = PROP[place] || PROP.cafe, g = "g" + place;
+    return `<defs><linearGradient id="${g}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient><linearGradient id="${g}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[2]}"/><stop offset="1" stop-color="${p[2]}" stop-opacity=".75"/></linearGradient><radialGradient id="${g}l" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <rect width="640" height="300" fill="url(#${g}w)"/>${f(p)}<rect y="214" width="640" height="86" fill="url(#${g}f)"/><rect y="214" width="640" height="3" fill="#000" opacity=".06"/><rect width="640" height="300" fill="url(#${g}l)"/>`; };
+  const BG = new Proxy({}, { get: (_, k) => typeof k === "string" ? bgOf(k) : undefined });
 
   /* ---------- helpers ---------- */
   const H = id => (A.HERO3D && A.HERO3D.get(id)) || { id, name: id, voice: ["buttery", 1] };
@@ -61,7 +86,14 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const L = () => A.L || {};
   const stop = () => { try { L().stopVoice && L().stopVoice(); } catch (e) {} };
-  const say1 = (who, text, slow) => { const v = H(who).voice || ["buttery", 1]; const r = (v[1] || 1) * (slow ? .7 : 1); return L().sayOne ? L().sayOne(text, v[0], r, true) : Promise.resolve(A.speak && A.speak(text, false)); };
+  // each hero speaks in its own voice; if both heroes of a scene share a voice, the second one talks a bit slower/deeper so they never sound the same
+  let CAST = null;
+  const vOf = who => { const v = (H(who).voice || ["buttery", 1]).slice(); if (CAST && CAST[1] === who && CAST[0] !== who && (H(CAST[0]).voice || [])[0] === v[0]) v[1] = (v[1] || 1) * ((H(CAST[0]).voice[1] || 1) >= 1 ? .88 : 1.12); return v; };
+  const say1 = (who, text, slow) => { const v = vOf(who); const r = Math.min(1.4, Math.max(.7, (v[1] || 1) * (slow ? .72 : 1))); return L().sayOne ? L().sayOne(text, v[0], r, true) : Promise.resolve(A.speak && A.speak(text, false)); };
+  /* mouth = voice: the hero's mouth moves only while the voice is really sounding (tts "speaking" state), not while it loads */
+  let TT = null, LIVE = false, SPK = null; const SYNC = new Set();
+  const sync = () => SYNC.forEach(f => f());
+  try { (window.claude && claude.use ? claude.use("tts") : Promise.resolve(null)).then(t => { TT = t; if (t && t.onState) t.onState(({ state }) => { LIVE = state === "speaking"; sync(); }); }).catch(() => {}); } catch (e) {}
   const words = s => (s.match(/[A-Za-z][A-Za-z'’]*/g) || []);
 
   /* ---------- tasks ---------- */
@@ -97,13 +129,13 @@
   }
 
   function play(host, s) {
-    curLv = s.lv;
+    curLv = s.lv; CAST = s.cast;
     let i = 0, tr = false, run = 0;
     host.innerHTML = `<div class="sc-wrap"><button class="sc-back" data-b>‹ Усі сцени</button>
       <div class="sc-head"><span class="sc-badge" style="background:${LCOL[s.lv]}">${s.lv}</span><h1 class="page-h">${esc(s.title)}</h1></div>
       <p class="sc-focus">🎯 ${esc(s.focus)}</p>
-      <div class="sc-stage"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" class="sc-bg" aria-hidden="true">${BG[s.place]}</svg>
-        ${s.cast.map((c, k) => `<div class="sc-actor ${k ? "r" : "l"}" data-a="${c}">${heroSVG(c)}<span class="sc-name">${esc(H(c).name)}</span></div>`).join("")}
+      <div class="sc-stage" id="scSt"><div class="sc-cam"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" class="sc-bg" aria-hidden="true">${BG[s.place]}</svg>
+        ${s.cast.map((c, k) => `<div class="sc-actor ${k ? "r" : "l"} in" data-a="${c}" data-look="${k ? -.5 : .5}" title="Натисни, щоб почути голос"><div class="sc-body">${heroSVG(c)}</div><span class="sc-name">${esc(H(c).name)}</span><span class="sc-emo"></span></div>`).join("")}</div>
         <div class="sc-bubble" id="scB"></div></div>
       <div class="sc-sub"><div class="sc-num" id="scN"></div><div class="sc-en sent" id="scEn"></div><div class="sc-uk" id="scUk" hidden></div></div>
       <div class="sc-ctr">
@@ -123,11 +155,20 @@
       const en = $("#scEn", host); en.innerHTML = A.tokenize(l[1]); en.dataset.s = l[1];
       const uk = $("#scUk", host); uk.textContent = l[2]; uk.hidden = !tr;
       const b = $("#scB", host); b.textContent = l[1]; b.className = "sc-bubble on " + (s.cast.indexOf(l[0]) ? "r" : "l");
-      host.querySelectorAll(".sc-actor").forEach(a => a.classList.toggle("act", a.dataset.a === l[0]));
+      const side = s.cast.indexOf(l[0]) ? "r" : "l", stg = $("#scSt", host); if (stg) stg.dataset.sp = side;
+      host.querySelectorAll(".sc-actor").forEach(a => { const me = a.dataset.a === l[0], r = a.classList.contains("r"); a.classList.toggle("act", me); a.dataset.look = (r ? -1 : 1) * (me ? .3 : .7); });
     };
-    const talk = (who, on) => host.querySelectorAll(".sc-actor").forEach(a => a.classList.toggle("talking", on && a.dataset.a === who));
-    const one = async (slow) => { const my = ++run; const l = s.lines[i]; show(); talk(l[0], true); try { await say1(l[0], l[1], slow); } finally { if (my === run) talk(l[0], false); } };
-    const all = async () => { stop(); const my = ++run; $("#scPlay", host).textContent = "⏹ Стоп"; for (i = 0; i < s.lines.length; i++) { if (my !== run) return; const l = s.lines[i]; show(); talk(l[0], true); await say1(l[0], l[1]); talk(l[0], false); if (my !== run) return; await new Promise(r => setTimeout(r, 350)); } i = s.lines.length - 1; if (my === run) { $("#scPlay", host).textContent = "▶ Уся сцена"; run++; } };
+    // the listener reacts after a line: a nod, sometimes a small emoji (question → 🤔, joke/excited → 😄, thanks → 😊, sorry → 😟)
+    const react = l => { const other = host.querySelector(`.sc-actor:not([data-a="${l[0]}"])`); if (!other) return;
+      const t = l[1], e = /sorry|afraid|bad|terrible|worried|sad|ill|hurt/i.test(t) ? "😟" : /thank/i.test(t) ? "😊" : /\?\s*$/.test(t) ? "🤔" : /!\s*$/.test(t) ? "😄" : "";
+      other.classList.remove("nod"); void other.offsetWidth; other.classList.add("nod"); const em = other.querySelector(".sc-emo"); if (em && e && Math.random() < .7) { em.textContent = e; em.classList.remove("pop"); void em.offsetWidth; em.classList.add("pop"); } };
+    const paint = () => { if (!host.isConnected) { SYNC.delete(paint); return; } host.querySelectorAll(".sc-actor").forEach(a => a.classList.toggle("talking", !!SPK && a.dataset.a === SPK && (LIVE || !TT))); };
+    SYNC.forEach(f => { if (f.host === host || !f.host || !f.host.isConnected) SYNC.delete(f); }); paint.host = host; SYNC.add(paint);
+    const talk = (who, on) => { SPK = on ? who : null; paint(); };
+    const one = async (slow) => { const my = ++run; const l = s.lines[i]; show(); talk(l[0], true); try { await say1(l[0], l[1], slow); } finally { if (my === run) { talk(l[0], false); react(l); } } };
+    host.querySelectorAll(".sc-actor").forEach(a => a.onclick = () => { if (SPK) return; stop(); run++; const c = a.dataset.a; talk(c, true); say1(c, H(c).hello || `Hi, I'm ${H(c).name}!`).finally(() => talk(c, false)); });
+    setTimeout(() => host.querySelectorAll(".sc-actor.in").forEach(a => a.classList.remove("in")), 60);
+    const all = async () => { stop(); const my = ++run; $("#scPlay", host).textContent = "⏹ Стоп"; for (i = 0; i < s.lines.length; i++) { if (my !== run) return; const l = s.lines[i]; show(); talk(l[0], true); await say1(l[0], l[1]); talk(l[0], false); if (my !== run) return; react(l); await new Promise(r => setTimeout(r, 650)); } i = s.lines.length - 1; if (my === run) { $("#scPlay", host).textContent = "▶ Уся сцена"; run++; } };
     $("[data-b]", host).onclick = () => { stop(); run++; A.go ? A.go("scenes") : (location.hash = "scenes"); };
     $("#scPlay", host).onclick = () => { if ($("#scPlay", host).textContent.includes("Стоп")) { run++; stop(); talk("", false); $("#scPlay", host).textContent = "▶ Уся сцена"; } else all(); };
     $("#scOne", host).onclick = () => { stop(); one(false); };
@@ -224,13 +265,29 @@
   .sc-cast svg.robot { width: 84px; height: auto; animation: none; filter: none; cursor: default; }
   .sc-back { align-self: flex-start; border: 0; background: rgba(255,255,255,.85); color: #1d1410; border-radius: 99px; padding: 10px 16px; font: 700 14px inherit; cursor: pointer; min-height: 44px; }
   .sc-head { display: flex; gap: 10px; align-items: center; } .sc-head h1 { margin: 0; }
-  .sc-stage { position: relative; aspect-ratio: 16 / 8; min-height: 230px; border-radius: 24px; overflow: hidden; background: #ffd9b8; }
+  /* Сцени 2.0 (Lana 12-17): minimal stage, camera follows the speaker, heroes enter, turn to each other, nod and react */
+  .sc-stage { position: relative; aspect-ratio: 16 / 8; min-height: 240px; border-radius: 24px; overflow: hidden; background: #f3ece6; box-shadow: 0 18px 40px -18px #0008, inset 0 0 0 1px #ffffff40; }
+  .sc-cam { position: absolute; inset: 0; transition: transform 1.1s cubic-bezier(.3,.7,.2,1); transform-origin: 50% 70%; }
+  .sc-stage[data-sp=l] .sc-cam { transform: scale(1.07); transform-origin: 28% 72%; } .sc-stage[data-sp=r] .sc-cam { transform: scale(1.07); transform-origin: 72% 72%; }
   .sc-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .sc-actor { position: absolute; bottom: 4%; width: 26%; max-width: 230px; transition: transform .3s; } .sc-actor.l { left: 8%; } .sc-actor.r { right: 8%; }
-  .sc-actor svg.robot { width: 100%; height: auto; cursor: default; } .sc-actor.act { transform: translateY(-4px) scale(1.04); }
-  .sc-name { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); background: #1d1410cc; color: #fff; font-weight: 800; font-size: 12px; border-radius: 99px; padding: 2px 10px; white-space: nowrap; z-index: 2; }
-  .sc-bubble { position: absolute; top: 6%; max-width: 46%; background: #fff; color: #1d1410; border-radius: 18px; padding: 10px 14px; font-weight: 800; font-size: clamp(13px, 2vw, 17px); box-shadow: 0 8px 20px #0003; opacity: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: opacity .2s; z-index: 3; }
-  .sc-bubble.on { opacity: 1; } .sc-bubble.l { left: 4%; } .sc-bubble.r { right: 4%; }
+  .sc-actor { position: absolute; bottom: 5%; width: 25%; max-width: 220px; cursor: pointer; transition: transform .7s cubic-bezier(.3,.7,.2,1), opacity .7s, filter .5s; }
+  .sc-actor.l { left: 12%; } .sc-actor.r { right: 12%; }
+  .sc-actor.in.l { transform: translateX(-140%); opacity: 0; } .sc-actor.in.r { transform: translateX(140%); opacity: 0; }
+  .sc-actor::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -6px; height: 14px; border-radius: 50%; background: #0000002e; filter: blur(4px); z-index: -1; }
+  .sc-body { transition: transform .5s cubic-bezier(.3,.7,.2,1); transform-origin: 50% 100%; }
+  .sc-actor svg.robot { width: 100%; height: auto; cursor: pointer; }
+  .sc-actor.act .sc-body { transform: translateY(-6px) scale(1.05); } .sc-actor.l.act .sc-body { transform: translateY(-6px) scale(1.05) rotate(1.2deg); } .sc-actor.r.act .sc-body { transform: translateY(-6px) scale(1.05) rotate(-1.2deg); }
+  .sc-stage[data-sp] .sc-actor:not(.act) { filter: saturate(.9) brightness(.97); }
+  .sc-actor.nod .sc-body { animation: scNod .7s ease; } @keyframes scNod { 30% { transform: translateY(3px) rotate(0) scaleY(.98); } 60% { transform: translateY(-2px); } }
+  .sc-emo { position: absolute; top: -4%; right: 4%; font-size: clamp(22px, 3.4vw, 34px); opacity: 0; transform: scale(.4); pointer-events: none; }
+  .sc-emo.pop { animation: scPop 1.6s ease forwards; } @keyframes scPop { 15% { opacity: 1; transform: scale(1.15) translateY(-6px); } 30% { transform: scale(1) translateY(-8px); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+  .sc-name { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); background: #1d1410cc; color: #fff; font-weight: 700; font-size: 12px; border-radius: 99px; padding: 2px 10px; white-space: nowrap; z-index: 2; }
+  .sc-bubble { position: absolute; top: 5%; max-width: 44%; background: #fff; color: #1d1410; border-radius: 18px; padding: 10px 14px; font-weight: 700; font-size: clamp(13px, 1.9vw, 17px); line-height: 1.3; box-shadow: 0 10px 24px -8px #0004; opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .35s, transform .35s, left .5s, right .5s; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; z-index: 3; }
+  .sc-bubble.on { opacity: 1; transform: none; } .sc-bubble.l { left: 6%; } .sc-bubble.r { right: 6%; }
+  .sc-stage .h3photo::after { display: none; } .sc-stage .h3photo .hp-in { border: 3px solid #fff; box-shadow: 0 12px 26px -12px #0007; transition: box-shadow .4s; }
+  .sc-stage .sc-actor.act .h3photo .hp-in { box-shadow: 0 0 0 4px color-mix(in srgb, var(--hc) 75%, transparent), 0 16px 30px -12px #0008; }
+  @media (prefers-reduced-motion: reduce) { .sc-cam, .sc-actor, .sc-body { transition: none; } .sc-actor.nod .sc-body, .sc-emo.pop { animation: none; } }
+  @media (max-width: 560px) { .sc-stage { min-height: 0; aspect-ratio: 4 / 3; } .sc-actor { width: 34%; } .sc-actor.l { left: 7%; } .sc-actor.r { right: 7%; } .sc-bubble { max-width: 84%; left: 8% !important; right: 8% !important; text-align: center; } .sc-stage[data-sp] .sc-cam { transform: scale(1.03); } }
   .sc-sub { background: rgba(255,255,255,.95); color: #1d1410; border-radius: 18px; padding: 14px 16px; transition: box-shadow .2s; } .sc-sub.you { box-shadow: 0 0 0 4px #22c55e; }
   .sc-num { font-size: 13px; font-weight: 800; color: #6b5a50; } .sc-en { font-size: 20px; font-weight: 800; line-height: 1.4; } .sc-uk { color: #5e4f46; margin-top: 4px; }
   .sc-ctr { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -248,7 +305,7 @@
   .sc-built { min-height: 48px; border: 2px dashed #fb923c; border-radius: 14px; padding: 10px 14px; font-weight: 800; font-size: 17px; }
   .sc-fb { font-weight: 700; } .sc-fb.ok { color: #047857; } .sc-fb.bad { color: #b91c1c; }
   .sc-res { text-align: center; align-items: center; } .sc-big { font-size: 40px; font-weight: 800; }
-  @media (max-width: 560px) { .sc-ctr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .sc-ctr .sc-btn { padding: 10px 6px; font-size: 13px; } .sc-ctr .sc-btn.main, #scShadow, #scTr { grid-column: span 3; } #scSlow { grid-column: span 3; } .sc-stage { aspect-ratio: auto; height: 250px; } .sc-actor { width: 36%; } .sc-actor.l { left: 2%; } .sc-actor.r { right: 2%; } .sc-bubble { max-width: 70%; left: 15% !important; right: auto !important; } .sc-en { font-size: 18px; } }`;
+  @media (max-width: 560px) { .sc-ctr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .sc-ctr .sc-btn { padding: 10px 6px; font-size: 13px; } .sc-ctr .sc-btn.main, #scShadow, #scTr { grid-column: span 3; } #scSlow { grid-column: span 3; } .sc-en { font-size: 18px; } }`;
   document.head.appendChild(css);
   if (location.hash.replace(/^#/, "").split("~")[0] === "scenes") A.reroute && A.reroute();
 })();

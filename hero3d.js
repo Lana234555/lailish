@@ -16,7 +16,7 @@
     { id: "bea", name: "Бі", note: "Бариста з кавою: робить ковток і посміхається", topic: "кава", skin: "#e0ac69", hair: "#1f2937", style: "bun", shirt: "#fb7185", pants: "#7c2d12", shoes: "#ffffff", iris: "#422006", acc: "coffee", voice: ["rounded", 1], hello: "Hi there, I'm Bea. Grab a coffee and let's have a nice chat in English." },
     { id: "tom", name: "Том", note: "Мандрівник з рюкзаком: розглядає мапу", topic: "подорожі", skin: "#f5d0b0", hair: "#d97706", style: "spiky", shirt: "#f97316", pants: "#365314", shoes: "#78350f", iris: "#2563eb", acc: "travel", voice: ["buttery", .95], hello: "Hello! I'm Tom. I travel the world, and English is my passport." },
     { id: "zara", name: "Зара", note: "Спортсменка з м'ячем: дриблінг без зупинки", topic: "спорт", skin: "#6b4226", hair: "#111827", style: "puffs", shirt: "#ef4444", pants: "#111827", shoes: "#fde047", iris: "#3b2414", acc: "sport", voice: ["glassy", 1.15], hello: "Hi, I'm Zara! Let's train your English like a champion!" },
-    { id: "pip", name: "Доктор Піп", note: "Науковець у халаті: колба світиться й булькає", topic: "наука", skin: "#f0c8a0", hair: "#e5e7eb", style: "spiky", shirt: "#f8fafc", pants: "#475569", shoes: "#1f2937", iris: "#7c3aed", acc: "science", voice: ["rounded", .9], hello: "Greetings! Doctor Pip here. Let's do some English experiments!" },
+    { id: "pip", name: "Доктор Піп", note: "Науковець у халаті: колба світиться й булькає", topic: "наука", skin: "#f0c8a0", hair: "#e5e7eb", style: "spiky", shirt: "#f8fafc", pants: "#475569", shoes: "#1f2937", iris: "#7c3aed", acc: "science", voice: ["buttery", .85], hello: "Greetings! Doctor Pip here. Let's do some English experiments!" },
     { id: "lumi", name: "Люмі", note: "Модниця в сонцезахисних окулярах: позує, як на фото", topic: "мода", skin: "#ffdbac", hair: "#fde047", style: "long", shirt: "#ec4899", pants: "#f8fafc", shoes: "#ec4899", iris: "#0e7490", acc: "fashion", voice: ["airy", 1.1], hello: "Hi darling, I'm Lumi! English is always in fashion." },
     { id: "sol", name: "Сол", note: "Друг природи: листочки на голові гойдаються, квітка росте", topic: "природа", skin: "#a0673e", hair: "#422006", style: "short", shirt: "#16a34a", pants: "#854d0e", shoes: "#a3e635", iris: "#14532d", acc: "nature", voice: ["buttery", 1.05], hello: "Hello, friend. I'm Sol. Let's grow your English like a garden." }
   ];
@@ -163,10 +163,12 @@
   function attachPhoto(svg, id, h, ext) {
     const host = svg.parentElement; if (!host) return;
     const el = document.createElement("div"); el.className = "h3photo"; el.setAttribute("aria-hidden", "true"); el.style.setProperty("--hc", h.shirt);
-    el.innerHTML = `<div class="hp-in">${[0, 1, 2, 3].map(k => `<img ${k ? "data-src" : "src"}="heroes/${id}-${k}.${ext || "jpg"}" alt="" decoding="async" draggable="false"${k ? "" : ' class="on"'}>`).join("")}</div>`;
+    el.innerHTML = `<div class="hp-in">${[0, 1, 2, 3].map(k => `<img ${k ? "data-src" : "src"}="heroes/${id}-${k}.${ext || "jpg"}" alt="" decoding="async" loading="lazy" draggable="false"${k ? "" : ' class="on"'}>`).join("")}</div>`;
     // frame 0 first (fades in when ready, no stale picture), the blink/mouth frames only after it
-    const f0 = el.querySelector("img"), rest = () => { el.classList.add("ready"); el.querySelectorAll("img[data-src]").forEach(i => { i.src = i.dataset.src; i.removeAttribute("data-src"); }); };
-    if (f0.complete && f0.naturalWidth) rest(); else { f0.onload = rest; f0.onerror = rest; }
+    // blink/mouth frames load only when this hero really starts moving (on screen, hovered or chosen)
+    const f0 = el.querySelector("img"), ready = () => el.classList.add("ready");
+    el._more = () => { el._more = null; el.querySelectorAll("img[data-src]").forEach(i => { i.src = i.dataset.src; i.removeAttribute("data-src"); }); };
+    if (f0.complete && f0.naturalWidth) ready(); else { f0.onload = ready; f0.onerror = ready; }
     host.appendChild(el); if (getComputedStyle(host).position === "static") host.style.position = "relative";
     svg.classList.add("h3on");
     inst.set(svg, { cv: el, id, photo: true, imgs: [...el.querySelectorAll("img")], inner: el.firstChild, st: { nextBlink: 1, blinkT: -1, mouth: 0, mTarget: 0, mNext: 0, wave: performance.now() / 1000, f: 0 } });
@@ -191,32 +193,48 @@
     const R = build(byId(id)); sc.add(R.root); return scenes[id] = { sc, R };
   }
   function photoPose(o, t, svg) {
+    if (o.cv._more) o.cv._more();
     const st = o.st; st.talk = !!svg.closest(".talking") || (svg.closest("#cbBig") && t - st.wave < 2.5);
     if (t > st.nextBlink) { st.blinkT = t; st.nextBlink = t + 2.6 + Math.random() * 3.2; }
     let f = 0;
     if (st.talk) { if (t > st.mNext) { st.f = [2, 3, 2, 0, 3, 2][Math.floor(Math.random() * 6)]; st.mNext = t + .09 + Math.random() * .08; } f = st.f; }
     if (t - st.blinkT < .13) f = 1;
     if (f !== st.shown) { o.imgs.forEach((im, k) => im.classList.toggle("on", k === f)); st.shown = f; }
-    st.hy = (st.hy || 0) + (mouse.x - (st.hy || 0)) * .06; st.hx = (st.hx || 0) + (mouse.y - (st.hx || 0)) * .06;
+    // in a scene the hero looks at its partner (data-look on a parent), elsewhere it follows the pointer
+    const lk = svg.closest("[data-look]"), tx = lk ? (+lk.dataset.look || 0) * 2.2 : mouse.x, ty = lk ? .05 : mouse.y;
+    st.hy = (st.hy || 0) + (tx - (st.hy || 0)) * .06; st.hx = (st.hx || 0) + (ty - (st.hx || 0)) * .06;
     const br = Math.sin(t * 2.1), sway = Math.sin(t * .9);
     o.inner.style.transform = `perspective(600px) rotateY(${st.hy * 6}deg) rotateX(${-st.hx * 4}deg) translateY(${br * -1.2}px) scale(${1.02 + br * .006}) rotate(${sway * .6 + (st.talk ? Math.sin(t * 5) * .5 : 0)}deg)`;
   }
   let last = 0, fps = 30;
-  try { if (localStorage.getItem("lana-q") === "low") fps = 20; } catch (e) {}
+  // weak laptops/phones: fewer frames (Lana 12-16: picker lagged on a busy laptop)
+  const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  try { if (localStorage.getItem("lana-q") === "low" || weak) fps = 15; } catch (e) {}
+  // in the character picker only the card under the pointer (and the chosen one) moves; the rest rest on frame 0
+  let hoverCard = null;
+  document.addEventListener("pointerover", e => { hoverCard = e.target.closest ? e.target.closest(".m-card") : null; }, { passive: true });
+  const still = svg => { const c = svg.closest(".m-card"); return c && c !== hoverCard && !c.classList.contains("on"); };
+  function rest(o) { if (!o.photo || o.st.rest) return; o.st.rest = true; o.imgs.forEach((im, k) => im.classList.toggle("on", k === 0)); o.st.shown = 0; o.inner.style.transform = ""; }
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || now - last < 1000 / fps) return; last = now; const t = now / 1000;
     if (!inst.size) return;
+    // 1) read every rectangle first, 2) then write: no forced re-layout per hero
+    const todo = [];
     for (const [svg, o] of inst) {
       if (o.pending) continue;
-      if (!document.body.contains(svg)) { o.cv.remove(); inst.delete(svg); continue; }
+      if (!svg.isConnected) { o.cv.remove(); inst.delete(svg); continue; }
       const r = svg.getBoundingClientRect(); if (!r.width || r.bottom < -40 || r.top > innerHeight + 40 || r.right < 0 || r.left > innerWidth) continue;
       if (svg.closest(".m-off")) continue;
-      // place the canvas over the placeholder (follows jumps and drags)
-      const pr = svg.parentElement.getBoundingClientRect(), cw = Math.round(r.width * DPR), ch = Math.round(r.height * DPR);
+      if (o.photo && still(svg)) { const pr = o.st.rest ? null : svg.parentElement.getBoundingClientRect(); todo.push([svg, o, r, pr, true]); continue; }
+      todo.push([svg, o, r, svg.parentElement.getBoundingClientRect(), false]);
+    }
+    for (const [svg, o, r, pr, isStill] of todo) {
+      if (pr) { const key = `${r.left - pr.left}|${r.top - pr.top}|${r.width}|${r.height}`;
+        if (o.key !== key) { o.key = key; Object.assign(o.cv.style, { left: (r.left - pr.left) + "px", top: (r.top - pr.top) + "px", width: r.width + "px", height: r.height + "px" }); } }
+      if (o.photo) { if (isStill) { rest(o); continue; } o.st.rest = false; photoPose(o, t, svg); continue; }
+      const cw = Math.round(r.width * DPR), ch = Math.round(r.height * DPR);
       if (o.cv.width !== cw || o.cv.height !== ch) { o.cv.width = cw; o.cv.height = ch; }
-      Object.assign(o.cv.style, { left: (r.left - pr.left) + "px", top: (r.top - pr.top) + "px", width: r.width + "px", height: r.height + "px" });
-      if (o.photo) { photoPose(o, t, svg); continue; }
       const S = sceneOf(o.id); o.st.talk = !!svg.closest(".talking") || (svg.closest("#cbBig") && t - o.st.wave < 2.5);
       pose(S.R, byId(o.id), t, o.st);
       renderer.render(S.sc, camera);

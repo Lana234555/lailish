@@ -57,7 +57,7 @@ Rules: return JSON {"svg":"<svg ...>...</svg>"}. viewBox="0 0 200 200". Flat, fr
     const close = () => { sheet.classList.remove("on"); L.stopVoice && L.stopVoice(); };
     sheet.innerHTML = `<div class="ws" role="dialog" aria-modal="true" aria-label="${esc(en)}"><button class="ws-x" aria-label="Закрити">✕</button>
       <div class="ws-pic" id="wsPic">${PICS[k] || `<div class="ws-wait"><span class="ws-spin"></span>Малюю картинку…</div>`}</div>
-      <div class="ws-en">${esc(en)}</div><div class="ws-ipa" id="wsIpa"></div>${uk ? `<div class="ws-uk">${esc(uk)}</div>` : ""}
+      <div class="ws-en">${esc(en)}</div><div class="ws-ipa" id="wsIpa"></div>${uk ? `<div class="ws-uk tuk">${esc(uk)}</div>` : ""}
       <div class="ws-row"><button class="btn small accent" data-v="1">🔊 Послухати</button><button class="btn small ghost" data-v=".7">🐢 Повільно</button><button class="btn small ghost" data-v="all">👥 Різні голоси</button><button class="btn small ghost" id="wsAdd">＋ У мої слова</button></div>
       <div class="ws-ex" id="wsEx"><div class="ws-wait"><span class="ws-spin"></span>Пояснення…</div></div>
       <div class="ws-scene" id="wsScene"><button class="btn small ghost" id="wsSc">🎬 Сцена з кіно з цим словом</button></div>
@@ -70,13 +70,13 @@ Rules: return JSON {"svg":"<svg ...>...</svg>"}. viewBox="0 0 200 200". Flat, fr
       .catch(e => { if ($s("#wsPic")) $s("#wsPic").innerHTML = `<div class="ws-wait">${e && e.code === "unavailable" ? "Картинки малює AI, він працює, коли сторінка відкрита в claude.ai." : "Не вийшло намалювати. Натисни «Намалювати інакше»."}</div>`; });
     if (!PICS[k]) paint();
     $s("#wsRe").onclick = () => { delete PICS[k]; $s("#wsPic").innerHTML = `<div class="ws-wait"><span class="ws-spin"></span>Малюю…</div>`; paint(); };
-    explain(en, uk).then(x => { if (!$s("#wsEx")) return; $s("#wsIpa").textContent = x.ipa || ""; if (!uk && x.uk && !$s(".ws-uk")) $s("#wsIpa").insertAdjacentHTML("afterend", `<div class="ws-uk">${esc(x.uk)}</div>`);
+    explain(en, uk).then(x => { if (!$s("#wsEx")) return; $s("#wsIpa").textContent = x.ipa || ""; if (!uk && x.uk && !$s(".ws-uk")) $s("#wsIpa").insertAdjacentHTML("afterend", `<div class="ws-uk tuk">${esc(x.uk)}</div>`);
       $s("#wsEx").innerHTML = `${x.meaning_uk ? `<p>${esc(x.meaning_uk)}</p>` : ""}${x.example ? `<p class="ws-s"><button class="ws-say" data-say="${esc(x.example)}">🔊</button> ${esc(x.example)}</p><p class="muted">${esc(x.example_uk || "")}</p>` : ""}${Array.isArray(x.collocations) && x.collocations.length ? `<p class="ws-col">${x.collocations.map(c => `<span>${esc(c)}</span>`).join("")}</p>` : ""}${x.tip_uk ? `<p class="ws-tip">💡 ${esc(x.tip_uk)}</p>` : ""}`;
       $s("#wsEx").querySelectorAll("[data-say]").forEach(b => b.onclick = () => L.sayOne(b.dataset.say, "airy", .95)); })
       .catch(() => { if ($s("#wsEx")) $s("#wsEx").innerHTML = ""; });
     $s("#wsSc").onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = "Пишу сцену…";
       try { const sc = await scene(en, uk), lines = sc.lines.slice(0, 8);
-        $s("#wsScene").innerHTML = `<div class="ws-sc-h">🎬 ${esc(sc.genre_uk || "Сцена")} <span class="muted">· ${esc(sc.setting_uk || "")}</span></div>${lines.map((l, i) => `<div class="ws-ln ${l.who === "B" ? "b" : ""}" data-i="${i}"><b>${esc(l.name || l.who || "")}</b><span>${esc(l.en || "")}</span><small>${esc(l.uk || "")}</small></div>`).join("")}<button class="btn small accent" id="wsPlay">▶ Програти сцену голосами</button>`;
+        $s("#wsScene").innerHTML = `<div class="ws-sc-h">🎬 ${esc(sc.genre_uk || "Сцена")} <span class="muted">· ${esc(sc.setting_uk || "")}</span></div>${lines.map((l, i) => `<div class="ws-ln ${l.who === "B" ? "b" : ""}" data-i="${i}"><b>${esc(l.name || l.who || "")}</b><span>${esc(l.en || "")}</span><small class="tuk">${esc(l.uk || "")}</small></div>`).join("")}<button class="btn small accent" id="wsPlay">▶ Програти сцену голосами</button>`;
         $s("#wsPlay").onclick = () => L.sayLines(lines.map(l => ({ text: l.en, voice: l.who === "B" ? "glassy" : "airy" })), 1, i => sheet.querySelectorAll(".ws-ln").forEach((x, j) => x.classList.toggle("on", j === i)));
       } catch (er) { b.disabled = false; b.textContent = "Не вийшло, спробувати ще"; } };
   }

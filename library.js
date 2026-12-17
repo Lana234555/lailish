@@ -1,4 +1,5 @@
-/* library.js — «Бібліотека»: real books with chapters (LIB_BOOKS from books-a.js / books-b.js), i+1 shelf,
+/* library.js — «Бібліотека»: real public-domain books in the original (LIB_BOOKS manifest from books.js, chapter texts
+   in books/<id>.js, loaded only when you open that book), i+1 shelf,
    hard words above your level highlighted, «Мій зошит слів» (#notebook) and auto-review:
    every word you tap in a book or a scene goes into the notebook and into spaced review.
    State: S.lib = { b: { id: { ch: {n: score}, at: n } }, nb: { key: {en, uk, lvl, ctx, src, d} }, hl: bool } */
@@ -55,7 +56,18 @@
   /* ---------- text helpers ---------- */
   const sents = s => String(s).match(/[^.!?]+[.!?]+["”’]?|\S[^.!?]*$/g) || [s];
   const wc = t => String(t).split(/\s+/).length;
-  const bookWords = b => b.ch.reduce((a, c) => a + wc(c.text), 0);
+  const cw = c => c.w || wc(c.text || "");
+  const bookWords = b => b.ch.reduce((a, c) => a + cw(c), 0);
+  /* book texts live in books/<id>.js (window.LIB_TEXT[id] = [chapter texts]) and load on first open */
+  const TX = {};
+  function loadText(b) {
+    if (b.ch.every(c => c.text != null)) return Promise.resolve(b);
+    return TX[b.id] = TX[b.id] || new Promise((res, rej) => { const s = document.createElement("script"); s.src = "books/" + b.id + ".js";
+      s.onload = () => { const T = (window.LIB_TEXT || {})[b.id]; if (!T) { TX[b.id] = null; return rej(); } b.ch.forEach((c, i) => { c.text = T[i] || ""; }); res(b); };
+      s.onerror = () => { TX[b.id] = null; rej(); }; document.body.appendChild(s); });
+  }
+  const HC = new Map(); // hard-word cache: chapter text + level
+  const hardC = (b, i, L) => { const k = b.id + "|" + i + "|" + L; if (!HC.has(k)) HC.set(k, hardOf(b.ch[i].text, L)); return HC.get(k); };
   function hardOf(text, L) { const seen = new Map(); (String(text).match(/[A-Za-z][A-Za-z'’]*/g) || []).forEach(x => { const f = info(x); if (f && LI(f.lvl) > LI(L) && !STOP.has(f.base) && !seen.has(f.base)) seen.set(f.base, f); }); return [...seen.values()]; }
   function mark(root) {
     const L = myLv(), on = st().hl;
@@ -74,8 +86,8 @@
     const v = A.MASCOT ? A.MASCOT.voice() : ["buttery", 1]; const p = slow && A.L && A.L.sayOne ? A.L.sayOne(text, v[0], .75) : A.speak(text, false); Promise.resolve(p).then(end, end); }
 
   /* ---------- covers (designed in CSS, no pictures needed) ---------- */
-  const STYLE = { fairy: "Казка", classic: "Класика", adventure: "Пригоди", detective: "Детектив", cyber: "Кібер-детектив", gothic: "Готичний роман" };
-  const cover = (b, big) => `<div class="lb-cv st-${b.style} ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><span class="lb-orn"></span><span class="lb-cv-lv">${b.lvl}</span><i class="lb-cv-emo">${b.emo}</i><b class="lb-cv-t">${esc(b.title)}</b><small class="lb-cv-by">${esc(b.by.split("·")[0].trim())}</small><span class="lb-cv-st">${STYLE[b.style] || ""}</span></div>`;
+  const STYLE = { fairy: "Казка", fable: "Байки", classic: "Класика", adventure: "Пригоди", detective: "Детектив", cyber: "Кібер-детектив", gothic: "Готичний роман", jungle: "Пригоди", mystery: "Містика", mine: "Моя книжка" };
+  const cover = (b, big) => b.imgUrl ? `<div class="lb-cv has-img ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><img src="${b.imgUrl}" alt=""><span class="lb-cv-lv">${b.lvl}</span></div>` : `<div class="lb-cv st-${b.style} ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><span class="lb-orn"></span><span class="lb-cv-lv">${b.lvl}</span><i class="lb-cv-emo">${b.emo}</i><b class="lb-cv-t">${esc(b.title)}</b><small class="lb-cv-by">${esc(b.by.split("·")[0].trim())}</small><span class="lb-cv-st">${STYLE[b.style] || ""}</span>${b.pg ? `<span class="lb-cv-og">оригінал</span>` : ""}</div>`;
   const prog = b => { const s = bs(b.id), d = Object.keys(s.ch).length; return { d, n: b.ch.length, done: d >= b.ch.length }; };
   const fit = b => { const L = myLv(); return b.lvl === L ? "mine" : b.lvl === nextLv(L) ? "plus" : LI(b.lvl) < LI(L) ? "easy" : "hard"; };
   const FIT = { mine: "Твій рівень", plus: "✨ i+1 · рекомендуємо", easy: "Легше за твій рівень", hard: "Складніше, для виклику" };
@@ -85,22 +97,24 @@
     const L = myLv(), N = nextLv(L); f = f || "for";
     const list = f === "for" ? BOOKS.filter(b => b.lvl === L || b.lvl === N).sort((a, b) => (a.lvl === N) - (b.lvl === N)) : f === "all" ? BOOKS : BOOKS.filter(b => b.lvl === f);
     const nb = Object.keys(st().nb).length;
-    host.innerHTML = `<div class="lb-wrap"><span class="eyebrow">Бібліотека · ${BOOKS.length} книжок з розділами</span><h1 class="h1">Справжні книжки</h1>
-      <p class="lb-lead">Цілі книжки з обкладинкою, змістом і розділами. Читай на своєму рівні або на крок вище (<b>i+1</b>): суть зрозуміла, а нові слова підсвічені кольором їхнього рівня. Торкнись слова, і воно саме потрапить у <button class="lb-link" data-go="notebook">✍️ Мій зошит слів</button> і на повторення.</p>
+    host.innerHTML = `<div class="lb-wrap"><span class="eyebrow">Бібліотека · ${BOOKS.length} справжніх книжок</span><h1 class="h1">Справжні книжки</h1>
+      <p class="lb-lead">Цілі книжки з обкладинкою, змістом і розділами, а в «📥 Мої книжки» можна відкрити свою книжку з файлу. Читай на своєму рівні або на крок вище (<b>i+1</b>): суть зрозуміла, а нові слова підсвічені кольором їхнього рівня. Торкнись слова, і воно саме потрапить у <button class="lb-link" data-go="notebook">✍️ Мій зошит слів</button> і на повторення.</p>
       <div class="lb-tabs"><button data-f="for" aria-pressed="${f === "for"}">✨ Для тебе: ${L} + ${N}</button>${LV.map(x => `<button data-f="${x}" style="--lc:${LCOL[x]}" class="lv" aria-pressed="${f === x}">${x} <small>${BOOKS.filter(b => b.lvl === x).length}</small></button>`).join("")}<button data-f="all" aria-pressed="${f === "all"}">Усі</button></div>
-      <div class="lb-shelf">${list.map(b => { const p = prog(b); return `<button class="lb-card" data-id="${b.id}">${cover(b)}<span class="lb-ci"><b>${esc(b.title)}</b><small>${b.ch.length} розділів · ${bookWords(b)} слів</small><em class="fit-${fit(b)}">${FIT[fit(b)]}</em><span class="lb-pbar"><i style="width:${p.d / p.n * 100}%"></i></span><small>${p.done ? "✓ Прочитано" : p.d ? `Розділ ${p.d + 1} з ${p.n}` : "Ще не почато"}</small></span></button>`; }).join("") || `<p class="muted">На цьому рівні книжок ще немає. Скоро будуть.</p>`}</div>
+      <div class="lb-shelf">${list.map(b => { const p = prog(b); return `<button class="lb-card" data-id="${b.id}">${cover(b)}<span class="lb-ci"><b>${esc(b.title)}</b><small>${b.ch.length} розділів · ${bookWords(b).toLocaleString("uk-UA")} слів</small><em class="fit-${fit(b)}">${FIT[fit(b)]}</em><span class="lb-pbar"><i style="width:${p.d / p.n * 100}%"></i></span><small>${p.done ? "✓ Прочитано" : p.d ? `Розділ ${p.d + 1} з ${p.n}` : "Ще не почато"}</small></span></button>`; }).join("") || `<p class="muted">На цьому рівні книжок ще немає. Скоро будуть.</p>`}</div>
       <div class="lb-more"><button class="btn ghost" data-go="notebook">✍️ Мій зошит слів · ${nb}</button><button class="btn ghost" data-go="reading~stories">🧚 Ще історії й казки з завданнями</button></div></div>`;
     host.onclick = e => { const t = e.target.closest("[data-f]"); if (t) return shelf(host, t.dataset.f); const c = e.target.closest(".lb-card"); if (c) A.go("library~" + c.dataset.id); };
   }
 
   /* ---------- book: cover + contents ---------- */
   function bookPage(host, b) {
-    const s = bs(b.id), p = prog(b), hard = hardOf(b.ch.map(c => c.text).join(" "), myLv()), first = b.ch.findIndex((_, i) => !s.ch[i]);
+    const L = myLv(), s = bs(b.id), p = prog(b), first = b.ch.findIndex((_, i) => s.ch[i] == null);
+    const hc = b.ch.map((_, i) => hardC(b, i, L)), hard = new Set(hc.flat().map(f => f.base));
     host.innerHTML = `<div class="lb-wrap"><button class="lb-back" data-go="library">‹ Уся бібліотека</button>
       <div class="lb-book">${cover(b, true)}<div class="lb-bi"><span class="lb-lvb" style="--lc:${LCOL[b.lvl]}">${b.lvl}</span> <em class="fit-${fit(b)}">${FIT[fit(b)]}</em><h2>${esc(b.title)}</h2><p class="muted">${esc(b.by)}</p><p>${esc(b.uk)}</p>
-        <p class="lb-stat">${b.ch.length} розділів · ${bookWords(b)} слів · ~${Math.round(bookWords(b) / 120)} хв · нових для тебе слів: <b>${hard.length}</b></p>
+        ${b.mine ? `<p class="lb-src">📥 Твій файл «${esc(b.file || "")}». Зберігається тільки на цьому пристрої.</p>` : !b.pg ? "" : `<p class="lb-src">📜 Оригінальний текст${b.year ? ` (${b.year})` : ""}, без змін. Суспільне надбання, джерело: Project Gutenberg${b.pg ? ` №${b.pg}` : ""}.</p>`}
+        <p class="lb-stat">${b.ch.length} розділів · ${bookWords(b).toLocaleString("uk-UA")} слів · ~${Math.round(bookWords(b) / 120)} хв · нових для тебе слів: <b>${hard.size}</b></p>
         <button class="btn accent" data-go="library~${b.id}~${first < 0 ? 0 : first}">${p.done ? "Прочитати знову" : p.d ? `Продовжити: розділ ${first + 1}` : "📖 Почати читати"}</button></div></div>
-      <h3 class="lb-h">Зміст</h3><ol class="lb-toc">${b.ch.map((c, i) => `<li><button data-go="library~${b.id}~${i}" class="${s.ch[i] != null ? "ok" : ""}"><span class="n">${i + 1}</span><b>${esc(c.t)}</b><small>${wc(c.text)} слів · нових ${hardOf(c.text, myLv()).length}</small><em>${s.ch[i] != null ? "✓" : "›"}</em></button></li>`).join("")}</ol></div>`;
+      <h3 class="lb-h">Зміст</h3><ol class="lb-toc">${b.ch.map((c, i) => `<li><button data-go="library~${b.id}~${i}" class="${s.ch[i] != null ? "ok" : ""}"><span class="n">${i + 1}</span><b>${esc(c.t)}</b><small>${cw(c)} слів · нових ${hc[i].length}</small><em>${s.ch[i] != null ? "✓" : "›"}</em></button></li>`).join("")}</ol></div>`;
     host.onclick = null;
   }
 
@@ -129,25 +143,26 @@
     const go = d => { const sp = wide() ? 2 : 1; if (d > 0 && at + sp >= P.length) return end(); at += d * sp; saying++; draw(d > 0 ? "next" : "prev"); };
     function end() {
       if (phase !== "read") return; phase = "end";
-      const hard = hardOf(c.text, myLv()), o = shuffleQ(c.q);
+      const hard = hardC(b, n, myLv()), o = c.q ? shuffleQ(c.q) : null;
       const box = $(".lb-end", host);
       box.innerHTML = `<div class="lb-endc"><h3>🎉 Розділ ${n + 1} прочитано</h3>
-        ${hard.length ? `<div class="lb-hw"><div class="lb-hwh"><b>✍️ Нові слова розділу · ${hard.length}</b><button class="btn small accent" data-a="all">＋ Усі в зошит</button></div><div class="lb-hwl">${hard.map(f => `<button class="lb-hwi ${st().nb[f.base] ? "in" : ""}" data-w="${esc(f.base)}" style="--hc:${LCOL[f.lvl]}"><span>${esc(f.base)}</span><small>${esc(f.uk)}</small><i>${f.lvl}</i></button>`).join("")}</div></div>` : `<p>У цьому розділі для тебе немає слів вищого рівня. Спробуй книжку на крок складнішу.</p>`}
-        <div class="lb-q"><span class="lb-qk">🤔 Чи зрозуміла ти розділ?</span><div class="lb-qq sent" data-s="${esc(c.q[0])}">${A.tokenize(c.q[0])}</div><div class="lb-opts">${o.map((x, j) => `<button class="lb-opt" data-j="${j}">${esc(x.t)}</button>`).join("")}</div><div class="lb-qr"></div></div></div>`;
+        ${hard.length ? `<div class="lb-hw"><div class="lb-hwh"><b>✍️ Нові слова розділу · ${hard.length}</b><button class="btn small accent" data-a="all">＋ Усі в зошит</button></div><div class="lb-hwl">${hard.map(f => `<button class="lb-hwi ${st().nb[f.base] ? "in" : ""}" data-w="${esc(f.base)}" style="--hc:${LCOL[f.lvl]}"><span>${esc(f.base)}</span><small class="tuk">${esc(f.uk)}</small><i>${f.lvl}</i></button>`).join("")}</div></div>` : `<p>У цьому розділі для тебе немає слів вищого рівня. Спробуй книжку на крок складнішу.</p>`}
+        ${o ? `<div class="lb-q"><span class="lb-qk">🤔 Чи зрозуміла ти розділ?</span><div class="lb-qq sent" data-s="${esc(c.q[0])}">${A.tokenize(c.q[0])}</div><div class="lb-opts">${o.map((x, j) => `<button class="lb-opt" data-j="${j}">${esc(x.t)}</button>`).join("")}</div><div class="lb-qr"></div></div>`
+          : `<div class="lb-q"><span class="lb-qk">📖 Цю частину розділу дочитано. Питання буде в кінці розділу.</span><div class="lb-row"><button class="btn accent" data-a="part">✓ Позначити прочитаною</button></div><div class="lb-qr"></div></div>`}</div>`;
       box.scrollIntoView && box.scrollIntoView({ block: "start", behavior: "smooth" });
       const addW = f => { const ctx = sents(c.text).find(x => new RegExp("\\b" + f.base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(x)) || ""; note(f.base, ctx.trim(), `📚 ${b.title} · розд. ${n + 1}`); };
       box.onclick = e => {
         const w = e.target.closest(".lb-hwi"); if (w) { const f = hard.find(x => x.base === w.dataset.w); if (f) { addW(f); w.classList.add("in"); A.speak(f.base, false); } return; }
         if (e.target.closest('[data-a="all"]')) { hard.forEach(addW); box.querySelectorAll(".lb-hwi").forEach(x => x.classList.add("in")); toastSoft(`✍️ ${hard.length} слів у зошиті й на повторенні`); return; }
-        const op = e.target.closest(".lb-opt"); if (op && !box.dataset.lock) { box.dataset.lock = 1; const j = +op.dataset.j, ok = o[j].ok;
-          box.querySelectorAll(".lb-opt").forEach((x, k) => { if (o[k].ok) x.classList.add("ok"); else if (k === j) x.classList.add("no"); });
+        const op = e.target.closest(".lb-opt") || e.target.closest('[data-a="part"]'); if (op && !box.dataset.lock) { box.dataset.lock = 1; const j = +op.dataset.j, ok = o ? o[j].ok : true;
+          if (o) box.querySelectorAll(".lb-opt").forEach((x, k) => { if (o[k].ok) x.classList.add("ok"); else if (k === j) x.classList.add("no"); }); else op.disabled = true;
           const was = s.ch[n] != null; s.ch[n] = Math.max(s.ch[n] || 0, ok ? 1 : 0); const doneBook = Object.keys(s.ch).length >= b.ch.length && !s.fin;
           const coins = (was ? 0 : 3) + (ok ? 1 : 0) + (doneBook ? 15 : 0); if (doneBook) s.fin = A.today();
           try { if (coins && A.GAME && A.GAME.addCoins) A.GAME.addCoins(coins); } catch (er) {}
           try { A.ANALYSIS && A.ANALYSIS.skill("read", ok ? 1 : 0, 1); } catch (er) {}
           A.bump && A.bump("read"); A.persist(); A.refreshChrome && A.refreshChrome();
           const nx = b.ch[n + 1];
-          $(".lb-qr", box).innerHTML = `<p class="${ok ? "ok" : "no"}">${ok ? "Правильно ✓" : "Не зовсім. Правильна відповідь підсвічена."}${coins ? ` +${coins} 🪙` : ""}</p>${doneBook ? `<p class="lb-fin">📕 Книжку прочитано повністю! Так тримати.</p>` : ""}
+          $(".lb-qr", box).innerHTML = `<p class="${ok ? "ok" : "no"}">${!o ? "Частину прочитано ✓" : ok ? "Правильно ✓" : "Не зовсім. Правильна відповідь підсвічена."}${coins ? ` +${coins} 🪙` : ""}</p>${doneBook ? `<p class="lb-fin">📕 Книжку прочитано повністю! Так тримати.</p>` : ""}
             <div class="lb-row">${nx ? `<button class="btn accent" data-go="library~${b.id}~${n + 1}">Розділ ${n + 2}: ${esc(nx.t)} →</button>` : `<button class="btn accent" data-go="library">📚 Обрати нову книжку</button>`}<button class="btn ghost" data-go="notebook">✍️ Мій зошит</button><button class="btn ghost" data-go="library~${b.id}">Зміст</button></div>`;
         }
       };
@@ -175,16 +190,20 @@
       <p class="lb-lead">Сюди саме записується кожне слово, яке ти торкаєшся в книжці, сцені чи тексті, разом з реченням, де воно було. Усі ці слова вже стоять на повторенні: 8 зустрічей (сьогодні, через 1, 3, 5, 7, 14, 21 і 30 днів), потім раз на місяць.</p>
       <div class="lb-nbtop"><div><span class="num">${all.length}</span><small>слів у зошиті</small></div><button class="btn accent" data-go="review">🔁 Повторити зараз${due ? ` · ${due}` : ""}</button><button class="btn ghost" data-go="library">📚 Бібліотека</button></div>
       <div class="lb-tabs">${[["all", "Усі", all.length], ["book", "📚 Книжки", all.filter(x => srcK(x) === "book").length], ["scene", "🎬 Сцени", all.filter(x => srcK(x) === "scene").length], ["text", "📖 Тексти", all.filter(x => srcK(x) === "text").length]].map(([k, t, n]) => `<button data-f="${k}" aria-pressed="${(f || "all") === k}">${t} <small>${n}</small></button>`).join("")}</div>
-      ${list.length ? `<div class="lb-nb">${list.map(x => { const uk = x.uk || ukOf(x.en); const re = new RegExp("\\b(" + x.en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*)", "i"); const ctx = x.ctx ? esc(x.ctx.length > 170 ? x.ctx.slice(0, 170) + "…" : x.ctx).replace(re, "<mark>$1</mark>") : ""; return `<div class="lb-nbi" style="--hc:${LCOL[x.lvl] || "#94a3b8"}"><div class="lb-nbw"><button class="lb-nbs" data-say="${esc(x.en)}">🔊</button><b>${esc(x.en)}</b>${x.lvl ? `<i>${x.lvl}</i>` : ""}<span>${esc(uk || "переклад у картці слова")}</span><button class="lb-nbx" data-del="${esc(x.k)}" aria-label="Прибрати із зошита">×</button></div>${ctx ? `<div class="lb-nbc">${ctx}</div>` : ""}<small>${esc(x.src || "")} · ${esc(x.d || "")}${x.n > 1 ? ` · торкалась ${x.n} рази` : ""}</small></div>`; }).join("")}</div>`
+      ${list.length ? `<div class="lb-nb">${list.map(x => { const uk = x.uk || ukOf(x.en); const re = new RegExp("\\b(" + x.en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*)", "i"); const ctx = x.ctx ? esc(x.ctx.length > 170 ? x.ctx.slice(0, 170) + "…" : x.ctx).replace(re, "<mark>$1</mark>") : ""; return `<div class="lb-nbi" style="--hc:${LCOL[x.lvl] || "#94a3b8"}"><div class="lb-nbw"><button class="lb-nbs" data-say="${esc(x.en)}">🔊</button><b>${esc(x.en)}</b>${x.lvl ? `<i>${x.lvl}</i>` : ""}<span class="tuk">${esc(uk || "переклад у картці слова")}</span><button class="lb-nbx" data-del="${esc(x.k)}" aria-label="Прибрати із зошита">×</button></div>${ctx ? `<div class="lb-nbc">${ctx}</div>` : ""}<small>${esc(x.src || "")} · ${esc(x.d || "")}${x.n > 1 ? ` · торкалась ${x.n} рази` : ""}</small></div>`; }).join("")}</div>`
         : `<div class="lb-empty"><b>Зошит поки порожній</b><p>Відкрий книжку в Бібліотеці або сцену й торкнись незнайомого слова. Воно з'явиться тут.</p><button class="btn accent" data-go="library">📚 Відкрити бібліотеку</button></div>`}</div>`;
     host.onclick = e => { const t = e.target.closest("[data-f]"); if (t) return notebook(host, t.dataset.f); const s = e.target.closest("[data-say]"); if (s) A.speak(s.dataset.say, false);
       const d = e.target.closest("[data-del]"); if (d) { delete l.nb[d.dataset.del]; A.persist(); notebook(host, f); } };
   }
 
   EXTRA.library = (host, arg) => { saying++; const [id, ch] = String(arg || "").split("~"), b = BOOKS.find(x => x.id === id);
-    if (!b) return shelf(host, LV.includes(id) || id === "all" ? id : "for"); if (ch != null && ch !== "") return chapter(host, b, +ch); bookPage(host, b); };
+    if (!b) return shelf(host, LV.includes(id) || id === "all" ? id : "for");
+    const draw = () => (ch != null && ch !== "") ? chapter(host, b, +ch) : bookPage(host, b);
+    if (b.ch.every(c => c.text != null)) return draw();
+    host.innerHTML = `<div class="ld-wait" role="status"><i></i><span>Відкриваю книжку «${esc(b.title)}»…</span></div>`; const my = location.hash;
+    loadText(b).then(() => { if (host.isConnected && location.hash === my) draw(); }, () => { if (host.isConnected) host.innerHTML = `<div class="lb-wrap"><button class="lb-back" data-go="library">‹ Уся бібліотека</button><div class="lb-empty"><b>Не вдалося відкрити книжку</b><p>Перевір інтернет і спробуй ще раз.</p><button class="btn accent" data-go="library~${b.id}">Спробувати ще раз</button></div></div>`; }); };
   EXTRA.notebook = (host, arg) => notebook(host, arg);
-  A.LIB = { books: BOOKS, info, note, hardOf };
+  A.LIB = { books: BOOKS, info, note, hardOf, loadText };
 
   /* menus: Практика → Бібліотека (after Сцени), Слова → Мій зошит */
   try { const P = A.HUBS && A.HUBS.practice; if (P && !P.some(x => x[0] === "library")) { const i = P.findIndex(x => x[0] === "scenes"); P.splice(i + 1, 0, ["library", "📚 Бібліотека"]); }
@@ -239,6 +258,11 @@
   .lb-stage.turn-next .lb-pg { animation: lbIn .35s ease both; } .lb-stage.turn-prev .lb-pg { animation: lbIn2 .35s ease both; } @keyframes lbIn { from { opacity: 0; transform: translateX(24px) rotateY(-8deg); } } @keyframes lbIn2 { from { opacity: 0; transform: translateX(-24px) rotateY(8deg); } }
   .lb-pg { position: relative; min-height: 420px; padding: 30px 32px 40px; background: linear-gradient(90deg, rgba(0,0,0,.06), transparent 6%), #fdf8ef; color: #2b2118; font-family: Georgia, "Times New Roman", serif; font-size: 17.5px; line-height: 1.75; box-shadow: 0 14px 34px rgba(0,0,0,.35); border-radius: 4px 14px 14px 4px; }
   .lb-stage.spread .lb-pg:first-child { border-radius: 14px 2px 2px 14px; background: linear-gradient(270deg, rgba(0,0,0,.08), transparent 6%), #fdf8ef; }
+  .st-fable.lb-cv { background: radial-gradient(circle at 70% 22%, #fef08a 0 7%, transparent 8%), linear-gradient(165deg, #f59e0b, #ea580c 55%, #9a3412); } .st-fable .lb-orn { border: 2px dashed #fef3c7; }
+  .st-jungle.lb-cv { background: radial-gradient(circle at 25% 80%, rgba(163,230,53,.55), transparent 40%), radial-gradient(circle at 80% 20%, #fde047 0 5%, transparent 6%), linear-gradient(170deg, #15803d, #14532d 60%, #052e16); } .st-jungle .lb-orn { border-color: #bef264; }
+  .st-mystery.lb-cv { background: radial-gradient(circle at 50% 25%, rgba(148,163,184,.45), transparent 45%), linear-gradient(180deg, #1e293b, #312e81 55%, #020617); } .st-mystery .lb-orn { border: 3px double #a5b4fc; } .st-mystery .lb-cv-t { color: #e0e7ff; }
+  .lb-cv-og { position: absolute; top: 7px; left: 8px; background: rgba(255,255,255,.92); color: #1d1410; font: 800 8.5px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 99px; } .lb-cv.big .lb-cv-og { font-size: 11px; }
+  .lb-src { font-size: 13px; opacity: .85; padding: 8px 12px; border-radius: 12px; background: rgba(250,204,21,.1); border: 1px solid rgba(250,204,21,.3); }
   .lb-pg.st-gothic { background-color: #f3ece0; } .lb-pg.st-cyber { background: #0f1424; color: #d8e6ff; } .lb-pg.st-detective { background-color: #f6efe2; }
   .lb-pg p { margin: 0 0 14px; font-family: Georgia, "Times New Roman", serif; } .lb-pg p .w, .lb-pg p .sent { font-family: inherit; } .lb-dc::first-letter { float: left; font-size: 3.4em; line-height: .9; padding: 4px 8px 0 0; color: #b45309; font-weight: 700; } .st-cyber .lb-dc::first-letter { color: #22d3ee; }
   .lb-cht { text-align: center; margin-bottom: 16px; } .lb-cht small { letter-spacing: .2em; text-transform: uppercase; font-size: 11px; opacity: .6; } .lb-cht h3 { font-family: Georgia, serif; font-size: 24px; font-weight: 700; margin-top: 4px; }

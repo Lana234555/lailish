@@ -27,7 +27,7 @@
     });
   }
   async function say(text, bub, keep) {
-    text = String(text || "").replace(/\s+/g, " ").trim(); if (!text) return;
+    text = String(text || "").replace(/\s+/g, " ").trim(); if (!text || (window.isMuted && window.isMuted())) return;
     const my = ++run; lastSpeak = Date.now(); if (!keep) queue.length = 0;
     const [voice, rate0] = A.MASCOT.voice(), rate = Math.min(1.4, Math.max(.75, (rate0 || 1) * .95));
     talk(true); if (bub !== false) bubble(bub || [text, ""]);

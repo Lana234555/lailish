@@ -138,7 +138,7 @@
   const origHome = A.onHome;
   // every character has its own voice (Claude voice + speed) and a greeting
   const VOICE = { bip: ["glassy", 1.1, "Beep boop! Hi Lana, I'm Bip. Shall we practise some English?"], cat: ["airy", 1.05, "Meow! Hi Lana, I'm Murka. Let's chat about music!"], fox: ["rounded", 1, "Hey Lana! I'm Fox. Ready for a clever little English chat?"],
-    panda: ["buttery", .9, "Hello Lana. I'm Panda. Let's take it slow and draw with words."], owl: ["rounded", .85, "Good day, Lana. Professor Hoo here. Shall we review some grammar?"], penguin: ["airy", 1.15, "Brr, hi Lana! I'm Pingy. Let's warm up with some English!"],
+    panda: ["buttery", .9, "Hello Lana. I'm Panda. Let's take it slow and draw with words."], owl: ["buttery", .85, "Good day, Lana. Professor Hoo here. Shall we review some grammar?"], penguin: ["airy", 1.15, "Brr, hi Lana! I'm Pingy. Let's warm up with some English!"],
     artist: ["airy", 1, "Hi Lana! I'm Sophie. Tell me about your latest sketch!"], music: ["buttery", 1.05, "Yo Lana! I'm Max. What are you listening to today?"], cloud: ["airy", .9, "Hello, Lana. I'm Cloudy. Let's float through some easy English."], dino: ["glassy", .95, "Rawr! Hi Lana, I'm Dinky. Let's stomp through new words!"], classic: ["buttery", 1, "Hey Lana! Wanna chat?"] };
   H3.forEach(h => { VOICE["3d-" + h.id] = [h.voice[0], h.voice[1], h.hello]; });
   const voiceOf = id => VOICE[id] || VOICE.classic;
@@ -160,20 +160,25 @@
     addEventListener("pointermove", mv, { passive: true });
     // position
     const big = () => true, apply = () => { if (POS) { const x = Math.max(0, Math.min(100 - h.offsetWidth / innerWidth * 100, POS.x)), y = Math.max(0, Math.min(100 - h.offsetHeight / innerHeight * 100, POS.y)); h.style.left = x + "vw"; h.style.top = y + "vh"; h.style.right = h.style.bottom = "auto"; h.style.transform = "none"; } };
+    // Lana 12-16: on load it sits in the bottom-left corner of the main frame (not over the menu, never off screen)
+    const corner = () => { if (POS || innerWidth <= 980) return; const st = document.getElementById("stage"); if (!st) return; const r = st.getBoundingClientRect(); if (!r.width) return;
+      h.style.left = Math.round(r.left + 16) + "px"; h.style.top = "auto"; h.style.right = "auto"; h.style.bottom = Math.max(54, Math.round(innerHeight - r.bottom + 54)) + "px"; };
+    if (!h._corner) { h._corner = 1; addEventListener("resize", () => { const hh = document.getElementById("robotHost"); if (hh && hh._cornerFn) hh._cornerFn(); }); }
+    h._cornerFn = corner; corner(); requestAnimationFrame(corner);
     apply(); h.classList.add("m-drag"); h.classList.toggle("moved", !!POS);
     // click = say hello in its voice; second click (or the button) = chat; drag = move
     let down = null, moved = false, greeted = 0;
     svg.addEventListener("pointerdown", e => { if (!big()) return; const br = h.getBoundingClientRect(); down = { x: e.clientX, y: e.clientY, l: br.left, t: br.top }; moved = false; svg.setPointerCapture(e.pointerId); });
     svg.addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!moved && Math.hypot(dx, dy) < 6) return; moved = true; h.classList.add("dragging");
-      const W = innerWidth, H = innerHeight, nl = Math.max(0, Math.min(W - h.offsetWidth, down.l + dx)), nt = Math.max(0, Math.min(H - h.offsetHeight, down.t + dy));
-      POS = { x: nl / W * 100, y: nt / H * 100 }; apply(); });
+      const st = innerWidth > 980 && document.getElementById("stage"), R = st ? st.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight }; /* Lana 12-16: stays inside the city square */ const nl = Math.max(R.left + 8, Math.min(R.right - h.offsetWidth - 8, down.l + dx)), nt = Math.max(R.top + 8, Math.min(R.bottom - h.offsetHeight - 48, down.t + dy));
+      POS = { x: nl / innerWidth * 100, y: nt / innerHeight * 100 }; apply(); });
     svg.addEventListener("pointerup", () => { if (!down) return; down = null; h.classList.remove("dragging"); if (moved) h.classList.add("moved"); });
     const tap = () => { if (moved) { moved = false; return; } const now = Date.now(); if (now - greeted < 8000) { go("chat"); return; } greeted = now; say(id); if (bubble) { bubble.textContent = "Натисни ще раз, щоб поговорити 💬"; } };
     svg.addEventListener("click", tap); svg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("chat"); } });
     if (!h.querySelector(".m-tools")) h.insertAdjacentHTML("beforeend", `<div class="m-tools"><button class="m-swap" data-mgo="mascot" aria-label="Змінити персонажа" data-tip="Змінити персонажа"><i>🎭</i></button><button class="m-swap" data-mgo="chat" aria-label="Чат англійською" data-tip="Чат англійською"><i>💬</i></button><button class="m-swap" id="mReset" aria-label="Повернути в куточок" data-tip="Повернути в куточок"><i>↺</i></button></div>`);
     // the helper lives on <body> (outside the page), so its buttons navigate by themselves
     h.querySelectorAll("[data-mgo]").forEach(b => b.onclick = e => { e.stopPropagation(); go(b.dataset.mgo); });
-    const rs = h.querySelector("#mReset"); if (rs) rs.onclick = e => { e.stopPropagation(); POS = null; h.removeAttribute("style"); h.classList.remove("moved"); };
+    const rs = h.querySelector("#mReset"); if (rs) rs.onclick = e => { e.stopPropagation(); POS = null; h.removeAttribute("style"); h.classList.remove("moved"); corner(); };
   };
 
   // tiers: free for everyone, bought with coins, unlocked by stars (the most wanted ones)
@@ -187,7 +192,7 @@
   const isOpen = id => { const t = TIER[id] || 0; return !t || (typeof t === "number" ? !!gst().owned["m:" + id] : starsN() >= t.s); };
   EXTRA.mascot = host => {
     const cur = getId(), g = gst(), sN = starsN();
-    const groups = [["🎬 Живі герої · за зірки", "Живі мультяшні герої: моргають, говорять, стежать за курсором. Відкриваються самі, коли набереш потрібну кількість зірок. Зірки не витрачаються.", M.filter(m => m.hero).sort((a, b) => TIER[a.id].s - TIER[b.id].s)], ["🆓 Безкоштовні", "Можна взяти одразу.", M.filter(m => !TIER[m.id] && !m.hero)], ["🪙 За монети", "Купуєш один раз, і персонаж твій назавжди. Найкрутіші коштують найбільше.", M.filter(m => !m.hero && typeof TIER[m.id] === "number" && TIER[m.id]).sort((a, b) => TIER[a.id] - TIER[b.id])]].filter(g => g[2].length);
+    const groups = [["🆓 Безкоштовні", "Можна взяти одразу.", M.filter(m => !TIER[m.id] && !m.hero)], ["🪙 За монети", "Купуєш один раз, і персонаж твій назавжди. Найкрутіші коштують найбільше.", M.filter(m => !m.hero && typeof TIER[m.id] === "number" && TIER[m.id]).sort((a, b) => TIER[a.id] - TIER[b.id])], ["🎬 Живі герої · за зірки", "Живі мультяшні герої: моргають, говорять, стежать за курсором. Відкриваються самі, коли набереш потрібну кількість зірок. Зірки не витрачаються.", M.filter(m => m.hero).sort((a, b) => TIER[a.id].s - TIER[b.id].s)]].filter(g => g[2].length);
     const card = (m, i) => { const t = TIER[m.id] || 0, open = isOpen(m.id), on = m.id === cur;
       const tag = !t ? `<span class="m-tier free">безкоштовно</span>` : open ? `<span class="m-tier own">твій ✓</span>` : typeof t === "number" ? (rankNeed(m.id) ? `<span class="m-tier star">🔒 ${rankNeed(m.id)[1]} · ${t} 🪙</span>` : `<span class="m-tier coin">${t} 🪙</span>`) : `<span class="m-tier star">🔒 ${t.s} ★ · у тебе ${sN}</span>`;
       return `<button class="m-card ${on ? "on" : ""} ${open ? "" : "locked"}" data-m="${m.id}"><span class="m-n">${i + 1}</span><div class="m-pic">${m.svg ? svgOf(m, "robot m-svg", m.name) : `<div class="m-old"></div>`}</div><b>${esc(m.name)}</b><span class="muted">${esc(m.note)}</span>${tag}<span class="m-pick">${on ? "Обрано ✓" : open ? "Обрати" : typeof t === "number" ? `Купити за ${t} 🪙` : "Як відкрити?"}</span><span class="m-say" data-say="${m.id}" role="button" tabindex="0">🔊 Голос</span></button>`; };
@@ -206,6 +211,9 @@
   };
 
   const css = document.createElement("style"); css.textContent = `
+  /* perf (Lana 12-16, weak laptops): in the picker only the card under the pointer and the chosen one move */
+  .m-grid .m-card:not(:hover):not(.on), .m-grid .m-card:not(:hover):not(.on) *, .m-grid .m-card:not(:hover):not(.on) *::before, .m-grid .m-card:not(:hover):not(.on) *::after, .m-grid .m-card:not(:hover):not(.on)::after, .m-grid .m-card:not(:hover):not(.on)::before { animation-play-state: paused !important; }
+  .m-card { content-visibility: auto; contain-intrinsic-size: auto 340px; }
   .m-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 18px; }
   .m-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 12px 16px; border-radius: 22px; border: 1px solid var(--line-soft, rgba(255,255,255,.14)); background: var(--glass-in, rgba(255,255,255,.06)); color: inherit; cursor: pointer; text-align: center; transition: border-color .2s, transform .2s; }
   .m-card:hover { transform: translateY(-3px); border-color: var(--acc, #a78bfa); } .m-card.on { border-color: #f472b6; box-shadow: 0 0 0 2px rgba(244,114,182,.45); }

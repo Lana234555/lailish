@@ -61,9 +61,69 @@
     sweep: ["Street cleaner Ann", "Good morning! Let's sweep away some mistakes.", "Доброго ранку! Виметемо кілька помилок.", "weakquiz"],
     post: ["Postman Bob", "A letter for you! Read the words and choose.", "Тобі лист! Прочитай слова й обери.", "words"]
   };
+  /* heroes of the week: a new hero every Monday (after St Nicholas), 3 tasks each, the week runs Monday to Sunday */
+  const HERO_T = {
+    ava: { say: ["Hi, I'm Ava! I travel around the world. Will you help me pack for my next trip?", "Привіт, я Ава! Я мандрую світом. Допоможеш зібратися в наступну подорож?"],
+      words: [["suitcase", "валіза"], ["map", "карта"], ["ticket", "квиток"], ["passport", "паспорт"], ["journey", "подорож"], ["mountain", "гора"], ["island", "острів"], ["compass", "компас"]],
+      sents: [["I ___ to Italy last summer.", ["went", "go", "goes"], 0], ["Is this your passport? Yes, it ___.", ["is", "are", "am"], 0], ["The mountain is ___ than the hill.", ["higher", "high", "highest"], 0], ["We ___ going to visit Paris next week.", ["are", "is", "be"], 0], ["Have you ever ___ to an island?", ["been", "go", "went"], 0]] },
+    otto: { say: ["Hello! I'm Otto, an inventor. I build websites and robots. Let's learn some tech words!", "Привіт! Я Отто, винахідник. Я роблю сайти й роботів. Вивчімо технічні слова!"],
+      words: [["website", "вебсайт"], ["button", "кнопка"], ["screen", "екран"], ["keyboard", "клавіатура"], ["invention", "винахід"], ["code", "код"], ["battery", "батарейка"], ["update", "оновлення"]],
+      sents: [["My new laptop is ___ than the old one.", ["faster", "fast", "fastest"], 0], ["Click ___ the button to start.", ["on", "in", "at"], 0], ["I ___ a website yesterday.", ["built", "build", "builds"], 0], ["Can you ___ me with this code?", ["help", "helps", "helping"], 0], ["This is the ___ robot in the city!", ["smartest", "smarter", "smart"], 0]] },
+    nova: { say: ["Yo! I'm DJ Nova. Music makes everything better. Ready for some music words?", "Йо! Я діджей Нова. З музикою все краще. Готова до музичних слів?"],
+      words: [["song", "пісня"], ["drum", "барабан"], ["guitar", "гітара"], ["beat", "ритм"], ["concert", "концерт"], ["singer", "співак"], ["loud", "гучний"], ["quiet", "тихий"]],
+      sents: [["She ___ the guitar every day.", ["plays", "play", "playing"], 0], ["This song is ___ than that one.", ["louder", "loud", "loudest"], 0], ["We ___ to a concert last night.", ["went", "go", "gone"], 0], ["I'm ___ to music right now.", ["listening", "listen", "listens"], 0], ["Do you like ___? Yes, I love it!", ["dancing", "dance", "danced"], 0]] },
+    iris: { say: ["Hi! I'm Iris, a painter. Colours are my friends. Let's paint with English words!", "Привіт! Я Айріс, художниця. Кольори мої друзі. Малюймо англійськими словами!"],
+      words: [["brush", "пензлик"], ["paint", "фарба"], ["picture", "картина"], ["pencil", "олівець"], ["colour", "колір"], ["draw", "малювати"], ["artist", "художник"], ["sketch", "ескіз"]],
+      sents: [["I ___ drawing a cat now.", ["am", "is", "are"], 0], ["Her picture is ___ than mine.", ["more colourful", "colourfuller", "most colourful"], 0], ["He ___ a beautiful portrait last week.", ["painted", "paints", "paint"], 0], ["Can you pass me the ___, please? I want to draw.", ["pencil", "spoon", "ticket"], 0], ["Mix blue and yellow, and you ___ green.", ["get", "gets", "got"], 0]] },
+    max: { say: ["Good evening. I'm Detective Max. A cake has disappeared from the bakery! Help me ask the right questions.", "Добрий вечір. Я детектив Макс. З пекарні зник торт! Допоможи поставити правильні питання."],
+      words: [["clue", "доказ, підказка"], ["thief", "злодій"], ["witness", "свідок"], ["question", "питання"], ["footprint", "слід"], ["secret", "таємниця"], ["truth", "правда"], ["mystery", "загадка"]],
+      sents: [["Where ___ you at 8 o'clock yesterday?", ["were", "was", "are"], 0], ["___ did you see? I saw a man in a red hat.", ["What", "Where", "When"], 0], ["The thief ___ through the window.", ["ran", "run", "runs"], 0], ["Did you ___ the cake? No, I didn't!", ["take", "took", "taken"], 0], ["This is the ___ case of my life!", ["strangest", "stranger", "strange"], 0]] },
+    zoe: { say: ["Hello from space! I'm Zoe, an astronaut. Let's fly to the stars with English!", "Привіт із космосу! Я Зої, астронавтка. Полетімо до зірок з англійською!"],
+      words: [["planet", "планета"], ["star", "зірка"], ["moon", "місяць"], ["rocket", "ракета"], ["space", "космос"], ["Earth", "Земля"], ["gravity", "гравітація"], ["sun", "сонце"]],
+      sents: [["Jupiter is ___ than Earth.", ["bigger", "big", "biggest"], 0], ["The rocket ___ off at 9 am tomorrow.", ["will take", "took", "takes off"], 0], ["There ___ many stars in the sky.", ["are", "is", "be"], 0], ["The Sun is the ___ star to us.", ["closest", "closer", "close"], 0], ["I have ___ been to the Moon. Not yet!", ["never", "ever", "already"], 0]] },
+    kofi: { say: ["Hi! I'm Kofi from the city zoo. The animals are hungry. Can you help me feed them?", "Привіт! Я Кофі з міського зоопарку. Тварини голодні. Допоможеш їх нагодувати?"],
+      words: [["giraffe", "жираф"], ["monkey", "мавпа"], ["elephant", "слон"], ["lion", "лев"], ["parrot", "папуга"], ["tail", "хвіст"], ["feed", "годувати"], ["cage", "клітка"]],
+      sents: [["The giraffe is ___ animal in the zoo.", ["the tallest", "taller", "tall"], 0], ["Monkeys ___ bananas.", ["love", "loves", "loving"], 0], ["Look! The lion ___ now.", ["is sleeping", "sleeps", "sleep"], 0], ["An elephant is ___ than a mouse.", ["heavier", "heavy", "heaviest"], 0], ["The parrot can ___ English!", ["speak", "speaks", "spoke"], 0]] },
+    wren: { say: ["Greetings! I'm Wren, the weather wizard. Rain, sun or snow? Let's talk about the weather!", "Вітаю! Я Рен, чарівник погоди. Дощ, сонце чи сніг? Поговорімо про погоду!"],
+      words: [["rain", "дощ"], ["cloud", "хмара"], ["wind", "вітер"], ["storm", "гроза, буря"], ["rainbow", "веселка"], ["umbrella", "парасолька"], ["sunny", "сонячний"], ["foggy", "туманний"]],
+      sents: [["It's ___ today. Take an umbrella!", ["raining", "rain", "rains"], 0], ["Today is ___ than yesterday.", ["colder", "cold", "coldest"], 0], ["It ___ a lot last winter.", ["snowed", "snows", "snow"], 0], ["Tomorrow it ___ be sunny.", ["will", "is", "was"], 0], ["What's the weather ___ today?", ["like", "likes", "liking"], 0]] },
+    bella: { say: ["Come on, champion! I'm Coach Bella. A healthy body loves English too. Let's train!", "Ну ж бо, чемпіонко! Я тренерка Белла. Здорове тіло теж любить англійську. Тренуймося!"],
+      words: [["ball", "м'яч"], ["team", "команда"], ["run", "бігати"], ["jump", "стрибати"], ["win", "перемагати"], ["goal", "гол, мета"], ["coach", "тренер"], ["match", "матч"]],
+      sents: [["Our team ___ the match yesterday!", ["won", "win", "wins"], 0], ["She runs ___ than me.", ["faster", "fast", "fastest"], 0], ["I go ___ every Saturday.", ["swimming", "swim", "swam"], 0], ["You ___ drink water after training.", ["should", "shouldn't", "aren't"], 0], ["How often ___ you play football?", ["do", "does", "are"], 0]] },
+    hana: { say: ["Hello, I'm Doctor Hana. Let's learn how to say what hurts and how to stay healthy.", "Привіт, я лікарка Хана. Вчімося казати, що болить, і як бути здоровою."],
+      words: [["headache", "головний біль"], ["medicine", "ліки"], ["healthy", "здоровий"], ["fever", "температура"], ["cough", "кашель"], ["rest", "відпочинок"], ["hospital", "лікарня"], ["tooth", "зуб"]],
+      sents: [["I have ___ headache.", ["a", "an", "the"], 0], ["You should ___ more water.", ["drink", "drinks", "drank"], 0], ["My throat ___ .", ["hurts", "hurt", "hurting"], 0], ["Vegetables are ___ than chips.", ["healthier", "healthy", "healthiest"], 0], ["When did you ___ ill? Two days ago.", ["get", "got", "gets"], 0]] },
+    theo: { say: ["Shh... Hello! I'm Theo from the library. Every book is a door to a new world. Let's open some!", "Тс-с... Привіт! Я Тео з бібліотеки. Кожна книжка це двері в новий світ. Відчинімо кілька!"],
+      words: [["book", "книжка"], ["page", "сторінка"], ["story", "історія"], ["author", "автор"], ["chapter", "розділ"], ["library", "бібліотека"], ["borrow", "позичати"], ["fairy tale", "казка"]],
+      sents: [["I'm ___ a very good book now.", ["reading", "read", "reads"], 0], ["This book is ___ than that one.", ["more interesting", "interestinger", "most interesting"], 0], ["Can I ___ this book for a week?", ["borrow", "lend", "borrowed"], 0], ["She ___ three books last month.", ["read", "reads", "reading"], 0], ["Who ___ this story? Mark Twain.", ["wrote", "write", "written"], 0]] },
+    rosa: { say: ["Good morning! I'm Rosa from the farm. My apples are the sweetest! Let's go to the market.", "Доброго ранку! Я Роза з ферми. Мої яблука найсолодші! Ходімо на ринок."],
+      words: [["apple", "яблуко"], ["carrot", "морква"], ["milk", "молоко"], ["cheese", "сир"], ["market", "ринок"], ["fresh", "свіжий"], ["basket", "кошик"], ["honey", "мед"]],
+      sents: [["How ___ apples do you want? Five, please.", ["many", "much", "more"], 0], ["How ___ milk is there? Just a little.", ["much", "many", "lot"], 0], ["These apples are ___ than those.", ["sweeter", "sweet", "sweetest"], 0], ["There ___ some cheese in the fridge.", ["is", "are", "be"], 0], ["I'd like ___ honey, please.", ["some", "any", "many"], 0]] },
+    jack: { say: ["Ladies and gentlemen, this is your pilot Jack! Fasten your seat belts. We are flying into English!", "Пані та панове, говорить ваш пілот Джек! Пристебніть паски. Ми летимо в англійську!"],
+      words: [["airport", "аеропорт"], ["flight", "рейс, політ"], ["gate", "вихід на посадку"], ["luggage", "багаж"], ["seat", "місце"], ["pilot", "пілот"], ["delay", "затримка"], ["boarding pass", "посадковий талон"]],
+      sents: [["The flight ___ at 10:30.", ["leaves", "leave", "leaving"], 0], ["Where ___ gate 5, please?", ["is", "are", "am"], 0], ["Our plane is late. There is a ___.", ["delay", "seat", "gate"], 0], ["I have ___ checked in.", ["already", "yet", "ever"], 0], ["This is the ___ flight I have ever taken!", ["longest", "longer", "long"], 0]] },
+    pearl: { say: ["Ahoy! I'm Captain Pearl. My ship needs a brave crew. Can you sail with me?", "Агов! Я капітанка Перл. Моєму кораблю потрібна смілива команда. Попливеш зі мною?"],
+      words: [["ship", "корабель"], ["sea", "море"], ["wave", "хвиля"], ["treasure", "скарб"], ["sail", "вітрило, пливти"], ["anchor", "якір"], ["shore", "берег"], ["captain", "капітан"]],
+      sents: [["We ___ the treasure yesterday!", ["found", "find", "finds"], 0], ["The waves are ___ today than yesterday.", ["bigger", "big", "biggest"], 0], ["Look! A ship ___ towards us.", ["is sailing", "sails", "sail"], 0], ["If the sea is calm, we ___ sail.", ["will", "would", "are"], 0], ["Pearl is the ___ captain on the sea.", ["bravest", "braver", "brave"], 0]] },
+    bolt: { say: ["Beep! I am Robot Bolt. I like a perfect daily routine. Let's talk about time and days!", "Біп! Я робот Болт. Я люблю ідеальний розпорядок дня. Поговорімо про час і дні!"],
+      words: [["morning", "ранок"], ["evening", "вечір"], ["always", "завжди"], ["never", "ніколи"], ["breakfast", "сніданок"], ["wake up", "прокидатися"], ["early", "рано"], ["late", "пізно"]],
+      sents: [["I ___ up at 7 o'clock every day.", ["get", "gets", "getting"], 0], ["She ___ has breakfast at 8.", ["usually", "yesterday", "tomorrow"], 0], ["What time ___ you go to bed?", ["do", "does", "are"], 0], ["He ___ late for work. Never!", ["is never", "never is", "never"], 0], ["On Sundays I get up ___ than on Mondays.", ["later", "late", "latest"], 0]] },
+    lia: { say: ["Hello, darling! I'm Lia, a fashion designer. Let's choose the perfect outfit in English!", "Привіт, люба! Я Лія, дизайнерка одягу. Оберімо ідеальне вбрання англійською!"],
+      words: [["dress", "сукня"], ["jacket", "куртка"], ["scarf", "шарф"], ["boots", "чоботи"], ["skirt", "спідниця"], ["shirt", "сорочка"], ["fashion", "мода"], ["try on", "приміряти"]],
+      sents: [["Can I ___ this dress?", ["try on", "try", "trying"], 0], ["This jacket is ___ than that one.", ["cheaper", "cheap", "cheapest"], 0], ["She ___ a red scarf today.", ["is wearing", "wears", "wear"], 0], ["These boots ___ too small for me.", ["are", "is", "am"], 0], ["Which dress is ___ beautiful?", ["the most", "more", "most the"], 0]] },
+    jingle: { say: ["Ho-ho! I'm Elf Jingle. Christmas is coming and the gifts are not ready! Help me, please!", "Хо-хо! Я ельф Джингл. Наближається Різдво, а подарунки не готові! Допоможи, будь ласка!"],
+      words: [["gift", "подарунок"], ["ribbon", "стрічка"], ["candle", "свічка"], ["sleigh", "сани"], ["reindeer", "північний олень"], ["wish", "бажання"], ["chimney", "димар"], ["wrap", "загортати"]],
+      sents: [["We ___ wrapping gifts all day!", ["are", "is", "am"], 0], ["This gift is ___ than that one.", ["bigger", "big", "biggest"], 0], ["Santa's reindeer ___ fly!", ["can", "cans", "is"], 0], ["Last year I ___ a red sweater.", ["got", "get", "gets"], 0], ["What do you ___ for Christmas?", ["want", "wants", "wanting"], 0]] },
+    yuki: { say: ["Hello! I'm Yuki. I make the most beautiful snowflakes. Let's make the winter magical!", "Привіт! Я Юкі. Я роблю найгарніші сніжинки. Зробімо зиму чарівною!"],
+      words: [["snowflake", "сніжинка"], ["ice", "лід"], ["frost", "мороз"], ["snowman", "сніговик"], ["skate", "кататися на ковзанах"], ["sledge", "санки"], ["gloves", "рукавички"], ["freezing", "морозний"]],
+      sents: [["Let's ___ a snowman!", ["build", "builds", "built"], 0], ["It's ___ cold. Wear your gloves!", ["very", "many", "much"], 0], ["Children ___ on the ice rink now.", ["are skating", "skate", "skated"], 0], ["Today is the ___ day of the year!", ["coldest", "colder", "cold"], 0], ["Have you ever ___ on a sledge?", ["been", "go", "went"], 0]] },
+    nora: { say: ["Happy New Year! I'm Nora. New year, new goals! What will you learn this year?", "З Новим роком! Я Нора. Новий рік, нові цілі! Що ти вивчиш цього року?"],
+      words: [["goal", "ціль"], ["promise", "обіцянка"], ["fireworks", "феєрверк"], ["midnight", "північ"], ["celebrate", "святкувати"], ["future", "майбутнє"], ["plan", "план"], ["cheers", "будьмо"]],
+      sents: [["This year I ___ learn 1000 new words.", ["will", "am", "did"], 0], ["I'm ___ to read more books.", ["going", "go", "went"], 0], ["We ___ the New Year with our family.", ["celebrated", "celebrate", "celebrates"], 0], ["My English is ___ than last year!", ["better", "good", "best"], 0], ["At midnight everyone ___ «Happy New Year!»", ["shouts", "shout", "shouting"], 0]] }
+  };
   const npcs = Wd.jobs.filter(j => JOBTXT[j.k]).map((j, i) => ({ id: "n" + i, kind: "npc", j, follow: j, x: j.x, y: j.y, z: 1.6 }));
   const parkQ = Wd.bigTree ? { id: "park", kind: "park", x: Wd.bigTree.x - .6, y: Wd.bigTree.y + 2.4, z: 3.4 } : null;
-  const nickQ = { id: "nick", kind: "nick", follow: Wd.nick, x: 20, y: 30, z: 2 };
+  const nickQ = { id: "nick", kind: "nick", follow: Wd.nick, x: 20, y: 30, z: 2 }, heroQ = { id: "hero", kind: "hero", follow: Wd.nick, x: 20, y: 30, z: 2.6 };
 
   /* ---------- walkable grid & path-finding ---------- */
   const CS = .5, GN = Math.round(WS / CS);
@@ -74,7 +134,7 @@
     for (let i = 0; i < 3 && !ok; i++) for (let j = 0; j < 3 && !ok; j++) { const [bx0, bx1] = BR[i], [by0, by1] = BR[j];
       if (!inRect(x, y, bx0, by0, bx1, by1)) continue;
       const lot = inRect(x, y, bx0 + 1.05, by0 + 1.05, bx1 - 1.05, by1 - 1.05);
-      if (!lot) ok = true; else if (i === PARK[0] && j === PARK[1]) { const p = Wd.pond; ok = !(p && Math.hypot(x - p.x, y - p.y) < p.r + .3); } }
+      if (!lot) ok = true; else if (i === PARK[0] && j === PARK[1]) { const p = Wd.pond; const rk = Wd.rink; ok = rk ? !(Math.abs(x - rk.x) < rk.rx + .5 && Math.abs(y - rk.y) < rk.ry + .5) : !(p && Math.hypot(x - p.x, y - p.y) < p.r + .3); } }
     for (const ix of RC) for (const iy of RC) for (const s of [-1, 1]) {
       if (Math.abs(x - (ix + s * ZO)) < .5 && Math.abs(y - iy) < RH + 1) ok = true;
       if (Math.abs(y - (iy + s * ZO)) < .5 && Math.abs(x - ix) < RH + 1) ok = true; }
@@ -115,7 +175,8 @@
       else { q.icon = { review: "↻", wordquiz: "Aa", verbs: "V", cards: "▦", weak: "↑", chat: "💬", listen: "🎧", speak: "🎤", songs: "♪", courses: "📚" }[q.act] || "•"; q.color = LCOL[DIST[q.b.blk.join(",")]]; q.label = q.label0 || (q.label0 = q.label); }
       q.hover = hover === q; out.push(q);
     }
-    for (const n of npcs) { const [name] = JOBTXT[n.j.k]; n.icon = "?"; n.color = "#ffffff"; n.label = name; n.hover = hover === n; out.push(n); }
+    for (const n of npcs) { const [name] = JOBTXT[n.j.k], dn = helpedToday(name); n.icon = dn ? "✓" : "?"; n.color = dn ? "#4ade80" : "#ffffff"; n.ink = dn ? "#052e16" : null; n.label = dn ? name + " · зроблено ✓" : name; n.hover = hover === n; out.push(n); }
+    { const h = A.City.info().hero, T = h && HERO_T[h.id]; if (T) { const p = heroProg(h), k = [1, 2, 3].filter(i => p[i] != null).length; heroQ.icon = k === 3 ? "✓" : h.emo; heroQ.color = k === 3 ? "#4ade80" : "#fde047"; heroQ.ink = "#1b1530"; heroQ.label = `${h.name} · герой тижня · ${k}/3` + (k === 3 ? " ✓" : ""); heroQ.glow = k < 3; heroQ.big = k < 3; heroQ.hover = hover === heroQ; out.push(heroQ); } }
     if (parkQ && A.PARK) { const T = A.PARK.theme(); parkQ.icon = [...T.emo][0]; parkQ.color = "#fde68a"; parkQ.ink = "#422006"; parkQ.label = `Парк: ${T.name} · 4 ігри`; parkQ.glow = true; parkQ.hover = hover === parkQ; out.push(parkQ); }
     if (A.City.info().nik) { nickQ.icon = "🎁"; nickQ.color = "#ef4444"; nickQ.ink = "#fff"; nickQ.label = "St Nicholas"; nickQ.hover = hover === nickQ; nickQ.glow = true; out.push(nickQ); }
     return out;
@@ -287,16 +348,19 @@
   }
   function openStreet(m) {
     if (m.kind === "npc") { const [name, en, uk, type] = JOBTXT[m.j.k], col = "#fde68a";
+      if (helpedToday(name) && !m.again) { showPanel(npcHead(name, "Thank you! You've already helped me today. Come back tomorrow for a new task!", "Дякую! Ти вже допомогла мені сьогодні. Приходь завтра по нове завдання!", "#4ade80") + `<div class="gq-done">✓ Завдання від цього жителя на сьогодні виконано. Значок «?» над ним став зеленою галочкою ✓, а завтра знову з'явиться «?» з новим завданням.</div><div class="gq-row"><button class="btn accent" id="gNo">Далі по місту</button><button class="btn ghost" id="gAg">Пройти ще раз</button></div>`);
+        $("#gNo", panel).onclick = closePanel; $("#gAg", panel).onclick = () => openStreet(Object.assign({}, m, { again: true })); return; }
       if (type === "words" || type === "weakquiz") return wordQuiz({ name, en, uk, col, weak: type === "weakquiz" });
       if (type === "comp") return compQuiz({ name, en, uk, col });
       if (type === "compgap") return compGap({ name, en, uk, col });
       if (type === "mixed") return mixedQuiz({ name, en, uk, col });
       const to = { chat: "chat", songs: "songs", today: "today" }[type];
-      showPanel(npcHead(name, en, uk, col) + `<div class="gq-row"><button class="btn accent" id="gGo">Так, ходімо!</button><button class="btn ghost" id="gNo">Не зараз</button></div>`); $("#gGo", panel).onclick = () => leaveTo(to); $("#gNo", panel).onclick = closePanel; return; }
+      showPanel(npcHead(name, en, uk, col) + `<div class="gq-row"><button class="btn accent" id="gGo">Так, ходімо!</button><button class="btn ghost" id="gNo">Не зараз</button></div>`); $("#gGo", panel).onclick = () => { markHelped(name); leaveTo(to); }; $("#gNo", panel).onclick = closePanel; return; }
     if (m.kind === "park") { const T = A.PARK.theme();
       showPanel(npcHead("Park keeper Holly", "Welcome to the park! We have holiday games today. Choose one!", "Ласкаво просимо в парк! Сьогодні у нас святкові ігри. Обирай!", "#f59e0b")
         + `<div class="gq-tag">${T.emo} ${esc(T.name)} · ігри змінюються зі святами й порами року</div><div class="pk-list">${A.PARK.games().map(g => `<button class="pk-li" data-k="${g.k}"><i>${g.icon}</i><span><b>${esc(g.title)}</b><small>${esc(g.sub)}</small></span></button>`).join("")}</div>`);
       panel.querySelectorAll(".pk-li").forEach(b => b.onclick = () => { closePanel(); A.PARK.play(b.dataset.k); }); return; }
+    if (m.kind === "hero") { const h = A.City.info().hero; if (h && HERO_T[h.id]) heroPanel(h); return; }
     if (m.kind === "nick") { const g = st(), d = A.today(); const got = g.gifts[d];
       const w = pick(allWords()); showPanel(npcHead("St Nicholas", got ? "I've already left a gift for you today. See you tomorrow!" : "Happy St Nicholas Day, Lana! You've been learning so well. Here is a gift for you!", got ? "Я вже залишив тобі подарунок сьогодні. До завтра!" : "Щасливого Миколая, Лано! Ти так гарно вчишся. Ось тобі подарунок!", "#ef4444")
         + (got ? "" : `<div class="gq-gift">🎁 +25 🪙<br><span>Слово дня: <b>${esc(w[0])}</b> — ${esc(w[1])}</span></div>`) + `<div class="gq-row"><button class="btn accent" id="gNo">Thank you!</button></div>`);
@@ -329,6 +393,23 @@
 
   /* side quests from city people: count them, explain what happened, show the next step */
   const nextStage = () => ((G && G.markers) || []).find(q => q.glow && q.kind === "unit") || quests.filter(q => q.kind === "unit" && qOpen(q) && !qDone(q)).sort((a, b) => (a.lvl > b.lvl ? 1 : a.lvl < b.lvl ? -1 : a.n - b.n))[0];
+  const helpedToday = name => { const g = st(); return !!(g.helped && g.helped.d === A.today() && g.helped.who && g.helped.who[name]); };
+  const markHelped = name => { const g = st(), d = A.today(); g.helped = g.helped || {}; if (g.helped.d !== d) g.helped = { d, n: 0, who: {} }; if (!g.helped.who[name]) { g.helped.who[name] = 1; g.helped.n++; } persist(); };
+  const heroKey = h => h.week + "-" + h.id, heroProg = h => { const g = st(); g.heroes = g.heroes || {}; return g.heroes[heroKey(h)] || (g.heroes[heroKey(h)] = {}); };
+  const fmtD = d => d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" });
+  function heroPanel(h) { const T = HERO_T[h.id], p = heroProg(h), col = "#" + h.coat.map(v => v.toString(16).padStart(2, "0")).join("");
+    const TS = [[1, "📝 Слова героя", "Обери англійське слово · 5 питань"], [2, "🧩 Речення", "Встав правильне слово · 5 речень"], [3, "💬 Що це означає?", "Послухай слово й обери переклад · 5 питань"]], k = TS.filter(([i]) => p[i] != null).length;
+    showPanel(npcHead(h.name, T.say[0], T.say[1], col) + `<div class="gq-tag">${h.emo} Герой тижня · до ${fmtD(h.to)} · виконано ${k}/3${k === 3 ? " · ти подружилась з героєм! 🏅" : ""}</div>
+      <div class="gq-units">${TS.map(([i, t, d]) => `<button class="gq-unit ${p[i] != null ? "done" : ""}" data-h="${i}"><i class="gq-n" style="background:${p[i] != null ? "#4ade80" : "#fde047"};color:#1b1530">${p[i] != null ? "✓" : i}</i><span><small>${esc(d)}</small>${esc(t)}</span><b>${p[i] != null ? p[i] + "/5" : ""}</b></button>`).join("")}</div>
+      <p class="gq-p">За кожну правильну відповідь +2 🪙, за всі три завдання ще +30 🪙. Наступного понеділка прийде новий герой з новими завданнями.</p>`);
+    panel.querySelectorAll("[data-h]").forEach(b => b.onclick = () => heroTask(h, +b.dataset.h, col)); }
+  function heroTask(h, i, col) { const T = HERO_T[h.id], W = T.words;
+    const items = i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en }))
+      : i === 2 ? T.sents.map(([q, o, a]) => ({ q, o, a, say: q.replace("___", o[a]) }))
+      : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[1])], a: 0, say: en }));
+    if (i === 3 && A.speak) setTimeout(() => A.speak(items[0].say), 400);
+    runQuiz(items, (r, n) => { const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist();
+      return Object.assign(sideDone(h.name, r, n, earn), { msg: all ? (first ? `Ти виконала всі три завдання героя! ${h.name} тепер твій друг 🏅 (+30 🪙 бонус)` : `${h.name} радіє, що ти повернулась!`) : `${h.name} дякує! Завдання ${i} з 3 виконано ✓` }); }, { name: h.name, col, title: `${h.emo} ${h.name} · завдання ${i}/3` }); }
   function sideDone(name, right, n, coins) {
     const g = st(), d = A.today(); g.helped = g.helped || {}; if (g.helped.d !== d) g.helped = { d, n: 0, who: {} }; if (!g.helped.who[name]) { g.helped.who[name] = 1; g.helped.n++; } persist();
     const nx = nextStage();
@@ -410,6 +491,22 @@
     $("#gNo", panel).onclick = closePanel; $("#gPlay", panel).onclick = () => { delete panel.dataset.lock; draw(); };
   }
 
+  /* ---------- settings inside the city: all sound, city sounds, day / night ---------- */
+  function setPanel() {
+    const Snd = window.lailishSnd, muted = window.isMuted ? window.isMuted() : false, mode = City.getMode(), sOn = Snd && Snd.isOn();
+    const seg = (k, opts, cur) => `<div class="gs-seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    showPanel(`<div class="gq-name">⚙️ Налаштування</div><div class="gs-set">
+      <div class="gs-row"><b>Увесь звук</b><small>Голос персонажа, озвучка слів, місто й музика</small>${seg("mute", [["on", "🔊 Увімкнено"], ["off", "🔇 Вимкнено"]], muted ? "off" : "on")}</div>
+      <div class="gs-row"><b>Звуки міста і музика</b><small>Машини, люди, ковзанка, мелодії</small>${seg("city", [["on", "🎵 Грають"], ["off", "Тиша"]], sOn ? "on" : "off")}</div>
+      <div class="gs-row"><b>День / ніч</b><small>Авто = як у тебе за вікном</small>${seg("day", [["auto", "🕒 Авто"], ["day", "☀️ День"], ["night", "🌙 Ніч"]], mode)}</div>
+      <button class="gs-all">Усі налаштування →</button></div>`);
+    panel.querySelectorAll(".gs-seg button").forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k, v = b.dataset.v;
+      if (k === "mute" && window.setMuted) { window.setMuted(v === "off"); toast(v === "off" ? "Увесь звук вимкнено 🔇" : "Звук увімкнено 🔊"); }
+      if (k === "city" && Snd) { if (v === "on") { if (window.isMuted && window.isMuted()) window.setMuted(false); if (!Snd.isOn()) Snd.start(); } else if (Snd.isOn()) Snd.stop(); try { localStorage.setItem("lana-sound", v); } catch (e) {} const ic = document.getElementById("sndIco"); if (ic) { ic.setAttribute("aria-pressed", v === "on" ? "true" : "false"); ic.classList.toggle("muted", v !== "on"); } }
+      if (k === "day") { City.setMode(v); try { localStorage.setItem("lana-citymode", v); } catch (e) {} toast("Місто: " + ({ auto: "день і ніч за твоїм часом", day: "завжди день", night: "завжди ніч" })[v]); }
+      setPanel(); });
+    panel.querySelector(".gs-all").onclick = () => { closePanel(); go("settings"); };
+  }
   function legend() {
     const row = (ico, bg, ink, t, d) => `<div class="lg-r"><span class="lg-i" style="background:${bg};color:${ink}">${ico}</span><div><b>${t}</b><small>${d}</small></div></div>`, tot = allUnitQuests().length, done = allUnitQuests().filter(qDone).length;
     showPanel(`<div class="gq-name">🗺️ Як грати в місті</div><p class="gq-p">Місто поділене на райони: кожен район це рівень (A1, A2, B1…). Будинки з номерами це етапи. Ти пройшла <b>${done} з ${tot}</b> етапів.</p><div class="lg">
@@ -418,6 +515,8 @@
       ${row("★", "#fbbf24", "#1b1530", "Зірка", "Етап пройдено на всі зірки.")}
       ${row("🔒", "#6b7280", "#fff", "Замочок", "Етап закритий. Відкриється, коли пройдеш попередній номер.")}
       ${row("?", "#fff", "#1b1530", "Знак питання", "Житель міста (пекар, художниця…). Поговори з ним: він дасть коротке завдання й монети.")}
+      ${row("✓", "#4ade80", "#052e16", "Зелена галочка", "Ти вже допомогла цьому жителю сьогодні. Завтра знову з'явиться «?» з новим завданням.")}
+      ${row("🧭", "#fde047", "#1b1530", "Герой тижня", "Особливий гість на тиждень (з понеділка до неділі): 3 завдання, монети й бонус. Щопонеділка приходить новий герой.")}
       ${row("↻", "#5eead4", "#1b1530", "Інші значки", "↻ повторення слів, Aa слова, V дієслова, ▦ картки, 💬 чат, 🎧 слухання, 🎤 вимова, ♪ пісні.")}
       ${row("🪙", "rgba(255,255,255,.1)", "#fff", "Монети й зірки", "Монети за кожне завдання, ★ за якість: 1–3 зірки за етап.")}
       ${row("👤", "rgba(255,255,255,.1)", "#fff", "Мій герой", "Кнопка 👤 вгорі: зміни одяг, зачіску, шапку й кольори.")}</div>
@@ -469,7 +568,7 @@
   function buildHud() {
     hud = document.createElement("div"); hud.id = "gHud"; hud.innerHTML = `
       <div class="g-card g-stats"><div class="g-me">L</div><div><div id="gDist" class="g-dist">Місто</div><div class="g-nums"><span>🪙 <b id="gCoins">0</b></span><span>★ <b id="gStars">0</b></span></div></div></div>
-      <div class="g-card g-tools"><button id="gZin" aria-label="Наблизити">＋</button><button id="gZout" aria-label="Віддалити">－</button><button id="gMap" aria-label="Огляд міста" title="Огляд міста">◎</button><button id="gMe" aria-label="До мене" title="До мене">⌖</button><button id="gLook" class="g-wd" aria-label="Гардероб: змінити вигляд героя" title="Гардероб: змінити вигляд героя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V9"/><path d="M12 9l-9 6.5c-.8.6-.4 1.5.5 1.5h17c.9 0 1.3-.9.5-1.5z"/></svg><span>Гардероб</span></button><button id="gHelp" aria-label="Що означають значки" title="Що означають значки">?</button><button id="gExit" class="g-exit">Вийти</button></div>
+      <div class="g-card g-tools"><button id="gZin" aria-label="Наблизити">＋</button><button id="gZout" aria-label="Віддалити">－</button><button id="gMap" aria-label="Огляд міста" title="Огляд міста">◎</button><button id="gMe" aria-label="До мене" title="До мене">⌖</button><button id="gLook" class="g-wd" aria-label="Гардероб: змінити вигляд героя" title="Гардероб: змінити вигляд героя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V9"/><path d="M12 9l-9 6.5c-.8.6-.4 1.5.5 1.5h17c.9 0 1.3-.9.5-1.5z"/></svg><span>Гардероб</span></button><button id="gSet" aria-label="Налаштування: звук, день і ніч" title="Налаштування: звук, день і ніч"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button id="gHelp" aria-label="Що означають значки" title="Що означають значки">?</button><button id="gExit" class="g-exit">Вийти</button></div>
       <div class="g-hint" id="gHint">Стрілки / WASD — ходити · Пробіл — стрибок · Enter — зайти в будинок · ＋/－ — масштаб. <b>Натисни на номер</b> — завдання відкриється одразу. Кнопка <b>?</b> вгорі пояснює всі значки.</div>
       <div id="gPanel" class="gq" role="dialog" aria-label="Завдання"></div>`;
     document.body.appendChild(hud); panel = side = $("#gPanel", hud);
@@ -478,7 +577,7 @@
     $("#gStage", hud).onclick = () => levelPanel(DIST[curBlock]);
     $("#gZin", hud).onclick = () => zoom = clamp(zoom * 1.25, .9, 4); $("#gZout", hud).onclick = () => zoom = clamp(zoom / 1.25, .9, 4);
     $("#gMap", hud).onclick = () => { zoom = 1; follow = false; focus = [WS / 2, WS / 2]; }; $("#gMe", hud).onclick = () => { follow = true; zoom = Math.max(zoom, 2.2); };
-    $("#gExit", hud).onclick = () => go("home"); $("#gLook", hud).onclick = () => A.WARDROBE ? A.WARDROBE.open() : lookPanel(); $("#gHelp", hud).onclick = legend;
+    $("#gExit", hud).onclick = () => go("home"); $("#gLook", hud).onclick = () => A.WARDROBE ? A.WARDROBE.open() : lookPanel(); $("#gHelp", hud).onclick = legend; $("#gSet", hud).onclick = setPanel;
     setTimeout(() => { const h = $("#gHint", hud); if (h) h.classList.add("fade"); }, 9000);
   }
   function enter() {
@@ -596,6 +695,13 @@
   .gq-x { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
   .gq-npc { display: flex; gap: 12px; align-items: flex-start; margin: 0 30px 12px 0; }
   .gq-ava { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 600 18px Unbounded, sans-serif; color: #1b1530; }
+  .gs-set { display: grid; gap: 12px; } .gs-row { display: grid; gap: 3px; } .gs-row b { font-size: 14px; } .gs-row small { font-size: 12px; color: rgba(255,255,255,.6); }
+  .gs-seg { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; } .gs-seg button { flex: 1; min-height: 38px; padding: 0 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer; } .gs-seg button.on { background: linear-gradient(135deg,#a78bfa,#7dd3fc); color: #1b1530; border-color: transparent; }
+  .gs-all { margin-top: 4px; min-height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: #c4b5fd; font: 600 13px Inter, sans-serif; cursor: pointer; }
+  #gHud .g-tools #gSet svg { width: 18px; height: 18px; vertical-align: middle; }
+  @media (max-width: 640px) { #gHud .g-tools .g-wd span { display: none; } #gHud .g-tools .g-wd { padding: 0 !important; min-width: 36px; justify-content: center; }
+    #gHud .g-tools { top: 10px; left: 8px; right: 8px; justify-content: space-between; gap: 4px; } #gHud .g-tools button { min-width: 36px; height: 36px; } #gHud .g-stats { top: 66px; left: 8px; padding: 6px 14px 6px 6px; } #gHud .g-stage { top: 122px; left: 8px; } #gHud .g-hint { top: 196px; } }
+  .gq-done { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(74,222,128,.14); border: 1px solid rgba(74,222,128,.4); color: #bbf7d0; font-size: 13px; line-height: 1.45; }
   .gq-name { font-size: 12px; color: rgba(255,255,255,.6); margin-bottom: 4px; }
   .gq-say { font-size: 16px; line-height: 1.45; cursor: pointer; } .gq-say:hover { color: #c4b5fd; }
   .gq-tr { margin-top: 6px; border: 0; background: none; color: #7dd3fc; font-size: 12px; padding: 0; cursor: pointer; } .gq-uk { margin-top: 4px; font-size: 13px; color: rgba(255,255,255,.7); }

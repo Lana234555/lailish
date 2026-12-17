@@ -133,6 +133,7 @@
   .hp-ico { font-size: 20px; flex: none; } .hp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .hp-t b { font-weight: 600; font-size: 14.5px; } .hp-t small { opacity: .7; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hp-go { opacity: .5; font-size: 20px; }
   .hp-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .hp-quick button { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 12.5px; cursor: pointer; }
   .hp-play { margin: 0; width: 100%; max-width: 430px; animation: none; }
+  .home2 > .play-btn { margin: 0 !important; } /* Lana 12-16: same gap between «Грати в місті», «Уроки з тічером» and the Smart English card */
   .robot-host.floating { position: fixed; z-index: 60; right: auto; left: 272px; bottom: calc(3vh + 44px); top: auto; transform: none; width: clamp(110px, 11vw, 190px); }
   .robot-host.floating .robot { touch-action: none; }
   @media (max-width: 980px) { .robot-host.floating { position: absolute; width: 92px; top: 290px; bottom: auto; left: 7vw; right: auto; } }

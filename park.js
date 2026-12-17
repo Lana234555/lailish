@@ -23,7 +23,7 @@
       words: W("leaf|листок,apple|яблуко,school|школа,wind|вітер,rain|дощ,mushroom|гриб,orange|помаранчевий,umbrella|парасолька,pumpkin|гарбуз,tea|чай,boots|чоботи,cloud|хмара") }
   };
   function themeKey() { const d = window.CITY_DATE ? new Date(window.CITY_DATE) : new Date(), m = d.getMonth(), md = (m + 1) * 100 + d.getDate();
-    if (md >= 1201 && md <= 1219) return "nik"; if (md >= 1220 || md <= 107) return "xmas"; if (md >= 207 && md <= 214) return "valentine"; if (md >= 1020 && md <= 1031) return "halloween"; if (md >= 818 && md <= 824) return "indep";
+    if (md >= 1201 && md <= 1207) return "nik"; if (md >= 1220 || md <= 107) return "xmas"; if (md >= 207 && md <= 214) return "valentine"; if (md >= 1020 && md <= 1031) return "halloween"; if (md >= 818 && md <= 824) return "indep";
     return m === 11 || m <= 1 ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "autumn"; }
   const theme = () => TH[themeKey()];
   const coins = (n, why) => { try { A.GAME.addCoins(Math.max(1, Math.round(n * .4)), why); } catch (e) {} };

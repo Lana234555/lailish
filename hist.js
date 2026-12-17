@@ -12,9 +12,9 @@
   const LCOL = { A1: "#facc15", A2: "#fb923c", B1: "#f87171", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
   const KIND = {
     unit: ["📘", "Урок"], test: ["🧪", "Тест рівня"], read: ["📖", "Текст"], story: ["🧚", "Історія"], game: ["🎮", "Світ гри"],
-    listen: ["🎧", "Текст на слух"], book: ["📚", "Книжка"], scene: ["🎬", "Сцена"], role: ["🗣️", "Розмова з героєм"], case: ["🕵️", "Справа"], city: ["🏙️", "Місто"]
+    listen: ["🎧", "Текст на слух"], book: ["📚", "Книжка"], scene: ["🎬", "Сцена"], role: ["🗣️", "Розмова з героєм"], case: ["🕵️", "Справа"], city: ["🏙️", "Місто"], phrase: ["🧩", "Фрази цілком"]
   };
-  const GROUPS = [["all", "Усе"], ["learn", "📘 Уроки й тести", ["unit", "test"]], ["read", "📖 Читання", ["read", "story", "game", "book"]], ["listen", "🎧 Слухання", ["listen"]],
+  const GROUPS = [["all", "Усе"], ["learn", "📘 Уроки й тести", ["unit", "test", "phrase"]], ["read", "📖 Читання", ["read", "story", "game", "book"]], ["listen", "🎧 Слухання", ["listen"]],
     ["talk", "🎬 Сцени й розмови", ["scene", "role"]], ["case", "🕵️ Справи", ["case"]], ["city", "🏙️ Місто", ["city"]]];
   const H = () => { const S = A.S; S.hist = S.hist || {}; const h = S.hist; h.o = h.o || {}; h.d = h.d || {}; return h; };
   const dayTs = d => { if (!d) return 0; const t = Date.parse(d + "T12:00:00"); return isNaN(t) ? 0 : t; };
@@ -58,6 +58,9 @@
     const CS = (S.cases || {}).solved || {};
     ((A.FUN && A.FUN.CASES) || []).forEach(c => add({ k: "cs:" + c.id, kind: "case", lv: c.lvl, title: c.title_uk || c.title, emo: c.emoji, done: !!CS[c.id], started: false, when: dayTs(CS[c.id]),
       info: CS[c.id] ? "Винного знайдено" : "Справу відкрито, винного ще не знайдено", pct: .3, go: "cases~" + c.id }));
+    // «Фрази цілком»: one card per level (a phrase counts after 2 right answers)
+    try { const PH = A.PHR; if (PH) Object.keys(PH.DATA).forEach(lv => { const n = PH.levelN(lv), d = PH.levelDone(lv), seen = PH.DATA[lv].some(p => (S.phr || {})[p.en]);
+      if (seen) add({ k: "ph:" + lv, kind: "phrase", lv, title: "Фрази цілком " + lv, emo: "🧩", done: d >= n, started: true, info: `Засвоєно фраз: ${d} з ${n}`, pct: d / n || .08, go: "phrases~" + lv + (d < n ? "~train" : "") }); }); } catch (e) {}
     // city game: one card per district + every task for the timeline
     try {
       const G = A.GAME, T = G && G.tasks ? G.tasks() : {};

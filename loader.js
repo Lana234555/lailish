@@ -10,10 +10,11 @@
   const A = window.APP; if (!A || !A.EXTRA) return;
   const { EXTRA } = A;
   const B = {
-    library: { files: ["books-a.js", "books-b.js", "library.js"], routes: ["library", "notebook"] },
+    library: { files: ["books-a.js", "books-b.js", "library.js", "mybooks.js"], routes: ["library", "notebook"] },
     reading: { files: ["texts.js", "stories-a.js", "stories-b.js", "stories-c.js", "games.js", "covers.js", "reading.js"], routes: ["reading"], deps: ["library"] },
     scenes: { files: ["scenes-ab.js", "scenes-c.js", "scenes.js"], routes: ["scenes"], deps: ["library"] },
-    roleplay: { files: ["roleplay.js"], routes: ["roleplay"] }
+    roleplay: { files: ["roleplay.js"], routes: ["roleplay"] },
+    phrases: { files: ["phrases-data.js", "phrases.js"], routes: ["phrases"] } // «Фрази цілком» (12-17)
   };
   const P = {};
   const script = src => new Promise(res => { const s = document.createElement("script"); s.src = src; s.async = false; s.onload = res; s.onerror = res; document.body.appendChild(s); });
@@ -61,6 +62,11 @@
     if (H && !H.some(x => x[0] === "library")) H.splice(at(), 0, ["library", "📚 Бібліотека"]);
     if (H && !H.some(x => x[0] === "roleplay")) H.splice(at(), 0, ["roleplay", "🗣️ Розмова з героєм"]);
     const V = A.HUBS && A.HUBS.vocab; if (V && !V.some(x => x[0] === "notebook")) V.splice(1, 0, ["notebook", "✍️ Мій зошит"]); } catch (e) {}
+
+  // «Фрази цілком»: menu items + the lesson tab «Фрази» load the bundle on first use
+  try { const add = (k, item, after) => { const H = A.HUBS && A.HUBS[k]; if (!H || H.some(x => x[0] === item[0])) return; const i = H.findIndex(x => x[0] === after); H.splice(i >= 0 ? i + 1 : H.length, 0, item); };
+    add("vocab", ["phrases", "🧩 Фрази цілком"], "bank"); add("practice", ["phrases~" + "train", "🧩 Фрази цілком"], "chat"); } catch (e) {}
+  if (A.UNIT_TABS) { const stub = A.UNIT_TABS.phrases = (Pn, u, l) => { Pn.innerHTML = spin; need("phrases").then(() => { if (Pn.isConnected && A.UNIT_TABS.phrases !== stub) A.UNIT_TABS.phrases(Pn, u, l); }); }; }
 
   // opened straight from a link (#scenes, #library…), or into the city (its library and radio use the reader)
   const first = decodeURIComponent(location.hash.slice(1)).split("~")[0];

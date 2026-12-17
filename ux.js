@@ -28,6 +28,14 @@
     sp.classList.remove("blur"); sp.textContent = "Перекладаю…";
     try { sp.textContent = await translate(b.dataset.en); } catch (er) { sp.textContent = er && er.code === "unavailable" ? "Переклад працює, коли сторінка відкрита в claude.ai" : "Не вийшло, натисни ще раз"; sp.classList.add("blur"); }
   });
+  // LANA (12-16): every translation is hidden until tapped. Mark it with class "tuk"; [data-tuk-all] shows/hides all on the page.
+  document.addEventListener("click", e => {
+    const all = e.target.closest("[data-tuk-all]");
+    if (all) { const root = all.closest("#view, .page, body") || document; const show = !all.classList.contains("on"); all.classList.toggle("on", show);
+      root.querySelectorAll(".tuk").forEach(x => x.classList.toggle("on", show)); all.textContent = show ? "🙈 Сховати переклад" : "👁 Показати переклад"; return; }
+    const t = e.target.closest(".tuk"); if (!t) return;
+    if (!t.classList.contains("on")) { e.preventDefault(); e.stopPropagation(); t.classList.add("on"); } else if (t.tagName === "BUTTON") t.classList.remove("on");
+  }, true);
   let pend = false; new MutationObserver(() => { if (pend) return; pend = true; setTimeout(() => { pend = false; addLines(document); }, 250); }).observe(document.body, { childList: true, subtree: true });
   addLines(document);
 
@@ -40,6 +48,8 @@
   const css = document.createElement("style"); css.textContent = `
   .tr-line { display: block; margin: 2px 0 8px; padding: 2px 8px; border: 0; border-left: 2px solid rgba(250,204,21,.5); background: none; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; opacity: .85; }
   .tr-line .blur { filter: blur(5px); user-select: none; }
+  .tuk { cursor: pointer; transition: filter .2s; } .tuk:not(.on) { filter: blur(6px); user-select: none; -webkit-user-select: none; }
+  button.tuk { border: 0; background: none; font: inherit; color: inherit; padding: 0; text-align: left; }
   .tr-line::before { content: "🇺🇦 "; }
   .w-tip { position: fixed; z-index: 300; transform: translate(-50%, -100%); padding: 4px 10px; border-radius: 8px; background: #17162a; color: #fde68a; font-size: 13px; pointer-events: none; opacity: 0; transition: opacity .15s; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.4); } .w-tip.on { opacity: 1; }
   .cs-story .tr-line, .fn-q + .tr-line { font-family: Inter, sans-serif; color: inherit; }

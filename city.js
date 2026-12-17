@@ -26,10 +26,38 @@ window.makeCity = function (cv) {
   function calendar() {
     const d = nowDate(), m = d.getMonth(), day = d.getDate(), md = (m + 1) * 100 + day, h = d.getHours() + d.getMinutes() / 60;
     const season = m === 11 || m <= 1 ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "autumn";
-    const nik = md >= 1201 && md <= 1219, xmas = md >= 1220 || md <= 107;
-    return { season, snow: season === "winter", nik, nikDay: md === 1206 || md === 1205 || md === 1219, xmas, festive: nik || xmas,
+    const nik = md >= 1201 && md <= 1207, xmas = md >= 1220 || md <= 107; // St Nicholas week only (Lana: the day has passed, then weekly heroes)
+    const hero = weekHero(d);
+    return { hero, season, snow: season === "winter", nik, nikDay: md === 1206 || md === 1205 || md === 1219, xmas, festive: md >= 1201 || md <= 107,
       newyear: (md === 1231 && h >= 20) || (md === 101 && h < 3), valentine: md >= 210 && md <= 214, halloween: md >= 1025 && md <= 1031, indep: md >= 820 && md <= 824, year: d.getFullYear() + (m === 11 ? 1 : 0) };
   }
+  /* heroes of the week: after St Nicholas a new hero comes every Monday and stays for a week (tasks for them live in game.js) */
+  const HEROES = [
+    { id: "ava", name: "Explorer Ava", emo: "🧭", coat: [22, 163, 74], hat: "cap", hatC: [234, 179, 8], style: "pony", hair: [150, 60, 40] },
+    { id: "otto", name: "Inventor Otto", emo: "💡", coat: [234, 88, 12], hat: "headphones", hatC: [59, 130, 246], glasses: true, style: "curly", hair: [226, 190, 120] },
+    { id: "nova", name: "DJ Nova", emo: "🎧", coat: [168, 85, 247], hat: "headphones", hatC: [236, 72, 153], style: "afro", hair: [30, 26, 26] },
+    { id: "iris", name: "Painter Iris", emo: "🎨", coat: [236, 72, 153], hat: "beanie", hatC: [250, 204, 21], style: "bob", hair: [92, 58, 36] },
+    { id: "max", name: "Detective Max", emo: "🔍", coat: [120, 100, 80], hat: "cap", hatC: [70, 60, 50], style: "short", hair: [46, 32, 28] },
+    { id: "zoe", name: "Astronaut Zoe", emo: "🚀", coat: [226, 232, 240], hat: "beanie", hatC: [59, 130, 246], style: "braids", hair: [30, 26, 26] },
+    { id: "kofi", name: "Zookeeper Kofi", emo: "🦒", coat: [161, 98, 7], hat: "cap", hatC: [22, 101, 52], style: "short", hair: [20, 20, 24] },
+    { id: "wren", name: "Weather Wizard Wren", emo: "🌦️", coat: [37, 99, 235], hat: "beanie", hatC: [255, 255, 255], beard: true, style: "bald", hair: [200, 200, 200] },
+    { id: "bella", name: "Coach Bella", emo: "⚽", coat: [220, 38, 38], hat: "cap", hatC: [255, 255, 255], style: "pony", hair: [226, 190, 120] },
+    { id: "hana", name: "Doctor Hana", emo: "🩺", coat: [240, 249, 255], hat: null, glasses: true, style: "bun", hair: [30, 26, 26] },
+    { id: "theo", name: "Librarian Theo", emo: "📚", coat: [91, 33, 182], hat: null, glasses: true, style: "curly", hair: [92, 58, 36] },
+    { id: "rosa", name: "Farmer Rosa", emo: "🍎", coat: [21, 128, 61], hat: "cap", hatC: [250, 204, 21], style: "braids", hair: [150, 60, 40] },
+    { id: "jack", name: "Pilot Jack", emo: "✈️", coat: [30, 58, 138], hat: "cap", hatC: [30, 58, 138], style: "short", hair: [170, 110, 60] },
+    { id: "pearl", name: "Captain Pearl", emo: "⚓", coat: [14, 116, 144], hat: "cap", hatC: [255, 255, 255], style: "long", hair: [226, 190, 120] },
+    { id: "bolt", name: "Robot Bolt", emo: "🤖", coat: [148, 163, 184], hat: "hard", hatC: [148, 163, 184], style: "bald", hair: [148, 163, 184], skin: [203, 213, 225] },
+    { id: "lia", name: "Designer Lia", emo: "👗", coat: [244, 114, 182], hat: "beanie", hatC: [168, 85, 247], style: "long", hair: [46, 32, 28] }
+  ], WINTER_HEROES = [
+    { id: "jingle", name: "Elf Jingle", emo: "🎁", coat: [22, 163, 74], hat: "santa", hatC: [22, 163, 74], style: "short", hair: [226, 190, 120], winter: true },
+    { id: "yuki", name: "Snowmaker Yuki", emo: "❄️", coat: [125, 211, 252], hat: "earmuff", hatC: [255, 255, 255], style: "long", hair: [240, 240, 250], winter: true },
+    { id: "nora", name: "New Year Nora", emo: "🎆", coat: [250, 204, 21], hat: "crown", hatC: [250, 204, 21], style: "bob", hair: [30, 26, 26], winter: true }
+  ];
+  function weekHero(d) { d = d || nowDate(); const c = (() => { const m = d.getMonth(), day = d.getDate(), md = (m + 1) * 100 + day; return { nik: md >= 1201 && md <= 1207, xmas: md >= 1220 || md <= 107 }; })();
+    if (c.nik) return null; const wk = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const h = c.xmas ? WINTER_HEROES[wk % WINTER_HEROES.length] : HEROES[wk % HEROES.length], end = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    return Object.assign({ week: wk, from: mon, to: end }, h); }
   let CAL = calendar();
 
   /* ---------- world layout (units: 1 = about one storey) ---------- */
@@ -37,6 +65,8 @@ window.makeCity = function (cv) {
   const BR = [[.4, 11.3], [14.7, 25.3], [28.7, 39.6]];
   const BRICK = [[146, 58, 48], [122, 48, 44], [164, 82, 60], [206, 170, 130], [108, 70, 64], [86, 104, 100], [138, 66, 64], [214, 190, 150], [92, 104, 118], [176, 104, 78], [196, 120, 80], [132, 92, 84]];
   const ROOF = [[40, 66, 70], [176, 84, 58], [74, 140, 120], [70, 88, 140], [150, 62, 46], [118, 64, 96], [196, 144, 62], [44, 70, 78], [190, 100, 70], [86, 120, 160]];
+  const XLC = [[255, 210, 90], [255, 70, 90], [80, 200, 255], [90, 235, 130], [255, 120, 210], [180, 140, 255], [255, 160, 60]];
+  const RINKC = [[236, 72, 153], [59, 130, 246], [250, 204, 21], [34, 197, 94], [168, 85, 247], [249, 115, 22], [14, 165, 233], [239, 68, 68]];
   const NEON = [[94, 234, 212], [244, 114, 182], [255, 170, 70], [167, 139, 250], [125, 211, 252], [255, 96, 96]];
   const SHOP = ["CAFÉ", "BOOKS", "VINYL", "PIZZA", "ART", "24/7", "MUSIC", "BAKERY", "FLOWERS", "STUDIO", "DINER", "TEA"];
   const BILL = ["ENGLISH", "HELLO!", "LEARN", "SPEAK UP", "LISTEN", "WORDS", "LIVE"];
@@ -44,12 +74,13 @@ window.makeCity = function (cv) {
   const buildings = [], trees = [], bushes = [], lamps = [], tlights = [], signs = [], cars = [], walkers = [], grass = [], benches = [], jobs = [];
   let bid = 0;
   const PARK = [1, 0];
-  let pond = null, bigTree = null, hill = null; const drifts = [];
+  let pond = null, bigTree = null, hill = null, rink = null; const drifts = [], lanterns = [];
 
   BR.forEach((rx, ix) => BR.forEach((ry, iy) => {
     const [bx0, bx1] = rx, [by0, by1] = ry, lx0 = bx0 + 1.1, lx1 = bx1 - 1.1, ly0 = by0 + 1.1, ly1 = by1 - 1.1;
     grass.push([lx0, ly0, lx1, ly1]); for (const [dx, dy] of [[bx0 + .5, by1 - .45], [bx1 - .45, by1 - .5], [bx1 - .5, by0 + .45], [(bx0 + bx1) / 2 + .8, by1 - .4]]) drifts.push({ x: dx, y: dy, r: .32 + ((dx * 7 + dy * 3) % 1) * .14, h: .24 });
     if (ix === PARK[0] && iy === PARK[1]) {
+      const tN = trees.length, bN = bushes.length;
       pond = { x: (lx0 + lx1) / 2 + 1.2, y: (ly0 + ly1) / 2 + .8, r: 2.1 };
       hill = { x: lx0 + 2.3, y: ly0 + 2.3, r: 1.9, h: 1.6, x0: lx0, x1: lx1, y0: ly0, y1: ly1 };
       bigTree = { x: lx0 + 2.2, y: ly1 - 2, s: 2.2, evergreen: true, big: true, p: 0, c: [40, 110, 80] };
@@ -59,6 +90,17 @@ window.makeCity = function (cv) {
       { const far = o => Math.hypot(o.x - hill.x, o.y - hill.y) > hill.r + 1.3; for (const arr of [trees, bushes]) for (let q = arr.length - 1; q >= 0; q--) if (arr[q] !== bigTree && !far(arr[q])) arr.splice(q, 1); }
       benches.push([pond.x - pond.r - .6, pond.y], [pond.x, pond.y + pond.r + .6]);
       jobs.push({ k: "garden", x: bigTree.x + 1.3, y: bigTree.y + 1.1 }, { k: "snowman", x: lx1 - 1.2, y: ly0 + 1.4 }, { k: "skater", x: pond.x, y: pond.y });
+      if (CAL.snow) { // winter: a real ice rink with boards, lights and an entrance arch replaces the frozen pond
+        rink = { x: lx1 - 1.85, y: ly0 + 2.6, rx: 1.75, ry: 2.45 };
+        const inR = (o, m) => Math.abs(o.x - rink.x) < rink.rx + m && Math.abs(o.y - rink.y) < rink.ry + m, inHuts = o => o.x > rink.x - 2.2 && o.y > ly1 - 1.9 && o.y < ly1 - .4;
+        for (const arr of [trees, bushes]) for (let q = arr.length - 1; q >= 0; q--) if (arr[q] !== bigTree && (inR(arr[q], .7) || inHuts(arr[q]))) arr.splice(q, 1);
+        benches.length = 0; benches.push([rink.x, rink.y + rink.ry + .55], [rink.x - rink.rx - .55, rink.y + .3]);
+        const sm2 = jobs.find(j => j.k === "snowman"); sm2.x = rink.x - rink.rx - 1.45; sm2.y = ly0 + .35;
+        jobs.splice(jobs.findIndex(j => j.k === "skater"), 1);
+        // coloured lanterns along both park paths
+        const hy = (ly0 + ly1) / 2 + 2 - .8; [[rink.x - rink.rx - .25, hy], [rink.x + rink.rx + .3, hy], [rink.x + rink.rx + .35, ly0 + .2]].forEach(([x, y], i) => lanterns.push({ x, y, i }));
+      }
+      for (const o of trees.slice(tN)) if (o !== bigTree) o.park = true; for (const o of bushes.slice(bN)) o.park = true;
       return;
     }
     let x = lx0;
@@ -136,9 +178,11 @@ window.makeCity = function (cv) {
   BR.forEach(rx => BR.forEach(ry => { for (let k = 0; k < 4; k++) { const r = rnd(), act = r < .14 ? "dog" : r < .24 ? "kid" : r < .34 ? "phone" : r < .44 ? "coffee" : r < .52 ? "jog" : r < .58 ? "pram" : null;
     walkers.push({ b: [rx[0] + .45, ry[0] + .45, rx[1] - .45, ry[1] - .45], s: rnd(), v: (.008 + rnd() * .01) * (act === "jog" ? 2.2 : 1) * (rnd() < .5 ? 1 : -1), c: pick(COATS), p: rnd() * 7, scarf: pick([[230, 60, 60], [250, 200, 60], [94, 200, 220], [244, 114, 182]]), o: mkOutfit(), kidO: mkOutfit(), act, pramC: pick([[60, 70, 110], [150, 60, 80], [70, 110, 90], [40, 40, 46], [200, 190, 170]]), dogC: pick([[230, 200, 150], [80, 60, 50], [240, 240, 240], [200, 130, 60], [40, 40, 44]]) }); } }));
   for (const w of walkers) { if (w.act === "jog" || w.act === "kid" || w.act === "pram") { if (w.o.age === "old") { w.o.age = "adult"; w.o.cane = false; w.o.hair = pick(HAIRC); if (w.o.style === "bald") w.o.style = "short"; } } if (w.o.age === "old") w.v *= .6; if (w.act === "kid") { w.kidO.age = "kid"; w.kidO.skin = w.o.skin; w.kidO.cane = false; w.kidO.glasses = false; if (w.kidO.style === "bald") w.kidO.style = "short"; if (w.kidO.hair[0] > 140 && w.kidO.hair[0] === w.kidO.hair[2]) w.kidO.hair = w.o.age === "old" ? pick(HAIRC) : w.o.hair; } }
+  for (let i = walkers.length - 1; i >= 0; i--) if (i % 10 === 9) walkers.splice(i, 1); // ~10% fewer people: lighter city
   const festoons = []; for (const c of RC) for (let p = 3; p < WS; p += 4.6) { if (RC.some(ic => Math.abs(p - ic) < RH + 2)) continue; const k = festoons.length;
     festoons.push({ ax: p, ay: c - RH - .35, bx: p, by: c + RH + .35, k, star: k % 2 === 0 }, { ax: c - RH - .35, ay: p + 1.2, bx: c + RH + .35, by: p + 1.2, k: k + 1, star: k % 2 === 1 }); }
-  const huts = []; { const [px0, px1] = BR[PARK[0]], [py0, py1] = BR[PARK[1]], my = (py0 + py1) / 2 + 2, cxm = (px0 + px1) / 2; ["MULLED", "GIFTS", "SWEETS"].forEach((name, i) => huts.push({ x: cxm + 1 + i * 1.55, y: my - 1.25, k: i * 3, name })); }
+  const SLED = rink ? [[.35, 1], [-.3, 1], [.85, .75]] : [[.35, 1], [1, .35], [.75, .75]];
+  const huts = []; { const [px0, px1] = BR[PARK[0]], [py0, py1] = BR[PARK[1]], my = (py0 + py1) / 2 + 2, cxm = (px0 + px1) / 2; ["MULLED", "GIFTS", "SWEETS"].forEach((name, i) => huts.push(rink ? { x: rink.x - 1.05 + i * 1.45, y: my + 1.05, k: i * 3, name } : { x: cxm + 1 + i * 1.55, y: my - 1.25, k: i * 3, name })); }
   const bikes = []; for (const c of RC) for (const ax of ["x", "y"]) for (const dir of [1, -1]) bikes.push({ ax, dir, lane: ax === "x" ? c + 1.36 * dir : c - 1.36 * dir, p: rnd() * WS, v: 0, vmax: 1.3 + rnd() * .5, col: pick([[230, 60, 60], [60, 150, 200], [250, 200, 60], [60, 180, 120], [240, 240, 240]]), o: mkOutfit(), L: .8, ph: rnd() * 7 });
   const nick = { b: [BR[1][0] + .45, BR[2][0] + .45, BR[1][1] - .45, BR[2][1] - .45], s: .1, v: .006, p: 1 };
   const flakes = Array.from({ length: 160 }, () => ({ x: rnd(), y: rnd(), s: .5 + rnd() * 1.2, p: rnd() * 7 }));
@@ -205,18 +249,30 @@ window.makeCity = function (cv) {
   if (SB && SB.set) Object.defineProperty(cx, "shadowBlur", { configurable: true, get() { return SB.get.call(cx); }, set(v) { SB.set.call(cx, Q ? 0 : v); } });
   function setQ(q, save) { if (q === Q) return; Q = q; document.documentElement.classList.toggle("lowfx", Q > 0); try { if (save !== false) localStorage.setItem("lana-q", JSON.stringify({ mode: qMode, q: Q })); } catch (e) {} size(); lastDraw = 0; dispatchEvent(new CustomEvent("cityquality", { detail: Q })); }
   document.documentElement.classList.toggle("lowfx", Q > 0);
-  function measure(ms) { if (qMode !== "auto" || reduce || dim) return; qSum += ms; qN++;
+  /* smooth motion: frames land on a steady beat of the screen refresh (no 33/50 ms jumps); fast devices get every frame (60 fps) */
+  let fast = false, fAvg = 8;
+  function measure(ms) { fAvg += (ms - fAvg) * .08; fast = fast ? fAvg < 9 : fAvg < 5.5;
+    if (qMode !== "auto" || reduce || dim || performance.now() - t0 < 5000) return; qSum += ms; qN++; // ignore the first seconds while the app is still loading
     if (qN >= 40) { const avg = qSum / qN; qSum = qN = 0;
       if (avg > (Q ? 16 : 13) && Q < 2) setQ(Q + 1);
       else if (avg < 5 && Q > 0) { if (++qGood >= 4) { qGood = 0; setQ(Q - 1); } } else qGood = 0; } }
   function draw(now) {
     if (!reduce && !dim) raf = requestAnimationFrame(draw);
-    if (!reduce && now - lastDraw < (Q >= 2 ? 45 : 31)) return;
+    if (!reduce && now - lastDraw < (Q >= 2 ? 42 : fast ? 12 : 28)) return;
     lastDraw = now; const a0 = performance.now();
     try { frame(now); } finally { measure(performance.now() - a0); }
   }
+  const TC = new Map(); let TCk = "";
+  /* hair made of single strands (up to 1500 per person close up); each strand has its own length, stiffness and rhythm */
+  const LEN0 = { long: 2.3, pony: .55, braids: .5, bob: 1.35, curly: .5, afro: .45, bun: .45, short: .4 }, STR = new Map(); let hairBudget = 0, hairPer = 1500, hairN = 0;
+  function strands(key, style, n) { let a = STR.get(key); if (a && a.n >= n) return a; let sd = 0; for (const ch of key) sd = (sd * 31 + ch.charCodeAt(0)) | 0; const r = () => ((sd = (sd * 16807 + 11) % 2147483647) & 0xffff) / 65536;
+    const N = 1500, ang = new Float32Array(N), len = new Float32Array(N), phs = new Float32Array(N), stf = new Float32Array(N), tone = new Uint8Array(N), crl = new Float32Array(N);
+    const cs = new Float32Array(N), sn = new Float32Array(N), pc = new Float32Array(N), ps = new Float32Array(N), sq = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const u = r(); ang[i] = Math.PI * (1.02 + .96 * u); phs[i] = r() * 6.283; sq[i] = (r() * 4) | 0; stf[i] = .55 + sq[i] * .3; tone[i] = r() < .3 ? 1 : r() < .12 ? 2 : 0; crl[i] = r(); len[i] = .75 + r() * .5;
+      cs[i] = Math.cos(ang[i]); sn[i] = Math.sin(ang[i]); pc[i] = Math.cos(phs[i]); ps[i] = Math.sin(phs[i]); }
+    a = { n: N, ang, len, phs, stf, tone, crl, cs, sn, pc, ps, sq }; if (STR.size > 400) STR.clear(); STR.set(key, a); return a; }
   function frame(now) {
-    const t = reduce ? 30 : (now - t0) / 1000, dt = Math.min(.06, (now - last) / 1000); last = now;
+    const t = reduce ? 30 : (now - t0) / 1000, dt = Math.min(.06, (now - last) / 1000); last = now; hairBudget = 0; hairPer = Math.min(1500, hairBudget / Math.max(1, hairN)); hairN = 0; // shared fairly by everyone with strand hair on screen // all strands in one frame; less when the device is busy
     if (t - calT > 30) { CAL = calendar(); calT = t; }
     if (!reduce) step(t, dt);
     const SK = sky(), D = sm(-.1, .14, SK.e), N = 1 - D, dusk = clamp(1 - Math.abs(SK.e) / .17, 0, 1), snow = CAL.snow, season = CAL.season;
@@ -234,7 +290,8 @@ window.makeCity = function (cv) {
     const flat = (x0, y0, x1, y1, fill, z = 0) => poly([pr(x0, y0, z), pr(x1, y0, z), pr(x1, y1, z), pr(x0, y1, z)], fill);
     // light: warm sun by day, golden at sunrise / sunset, deep teal-blue night lit by warm lamps
     const tone = (c, k) => { const d = c.map(v => Math.min(255, v * k)); const day = mixC(d, [255, 236, 206], .07); const n = mixC(d.map(v => v * .4), [18, 34, 52], .3); return mixC(mixC(n, day, D), sunTint, dusk * .2); };
-    const T = (c, k, a = 1) => rgb(tone(c, k), a);
+    const tk = Math.round(D * 300) + "," + Math.round(dusk * 300) + "," + SK.morning; if (tk !== TCk) { TCk = tk; TC.clear(); }
+    const T = (c, k, a = 1) => { const key = c[0] + "," + c[1] + "," + c[2] + "," + k + "," + a; let v = TC.get(key); if (v === undefined) { if (TC.size > 3000) TC.clear(); v = rgb(tone(c, k), a); TC.set(key, v); } return v; };
     const TP = (c, k, a = 1) => rgb(mixC(tone(c, k), c.map(v => v * k), .25 + .45 * N), a); // people stay true-coloured at night (street lights)
     const SNOW = [236, 242, 250];
 
@@ -291,10 +348,10 @@ window.makeCity = function (cv) {
     for (const [a, b, c2, d] of grass) { flat(a, b, c2, d, T(grassC, 1)); if (snow) for (let k = 0; k < 6; k++) { const p = pr(lerp(a, c2, hash(a * 7 + k)), lerp(b, d, hash(b * 3 + k)), 0); cx.fillStyle = T([120, 160, 120], .9, .35); cx.beginPath(); cx.ellipse(p[0], p[1], S * .5, S * .2, 0, 0, 7); cx.fill(); } }
     if (pond) { const [px0, py0] = [BR[PARK[0]][0] + 1.1, BR[PARK[1]][0] + 1.1], [px1, py1] = [BR[PARK[0]][1] - 1.1, BR[PARK[1]][1] - 1.1];
       const path = snow ? [206, 210, 218] : [218, 202, 168]; flat((px0 + px1) / 2 - 2.1, py0, (px0 + px1) / 2 - .9, py1, T(path, 1)); flat(px0, (py0 + py1) / 2 + 1.4, px1, (py0 + py1) / 2 + 2.6, T(path, 1));
-      const pts = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; pts.push(pr(pond.x + Math.cos(a) * pond.r, pond.y + Math.sin(a) * pond.r * .8, 0)); }
+      if (rink && snow) rinkGround(); else { const pts = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; pts.push(pr(pond.x + Math.cos(a) * pond.r, pond.y + Math.sin(a) * pond.r * .8, 0)); }
       const pc = pr(pond.x, pond.y, 0); poly(pts, T([190, 180, 164], 1)); poly(pts.map(([x, y]) => [lerp(x, pc[0], .12), lerp(y, pc[1], .12)]), T(snow ? [176, 214, 236] : [60, 150, 200], 1));
       if (snow) { cx.strokeStyle = "rgba(255,255,255,.55)"; cx.lineWidth = 1; for (let k = 0; k < 4; k++) { cx.beginPath(); cx.ellipse(pc[0] + (k - 1.5) * 6, pc[1], pond.r * S * (.3 + k * .12), pond.r * S * (.12 + k * .05), 0, 0, 3); cx.stroke(); } }
-      else { const rr = ((t * .35) % 1); cx.strokeStyle = `rgba(255,255,255,${.5 * (1 - rr)})`; cx.lineWidth = 1.2; cx.beginPath(); cx.ellipse(pc[0], pc[1], pond.r * S * .8 * rr, pond.r * S * .4 * rr, 0, 0, 7); cx.stroke(); } }
+      else { const rr = ((t * .35) % 1); cx.strokeStyle = `rgba(255,255,255,${.5 * (1 - rr)})`; cx.lineWidth = 1.2; cx.beginPath(); cx.ellipse(pc[0], pc[1], pond.r * S * .8 * rr, pond.r * S * .4 * rr, 0, 0, 7); cx.stroke(); } } }
     const asphalt = T(snow ? [70, 72, 82] : [58, 58, 66], 1), curbC = T(snow ? [240, 244, 250] : [220, 214, 200], 1);
     for (const c of RC) for (const e of [-RH, RH]) { flat(0, c + e - .1, WS, c + e + .1, curbC); flat(c + e - .1, 0, c + e + .1, WS, curbC); }
     for (const c of RC) { flat(0, c - RH, WS, c + RH, asphalt); flat(c - RH, 0, c + RH, WS, asphalt); }
@@ -349,12 +406,18 @@ window.makeCity = function (cv) {
       if (j.k === "skater") { x = pond.x + Math.cos(t * .7) * pond.r * .55; y = pond.y + Math.sin(t * .7) * pond.r * .4; }
       j.cx = x; j.cy = y; items.push([x + y + .2, 9, Object.assign({}, j, { x, y })]); }
     if (CAL.nik) { const q = walkPos(nick); nick.cx = q[0]; nick.cy = q[1]; items.push([q[0] + q[1], 10, { x: q[0], y: q[1] }]); }
+    else if (CAL.hero) { const q = walkPos(nick); nick.cx = q[0]; nick.cy = q[1]; items.push([q[0] + q[1], 21, { x: q[0], y: q[1], h: CAL.hero }]); }
     if (snow && hill) { // winter park: sledding hill, skiers, a busy skating rink, snow drifts on corners
       items.push([hill.x + hill.y - .3, 15, hill]); for (const d of drifts) items.push([d.x + d.y - .1, 15, d]);
-      for (let i = 0; i < 3; i++) { const ph = (t * .085 + i / 3) % 1, dir = [[.35, 1], [1, .35], [.75, .75]][i], n = Math.hypot(dir[0], dir[1]), ux = dir[0] / n, uy = dir[1] / n, slide = ph < .5, run = hill.r + 1.3;
+      for (let i = 0; i < 3; i++) { const ph = (t * .085 + i / 3) % 1, dir = SLED[i], n = Math.hypot(dir[0], dir[1]), ux = dir[0] / n, uy = dir[1] / n, slide = ph < .5, run = hill.r + 1.3;
         const d = slide ? Math.pow(ph / .5, 1.7) * run : (1 - (ph - .5) / .5) * run, x = hill.x + ux * d, y = hill.y + uy * d; items.push([x + y + .05, 16, { x, y, ux, uy, slide, i, d }]); }
-      for (let i = 0; i < 2; i++) { const k = (t * .03 + i * .7) % 2, u = k < 1 ? k : 2 - k, x = lerp(hill.x0 + 1, hill.x1 - 1, u), y = hill.y1 - .5 - i * .55; items.push([x + y, 17, { x, y, dir: k < 1 ? 1 : -1, i }]); }
-      for (let i = 0; i < 4; i++) { const a = t * (.4 + i * .1) * (i % 2 ? -1 : 1) + i * 1.7, rr = pond.r * (.28 + i * .13), x = pond.x + Math.cos(a) * rr, y = pond.y + Math.sin(a) * rr * .8; items.push([x + y + .2, 18, { x, y, i }]); } }
+      for (let i = 0; i < 2; i++) { const k = (t * .03 + i * .7) % 2, u = k < 1 ? k : 2 - k, x = lerp(hill.x0 + 1, hill.x1 - 1, u), y = hill.y1 - .5 - i * (rink ? .3 : .55); items.push([x + y, 17, { x, y, dir: k < 1 ? 1 : -1, i }]); }
+      if (rink) { const R = rink; items.push([R.x + R.y + R.rx + R.ry + .3, 19, R]); for (const l of lanterns) items.push([l.x + l.y, 20, l]);
+        for (let i = 0; i < 11; i++) { let x, y, a = 0;
+          if (i === 0) { x = R.x + .15; y = R.y - .1; } // figure skater spinning in the middle
+          else { const lane = [.82, .82, .62, .7, .45, .9, .55, .75, .4, .66, .86][i], w = (i === 3 ? .16 : .26 + hash(i * 3.1) * .16) * (i === 8 ? -1 : 1); a = t * w + i * .62 + (i === 2 ? -.16 : 0); x = R.x + Math.cos(a) * R.rx * lane * .92; y = R.y + Math.sin(a) * R.ry * lane * .92; }
+          if (i === 2) continue; items.push([x + y + .2, 18, { x, y, i, a, rink: true }]); } }
+      else for (let i = 0; i < 4; i++) { const a = t * (.4 + i * .1) * (i % 2 ? -1 : 1) + i * 1.7, rr = pond.r * (.28 + i * .13), x = pond.x + Math.cos(a) * rr, y = pond.y + Math.sin(a) * rr * .8; items.push([x + y + .2, 18, { x, y, i }]); } }
     if (CAL.festive) { for (const f of festoons) items.push([f.ax + f.ay + 1.2, 13, f]); for (const h of huts) items.push([h.x + h.y, 14, h]); }
     if (G && G.player) items.push([G.player.x + G.player.y + .1, 11, G.player]);
     const ph = phaseOf(t);
@@ -364,7 +427,12 @@ window.makeCity = function (cv) {
     }
     const roofTone = (b, k) => T(snow ? mixC(b.roofC, SNOW, .66) : b.roofC, k);
     items.sort((a, b) => a[0] - b[0]);
+    const offB = b => { const l = pr(b.x0, b.y1, 0)[0], r = pr(b.x1, b.y0, 0)[0], bot = pr(b.x1, b.y1, 0)[1], top = pr(b.x0, b.y0, b.h + 3)[1]; return r < -S || l > W + S || bot < -S || top > H + S; };
+    const offP = (x, y, up) => { const p = pr(x, y, 0); return p[0] < -S * 4 || p[0] > W + S * 4 || p[1] < -S * 2 || p[1] - S * up > H + S; };
     for (const [, kind, o] of items) {
+      if (kind === 0) { if (offB(o)) continue; }
+      else if (kind === 6 || kind === 12) { if (offP(o.ax === "x" ? o.p : o.lane, o.ax === "x" ? o.lane : o.p, 3)) continue; }
+      else if (kind !== 13 && kind !== 15 && kind !== 19 && !o.big && typeof o.x === "number" && offP(o.x, o.y, 6)) continue;
       if (kind === 0) drawBuilding(o);
       else if (kind === 1) drawTree(o);
       else if (kind === 2) drawBush(o);
@@ -380,6 +448,9 @@ window.makeCity = function (cv) {
       else if (kind === 16) drawSled(o);
       else if (kind === 17) drawSkier(o);
       else if (kind === 18) drawSkater(o);
+      else if (kind === 19) rinkFront(o);
+      else if (kind === 21) drawHero(o);
+      else if (kind === 20) drawLantern(o);
       else if (kind === -7) { const f = pr(o.x, o.y, 0); person(f[0], f[1], { coat: o.c, p: o.p, walk: true, scarf: snow ? o.scarf : null, hat: snow ? "beanie" : null, hatC: o.scarf }); }
       else if (kind === 8) { const a = pr(o.x - .5, o.y, .35), b = pr(o.x + .5, o.y, .35); cx.strokeStyle = T([150, 100, 60], 1); cx.lineWidth = S * .16; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); if (snow) { cx.strokeStyle = "rgba(255,255,255,.85)"; cx.lineWidth = S * .06; cx.beginPath(); cx.moveTo(a[0], a[1] - S * .08); cx.lineTo(b[0], b[1] - S * .08); cx.stroke(); } }
       else if (kind === 9) drawJob(o);
@@ -391,9 +462,9 @@ window.makeCity = function (cv) {
         while (d < L) { const k = d / L; cx.beginPath(); cx.arc(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, r, 0, 7); cx.fill(); d += gap; } carry = d - L; } } cx.restore(); }
     if (G) drawOverlay(G);
     // wind: snowflakes in winter, glowing motes otherwise
-    if (snow) for (const f of flakes) { if (!reduce) { f.y += .0011 * f.s; f.x += (.0003 + wind * .0006) * f.s + Math.sin(t + f.p) * .0003; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); } if (f.x > 1.02) f.x = -.02; }
+    const fk = dt * 30; if (snow) for (const f of flakes) { if (!reduce) { f.y += .0011 * f.s * fk; f.x += ((.0003 + wind * .0006) * f.s + Math.sin(t + f.p) * .0003) * fk; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); } if (f.x > 1.02) f.x = -.02; }
       cx.fillStyle = `rgba(255,255,255,${.55 + .35 * f.s / 1.7})`; cx.beginPath(); cx.arc(f.x * W, f.y * H, 1 + f.s, 0, 7); cx.fill(); }
-    else if (!reduce) for (const m of motes) { m.x += (.0005 + wind * .0007) * m.s; m.y += Math.sin(t + m.p) * .0004 - .0001; if (m.x > 1.05) m.x = -.05; if (m.y < -.05) m.y = 1.02; if (m.y > 1.05) m.y = 0;
+    else if (!reduce) for (const m of motes) { m.x += (.0005 + wind * .0007) * m.s * fk; m.y += (Math.sin(t + m.p) * .0004 - .0001) * fk; if (m.x > 1.05) m.x = -.05; if (m.y < -.05) m.y = 1.02; if (m.y > 1.05) m.y = 0;
       const c = season === "autumn" ? [230, 140, 60] : season === "spring" ? [255, 190, 210] : N > .4 ? m.c : [255, 255, 255]; cx.fillStyle = rgb(c, .55); cx.beginPath(); cx.ellipse(m.x * W, m.y * H, 2 * m.s, 1.2 * m.s, t + m.p, 0, 7); cx.fill(); }
 
     /* ---------- game layer ---------- */
@@ -757,7 +828,8 @@ window.makeCity = function (cv) {
       const r = S * .62 * o.s;
       if (snow) { // bare branches with snow
         cx.lineWidth = Math.max(.8, S * .05 * o.s); for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * .42, l = r * (.9 + hash(o.p + k) * .5); const ex = top[0] + Math.cos(a) * l + sw, ey = top[1] + Math.sin(a) * l;
-          cx.strokeStyle = T([96, 70, 56], 1); cx.beginPath(); cx.moveTo(top[0], top[1] + r * .3); cx.lineTo(ex, ey); cx.stroke(); cx.fillStyle = "rgba(255,255,255,.9)"; cx.beginPath(); cx.arc(ex, ey, S * .07, 0, 7); cx.fill(); }
+          cx.strokeStyle = T([96, 70, 56], 1); cx.beginPath(); cx.moveTo(top[0], top[1] + r * .3); cx.lineTo(ex, ey); cx.stroke(); cx.fillStyle = "rgba(255,255,255,.9)"; cx.beginPath(); cx.arc(ex, ey, S * .07, 0, 7); cx.fill();
+          if (o.park && CAL.festive) { glowDot([lerp(top[0], ex, .55), lerp(top[1] + r * .3, ey, .55)], XLC[Math.abs(k + (o.p * 3 | 0)) % XLC.length], .55 + .45 * Math.sin(t * 3 + k + o.p), .8); glowDot([ex, ey], XLC[Math.abs(k + 3 + (o.p * 3 | 0)) % XLC.length], .55 + .45 * Math.sin(t * 2.5 + k * 2 + o.p), .8); } }
         return; }
       const c = season === "autumn" ? mixC(o.c, [226, 130, 50], .6) : season === "spring" && hash(o.p) < .45 ? o.blossom : o.c;
       [[0, -r * .5, 1], [-r * .55, 0, .78], [r * .55, -r * .1, .8], [0, -r * 1.25, .72]].forEach(([dx, dy, k], i) => { cx.fillStyle = T(c, i === 3 ? 1.15 : i === 2 ? .9 : .78); cx.beginPath(); cx.arc(top[0] + dx + sw * (1 + i * .2), top[1] + dy, r * k, 0, 7); cx.fill(); });
@@ -768,6 +840,8 @@ window.makeCity = function (cv) {
       const s0 = 3.3, base = pr(o.x, o.y, z), hgt = 2.15 * s0, w = .8 * s0, RED = [196, 24, 40], GOLD = [236, 184, 64];
       // soft warm glow on the snow
       const gl = cx.createRadialGradient(base[0], base[1], 0, base[0], base[1], S * 5); gl.addColorStop(0, `rgba(255,190,90,${.22 + .3 * N})`); gl.addColorStop(1, "rgba(255,190,90,0)"); cx.fillStyle = gl; cx.beginPath(); cx.ellipse(base[0], base[1], S * 5, S * 2.6, 0, 0, 7); cx.fill();
+      { const mid = pr(o.x, o.y, z + hgt * .55), hue = (((t * .08) % 1) + 1) % 1 || 0, ac = mixC(XLC[Math.floor(hue * XLC.length) % XLC.length], XLC[(Math.floor(hue * XLC.length) + 1) % XLC.length], (hue * XLC.length) % 1), R0 = S * hgt * .78;
+        const ag = cx.createRadialGradient(mid[0], mid[1], S * .4, mid[0], mid[1], R0); ag.addColorStop(0, rgb(ac, .1 + .26 * N)); ag.addColorStop(.55, rgb(ac, .05 + .1 * N)); ag.addColorStop(1, rgb(ac, 0)); cx.fillStyle = ag; cx.beginPath(); cx.ellipse(mid[0], mid[1], R0 * .8, R0, 0, 0, 7); cx.fill(); }
       // red and gold ring fence with a light on every post
       const ring = []; for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283; ring.push([o.x + Math.cos(a) * 2.6, o.y + Math.sin(a) * 2.6]); }
       for (const [zz, col, lw] of [[.42, GOLD, .07], [.22, RED, .05]]) { cx.strokeStyle = rgb(col); cx.lineWidth = Math.max(1, S * lw); cx.beginPath(); ring.forEach((q, i) => { const p = pr(q[0], q[1], zz); i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); }); cx.closePath(); cx.stroke(); }
@@ -793,12 +867,13 @@ window.makeCity = function (cv) {
         const bg = cx.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); bg.addColorStop(0, red ? "#ff6b6b" : "#fff3b0"); bg.addColorStop(1, red ? "#a1101f" : "#c48a14"); cx.fillStyle = bg; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); } }
       // lots of twinkling warm lights, each with its own rhythm
       for (let i = 0; i < 130; i++) { const k = hash(i * 2.31), zz = z + .75 + k * hgt * .88, ww = w * S * (1 - k) * .95, c = pr(o.x, o.y, zz), x = c[0] + (hash(i * 7.7) * 2 - 1) * ww * .92, y = c[1] + hash(i * 4.9) * ww * .16;
-        const tw = .5 + .5 * Math.sin(t * (2 + hash(i * 1.3) * 3) + i * 2.1), warm = i % 4 === 0 ? [255, 120, 90] : [255, 222, 140];
-        cx.fillStyle = `rgba(${warm[0]},${warm[1]},${warm[2]},${(.18 + .25 * N) * tw})`; cx.beginPath(); cx.arc(x, y, Math.max(2.5, S * .2), 0, 7); cx.fill();
-        cx.fillStyle = `rgba(255,248,220,${.35 + .65 * tw})`; cx.beginPath(); cx.arc(x, y, Math.max(1, S * .055), 0, 7); cx.fill(); }
+        const wave = Math.max(0, Math.sin(t * 2.2 - k * 9)) ** 3, tw = Math.min(1, .35 + .4 * (.5 + .5 * Math.sin(t * (2 + hash(i * 1.3) * 3) + i * 2.1)) + .5 * wave), lc = XLC[i % XLC.length];
+        cx.fillStyle = rgb(lc, (.22 + .3 * N) * tw); cx.beginPath(); cx.arc(x, y, Math.max(3, S * (.2 + .1 * wave)), 0, 7); cx.fill();
+        cx.fillStyle = rgb(mixC(lc, [255, 255, 255], .55), .45 + .55 * tw); cx.beginPath(); cx.arc(x, y, Math.max(1.1, S * .06), 0, 7); cx.fill(); }
       // gold star with a calm pulsing halo
       const st = pr(o.x, o.y, z + .5 + hgt * 1.04), pulse = .8 + .2 * Math.sin(t * 1.6);
       const hg = cx.createRadialGradient(st[0], st[1], 0, st[0], st[1], S * 1.5 * pulse); hg.addColorStop(0, `rgba(255,220,120,${.55 + .3 * N})`); hg.addColorStop(1, "rgba(255,220,120,0)"); cx.fillStyle = hg; cx.beginPath(); cx.arc(st[0], st[1], S * 1.5 * pulse, 0, 7); cx.fill();
+      cx.save(); cx.translate(st[0], st[1]); cx.rotate(t * .25); for (let k = 0; k < 8; k++) { cx.rotate(Math.PI / 4); const L = S * (1.3 + .5 * Math.sin(t * 1.4 + k)); const rg = cx.createLinearGradient(0, 0, L, 0); rg.addColorStop(0, `rgba(255,230,150,${.35 + .35 * N})`); rg.addColorStop(1, "rgba(255,230,150,0)"); cx.fillStyle = rg; cx.beginPath(); cx.moveTo(0, -S * .07); cx.lineTo(L, 0); cx.lineTo(0, S * .07); cx.fill(); } cx.restore();
       cx.fillStyle = "#ffd24a"; cx.shadowColor = "#ffc83a"; cx.shadowBlur = 20; star(st[0], st[1], S * .55); cx.shadowBlur = 0; cx.fillStyle = "#fff4c2"; star(st[0], st[1], S * .25);
       // gifts in red, gold and white with ribbons
       for (let i = 0; i < 10; i++) { const a = i * .66 + .3, r = 1.35 + hash(i) * .5, gx = o.x + Math.cos(a) * r, gy = o.y + Math.sin(a) * r; if (Math.sin(a) < -.4) continue; const sz = .26 + hash(i * 7) * .2, col = [RED, GOLD, [244, 240, 232], [150, 20, 36], [210, 160, 50]][i % 5], rib = i % 5 === 1 || i % 5 === 4 ? "#b3101f" : "#f2c14e";
@@ -811,7 +886,7 @@ window.makeCity = function (cv) {
         poly(pts, T(mixC([178, 194, 222], SNOW, Math.min(1, .15 + k / N)), 1)); if (sh.length > 2) { sh.push(pr(o.x, o.y, z)); poly(sh, `rgba(110,130,175,${.2 * (1 - k / N)})`); } }
       if (o !== hill) return;
       cx.strokeStyle = "rgba(140,162,200,.35)"; cx.lineWidth = Math.max(1, S * .04);
-      for (const [dx, dy] of [[.35, 1], [1, .35], [.75, .75]]) { const n = Math.hypot(dx, dy); for (const e of [-.08, .08]) { cx.beginPath(); for (let k = 0; k <= 14; k++) { const d = k / 14 * (o.r + 1.3), p = pr(o.x + dx / n * d - dy / n * e, o.y + dy / n * d + dx / n * e, hillZ(d) + .01); k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); } cx.stroke(); } }
+      for (const [dx, dy] of SLED) { const n = Math.hypot(dx, dy); for (const e of [-.08, .08]) { cx.beginPath(); for (let k = 0; k <= 14; k++) { const d = k / 14 * (o.r + 1.3), p = pr(o.x + dx / n * d - dy / n * e, o.y + dy / n * d + dx / n * e, hillZ(d) + .01); k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); } cx.stroke(); } }
       const f0 = pr(o.x - .3, o.y - .3, hillZ(.42)), f1 = [f0[0], f0[1] - S * .9]; cx.strokeStyle = "#4b5563"; cx.lineWidth = Math.max(1, S * .035); cx.beginPath(); cx.moveTo(f0[0], f0[1]); cx.lineTo(f1[0], f1[1]); cx.stroke();
       cx.fillStyle = "#ef4444"; cx.beginPath(); cx.moveTo(f1[0], f1[1]); cx.lineTo(f1[0] + S * .34 + Math.sin(t * 3) * S * .04, f1[1] + S * .1); cx.lineTo(f1[0], f1[1] + S * .22); cx.fill(); }
     function drawSled(o) { const z = hillZ(o.d), c = KIDC[o.i], L = .36, W = .16, nx = -o.uy * W, ny = o.ux * W, off = o.slide ? 0 : .45;
@@ -827,7 +902,64 @@ window.makeCity = function (cv) {
       const hands = person(f[0], f[1], { coat: c, pants: [30, 30, 40], hat: "beanie", hatC: o.i ? [250, 250, 250] : [250, 204, 21], scarf: [250, 250, 250], glasses: true, arms: [.5 + Math.sin(t * 3 + o.i) * .4, .5 - Math.sin(t * 3 + o.i) * .4], p: 5 + o.i });
       cx.strokeStyle = "#6b7280"; cx.lineWidth = Math.max(.8, S * .025); for (let k = 0; k < 2; k++) { const g = pr(o.x - .25 * d + (k ? .1 : -.1) * d, o.y + (k ? .18 : -.18), 0); cx.beginPath(); cx.moveTo(hands[k][0], hands[k][1]); cx.lineTo(g[0], g[1]); cx.stroke(); }
       cx.lineCap = "butt"; }
-    function drawSkater(o) { const f = pr(o.x, o.y, 0), c = KIDC[(o.i + 2) % KIDC.length];
+    function blades(f, kid) { cx.strokeStyle = "rgba(220,230,245,.95)"; cx.lineWidth = Math.max(1, S * .03); cx.beginPath(); cx.moveTo(f[0] - S * .14 * kid, f[1] + S * .015); cx.lineTo(f[0] + S * .16 * kid, f[1] + S * .015); cx.stroke(); }
+    function penguin(x, y, k) { const h = S * .5 * k; cx.fillStyle = "#1f2937"; cx.beginPath(); cx.ellipse(x, y - h * .5, h * .32, h * .5, 0, 0, 7); cx.fill(); cx.fillStyle = "#f8fafc"; cx.beginPath(); cx.ellipse(x - h * .06, y - h * .42, h * .2, h * .34, 0, 0, 7); cx.fill();
+      cx.fillStyle = "#f59e0b"; cx.beginPath(); cx.moveTo(x - h * .2, y - h * .78); cx.lineTo(x - h * .42, y - h * .72); cx.lineTo(x - h * .2, y - h * .68); cx.fill(); cx.fillRect(x - h * .2, y - h * .04, h * .38, h * .06);
+      cx.fillStyle = "#111"; cx.beginPath(); cx.arc(x - h * .12, y - h * .8, Math.max(.6, h * .05), 0, 7); cx.fill(); cx.strokeStyle = "#ef4444"; cx.lineWidth = Math.max(1, h * .1); cx.beginPath(); cx.moveTo(x - h * .3, y - h * .62); cx.lineTo(x + h * .3, y - h * .62); cx.stroke(); }
+    function rinkSkater(o) { const f = pr(o.x, o.y, .03), i = o.i, C = [[236, 72, 153], [220, 38, 38], [59, 130, 246], [250, 204, 21], [34, 197, 94], [168, 85, 247], [14, 165, 233], [249, 115, 22], [244, 114, 182], [20, 184, 166], [99, 102, 241]], c = C[i % C.length], hc = C[(i + 4) % C.length];
+      const glide = Math.sin(t * 2.2 + i) * .35, kid = i === 3 || i === 8;
+      cx.fillStyle = "rgba(40,70,120,.16)"; cx.beginPath(); cx.ellipse(f[0], f[1] + S * .05, S * .3, S * .08, 0, 0, 7); cx.fill(); // reflection on the ice
+      if (i === 0) { // figure skater: spins with arms up, a ring of ice sparkles
+        const sp = t * 7, sx = f[0] + Math.sin(sp) * S * .04;
+        for (let k = 0; k < 10; k++) { const a = sp * .6 + k * .628, q = [f[0] + Math.cos(a) * S * .45, f[1] + Math.sin(a) * S * .18]; cx.fillStyle = `rgba(255,255,255,${.35 + .4 * Math.abs(Math.sin(t * 5 + k))})`; cx.beginPath(); cx.arc(q[0], q[1], Math.max(.8, S * .035), 0, 7); cx.fill(); }
+        person(sx, f[1], { coat: [168, 85, 247], top: [168, 85, 247], skirt: true, pants: [236, 72, 153], hat: "earmuff", hatC: [255, 255, 255], hair: [120, 60, 40], style: "bun", arms: [2.75 + Math.sin(sp) * .2, 2.75 - Math.sin(sp) * .2], p: 31 }); blades([sx, f[1]], 1); return; }
+      const hands = person(f[0], f[1], { kid, coat: c, top: c, hat: i % 3 ? "beanie" : "earmuff", hatC: hc, scarf: C[(i + 2) % C.length], walk: true, arms: i === 3 ? [1.9, 1.9] : [1.15 + glide, 1.15 - glide], p: 11 + i * 1.3, skirt: i === 5 || i === 9, pants: i === 5 || i === 9 ? hc : [40, 40, 60], style: ["short", "long", "pony", "curly", "bob", "braids"][i % 6] });
+      blades(f, kid ? .64 : 1);
+      if (i === 1) { // a couple skating hand in hand
+        const a = o.a - .16, R = rink, q = pr(R.x + Math.cos(a) * R.rx * .82 * .92, R.y + Math.sin(a) * R.ry * .82 * .92, .03), h2 = person(q[0], q[1], { coat: [59, 130, 246], top: [59, 130, 246], hat: "beanie", hatC: [250, 204, 21], scarf: [255, 255, 255], walk: true, arms: [1.15, 1.15], p: 17, style: "short" }); blades(q, 1);
+        cx.strokeStyle = TP([236, 196, 160], 1); cx.lineWidth = Math.max(1, S * .06); cx.beginPath(); cx.moveTo(hands[0][0], hands[0][1]); cx.lineTo(h2[1][0], h2[1][1]); cx.stroke();
+        cx.fillStyle = "#ff4d6d"; const hx = (hands[0][0] + h2[1][0]) / 2, hy = Math.min(hands[0][1], h2[1][1]) - S * (.35 + .08 * Math.sin(t * 3)); cx.beginPath(); cx.arc(hx - S * .05, hy, S * .055, 0, 7); cx.arc(hx + S * .05, hy, S * .055, 0, 7); cx.fill(); cx.beginPath(); cx.moveTo(hx - S * .1, hy + S * .02); cx.lineTo(hx, hy + S * .13); cx.lineTo(hx + S * .1, hy + S * .02); cx.fill(); }
+      if (i === 3) penguin(hands[0][0] - S * .12, f[1] + S * .02, .8); // a beginner holds on to a penguin helper
+    }
+    function rinkPts(m, z) { const R = rink, out = []; for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a); out.push([R.x + (R.rx + m) * Math.sign(c) * Math.abs(c) ** .4, R.y + (R.ry + m) * Math.sign(s2) * Math.abs(s2) ** .4, z]); } return out; }
+    function boards(front) { const P = rinkPts(0, 0), n = P.length, R = rink, hgt = .34;
+      for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], mx2 = (a[0] + b[0]) / 2 - R.x, my2 = (a[1] + b[1]) / 2 - R.y, isFront = mx2 / R.rx + my2 / R.ry > 0; if (isFront !== front) continue;
+        const col = k % 5 === 2 ? RINKC[(k / 5 | 0) % RINKC.length] : [238, 243, 250]; poly([pr(a[0], a[1], 0), pr(b[0], b[1], 0), pr(b[0], b[1], hgt), pr(a[0], a[1], hgt)], TP(col, front ? .92 : 1.02));
+        cx.strokeStyle = T([200, 30, 50], 1); cx.lineWidth = Math.max(1, S * .07); const u = pr(a[0], a[1], hgt), v = pr(b[0], b[1], hgt); cx.beginPath(); cx.moveTo(u[0], u[1]); cx.lineTo(v[0], v[1]); cx.stroke(); }
+      // little lights along the top rail
+      for (let k = front ? 0 : 1; k < n; k += 2) { const a = P[k], mx2 = a[0] - R.x, my2 = a[1] - R.y; if ((mx2 / R.rx + my2 / R.ry > 0) !== front) continue; glowDot(pr(a[0], a[1], hgt + .06), RINKC[k % RINKC.length], .75 + .25 * Math.sin(t * 3 + k), .9); } }
+    function glowDot(p, c, k, sz = 1) { cx.fillStyle = rgb(c, (.12 + .3 * N) * k); cx.beginPath(); cx.arc(p[0], p[1], Math.max(2.5, S * .2 * sz), 0, 7); cx.fill(); cx.fillStyle = rgb(mixC(c, [255, 255, 255], .45), .55 + .45 * k); cx.beginPath(); cx.arc(p[0], p[1], Math.max(1, S * .065 * sz), 0, 7); cx.fill(); }
+    function pole(x, y) { const a = pr(x, y, 0), b = pr(x, y, 2.7); cx.strokeStyle = T([52, 58, 72], 1); cx.lineWidth = Math.max(1.4, S * .09); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); glowDot(b, [255, 236, 170], 1, 1.4); }
+    function rinkGround() { const R = rink, rim = rinkPts(.28, 0).map(q => pr(q[0], q[1], 0)), ice = rinkPts(0, 0).map(q => pr(q[0], q[1], 0)), c0 = pr(R.x, R.y, 0);
+      poly(rim, TP([70, 92, 160], 1)); // blue rubber floor around the ice
+      const g = cx.createLinearGradient(c0[0] - R.rx * S, c0[1] - R.ry * S * .6, c0[0] + R.rx * S, c0[1] + R.ry * S * .6); g.addColorStop(0, TP([226, 242, 255], 1)); g.addColorStop(.5, TP([186, 222, 246], .97)); g.addColorStop(1, TP([150, 200, 236], .94)); poly(ice, g);
+      // hockey-style markings in the ice: red centre circle and two blue lines
+      cx.strokeStyle = T([220, 60, 80], 1, .55); cx.lineWidth = Math.max(1, S * .05); cx.beginPath(); cx.ellipse(c0[0], c0[1], S * .75, S * .43, 0, 0, 7); cx.stroke();
+      cx.strokeStyle = T([60, 110, 220], 1, .45); for (const e of [-.42, .42]) { const a = pr(R.x - R.rx * .95, R.y + e * R.ry, 0), b = pr(R.x + R.rx * .95, R.y + e * R.ry, 0); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); }
+      // skate marks and twinkling glints
+      cx.strokeStyle = "rgba(255,255,255,.5)"; cx.lineWidth = 1; for (let k = 0; k < 4; k++) { cx.beginPath(); cx.ellipse(c0[0] + (k - 1.5) * S * .25, c0[1] + (k % 2) * S * .2, S * (.9 + k * .35), S * (.4 + k * .16), 0, k * .8, k * .8 + 2.2); cx.stroke(); }
+      for (let k = 0; k < 14; k++) { const q = pr(R.x + (hash(k * 5.3) * 2 - 1) * R.rx * .85, R.y + (hash(k * 2.9) * 2 - 1) * R.ry * .85, 0), tw = Math.max(0, Math.sin(t * 2.4 + k * 2.1)); if (tw < .5) continue; cx.fillStyle = `rgba(255,255,255,${tw})`; const r = S * .09 * tw; cx.fillRect(q[0] - r, q[1] - .5, r * 2, 1); cx.fillRect(q[0] - .5, q[1] - r, 1, r * 2); }
+      // coloured light reflections on the ice (stronger at night)
+      for (let k = 0; k < 6; k++) { const q = pr(R.x + Math.cos(k * 1.05) * R.rx * .6, R.y + Math.sin(k * 1.05) * R.ry * .6, 0), c = RINKC[k]; cx.fillStyle = rgb(c, (.05 + .16 * N) * (.7 + .3 * Math.sin(t * 1.5 + k))); cx.beginPath(); cx.ellipse(q[0], q[1], S * .7, S * .3, 0, 0, 7); cx.fill(); }
+      boards(false); pole(R.x - R.rx - .3, R.y - R.ry - .3); pole(R.x + R.rx + .3, R.y - R.ry - .3); pole(R.x - R.rx - .3, R.y + R.ry + .3); }
+    function rinkFront(R) { boards(true); pole(R.x + R.rx + .3, R.y + R.ry + .3);
+      // a tent of coloured fairy lights from the four poles to the star on top
+      const top = [R.x, R.y, 3.5], cs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [R.x + a * (R.rx + .3), R.y + b * (R.ry + .3), 2.7]);
+      cs.forEach((c, j) => { const pts = []; for (let k = 0; k <= 12; k++) { const u = k / 12, p = pr(lerp(c[0], top[0], u), lerp(c[1], top[1], u), lerp(c[2], top[2], u) - Math.sin(u * Math.PI) * .45); pts.push(p); }
+        cx.strokeStyle = "rgba(30,30,40,.5)"; cx.lineWidth = .8; cx.beginPath(); pts.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.stroke();
+        for (let k = 1; k < 12; k++) glowDot(pts[k], RINKC[(k + j * 3) % RINKC.length], .45 + .55 * Math.max(0, Math.sin(t * 4 - k * .7 + j)), .85); });
+      const st = pr(top[0], top[1], top[2] + .15); cx.fillStyle = `rgba(255,220,120,${.25 + .3 * N})`; cx.beginPath(); cx.arc(st[0], st[1], S * .6, 0, 7); cx.fill(); cx.fillStyle = "#ffd24a"; star(st[0], st[1], S * .32);
+      // entrance arch with a glowing sign
+      const ay = R.y + R.ry + .38, x0 = R.x - .75, x1 = R.x + .75; for (const x of [x0, x1]) { const a = pr(x, ay, 0), b = pr(x, ay, 1.55); cx.strokeStyle = T([200, 30, 50], 1); cx.lineWidth = Math.max(1.6, S * .12); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); }
+      poly([pr(x0 - .12, ay, 1.3), pr(x1 + .12, ay, 1.3), pr(x1 + .12, ay, 1.85), pr(x0 - .12, ay, 1.85)], T([30, 58, 138], 1));
+      const sp = [pr(x0 - .12, ay, 1.85), pr(x1 + .12, ay, 1.85)]; for (let k = 0; k <= 8; k++) glowDot([lerp(sp[0][0], sp[1][0], k / 8), lerp(sp[0][1], sp[1][1], k / 8)], RINKC[(k + ((t * 3) | 0)) % RINKC.length], 1, .7);
+      faceText({ x0: x0 - .12, y0: ay - .1, x1: x1 + .12, y1: ay }, "L", .87, 1.575, "ICE RINK", 5.6, "#e0f2fe", N > .2 ? "#7dd3fc" : null); }
+    function drawLantern(o) { const a = pr(o.x, o.y, 0), b = pr(o.x, o.y, 1.35), c = RINKC[(o.i * 3 + 1) % RINKC.length], pulse = .85 + .15 * Math.sin(t * 2 + o.i);
+      cx.strokeStyle = T([52, 58, 72], 1); cx.lineWidth = Math.max(1.2, S * .07); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
+      const g = cx.createRadialGradient(b[0], b[1], 0, b[0], b[1], S * 1.3); g.addColorStop(0, rgb(c, (.25 + .35 * N) * pulse)); g.addColorStop(1, rgb(c, 0)); cx.fillStyle = g; cx.beginPath(); cx.arc(b[0], b[1], S * 1.3, 0, 7); cx.fill();
+      cx.fillStyle = rgb(mixC(c, [255, 255, 255], .35), .95); cx.beginPath(); cx.ellipse(b[0], b[1] - S * .05, S * .22, S * .27, 0, 0, 7); cx.fill(); cx.fillStyle = "rgba(255,255,255,.7)"; cx.beginPath(); cx.arc(b[0] - S * .07, b[1] - S * .12, S * .06, 0, 7); cx.fill();
+      cx.fillStyle = T([52, 58, 72], 1); cx.fillRect(b[0] - S * .1, b[1] - S * .34, S * .2, S * .06); }
+    function drawSkater(o) { if (o.rink) return rinkSkater(o); const f = pr(o.x, o.y, 0), c = KIDC[(o.i + 2) % KIDC.length];
       person(f[0], f[1], { coat: c, top: c, hat: o.i % 2 ? "earmuff" : "beanie", hatC: KIDC[(o.i + 4) % KIDC.length], scarf: [250, 250, 250], arms: [1.3 + Math.sin(t * 2 + o.i) * .3, 1.3 - Math.sin(t * 2 + o.i) * .3], walk: true, p: 11 + o.i, skirt: o.i === 1, pants: o.i === 1 ? c : [40, 40, 60] }); }
     function drawFestoon(o) { const a = pr(o.ax, o.ay, 2.8), b = pr(o.bx, o.by, 2.8), pts = []; for (let k = 0; k <= 14; k++) { const u = k / 14, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u) + Math.sin(u * Math.PI) * S * .6; pts.push([x, y]); }
       cx.strokeStyle = "rgba(30,30,36,.8)"; cx.lineWidth = 1; cx.beginPath(); pts.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.stroke(); bulbs(pts.slice(1, -1), o.k);
@@ -842,7 +974,9 @@ window.makeCity = function (cv) {
       faceText({ x0: x - .55, y0: y - .4, x1: x + .55, y1: y + .4 }, "L", .55, 1.15, o.name, Math.max(4, S * .13), "#fff3c4", N > .3 ? "#ffd84d" : null); }
     function star(x, y, r) { cx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } cx.closePath(); cx.fill(); }
     function drawBush(o) { const p = pr(o.x, o.y, o.r * .9); cx.fillStyle = T(snow ? [70, 110, 80] : [60, 120, 70], .9); cx.beginPath(); cx.arc(p[0], p[1], o.r * S, 0, 7); cx.fill();
-      if (snow) { cx.fillStyle = "rgba(255,255,255,.92)"; cx.beginPath(); cx.ellipse(p[0], p[1] - o.r * S * .45, o.r * S * .85, o.r * S * .45, 0, 0, 7); cx.fill(); return; }
+      if (snow) { cx.fillStyle = "rgba(255,255,255,.92)"; cx.beginPath(); cx.ellipse(p[0], p[1] - o.r * S * .45, o.r * S * .85, o.r * S * .45, 0, 0, 7); cx.fill();
+        if (o.park && CAL.festive) for (let k = 0; k < 3; k++) glowDot([p[0] + (k - 1) * o.r * S * .55, p[1] - o.r * S * (.15 + (k % 2) * .3)], XLC[Math.abs(k + (o.x * 7 | 0)) % XLC.length], .5 + .5 * Math.sin(t * 2.6 + k * 2 + o.x), .6);
+        return; }
       if (o.c) for (let k = 0; k < 4; k++) { cx.fillStyle = T(o.c, 1.05); cx.beginPath(); cx.arc(p[0] + Math.cos(k * 1.7 + o.x) * o.r * S * .5, p[1] + Math.sin(k * 2.1 + o.y) * o.r * S * .4 - 1, Math.max(1.2, o.r * S * .22), 0, 7); cx.fill(); }
       else { cx.fillStyle = T([110, 180, 100], 1); cx.beginPath(); cx.arc(p[0] - o.r * S * .3, p[1] - o.r * S * .35, o.r * S * .45, 0, 7); cx.fill(); } }
     function drawLamp(o) { const a = pr(o.x, o.y, 0), b = pr(o.x, o.y, 3); cx.strokeStyle = T([40, 44, 50], 1); cx.lineWidth = Math.max(1.2, S * .09); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
@@ -918,7 +1052,8 @@ window.makeCity = function (cv) {
     function person(fx, fy, o) {
       if (!o.skin) o = Object.assign({}, o, { skin: SKINS[Math.abs(Math.floor((o.p || 0) * 7.3 + fx * .01)) % SKINS.length] });
       const old = o.age === "old", kid = o.kid ? .64 : o.age === "teen" ? .9 : 1, hgt = S * 1.05 * kid * (o.h || 1) * (old ? .95 : 1), ph = t * (o.run ? 11 : old ? 4.6 : o.kid ? 9 : 7) + (o.p || 0), walk = o.walk || o.run, sw = walk ? Math.sin(ph) : 0;
-      const bob = walk ? Math.abs(Math.cos(ph)) * S * (o.run ? .07 : old ? .015 : .035) : 0, by = fy - bob, lw = Math.max(1, S * .085 * kid);
+      const bob = walk ? Math.abs(Math.cos(ph)) * S * (o.run ? .07 : old ? .015 : .035) : 0, by = fy - bob - (walk ? 0 : Math.max(0, Math.sin(t * 1.7 + (o.p || 0))) * S * .012), lw = Math.max(1, S * .085 * kid);
+      const det = S > 17 && Q < 2, run = !!o.run, hs = (sw * (run ? .2 : .1) + wind * .05) * (walk ? 1 : .5); // close-up details + hair / clothes swing
       cx.fillStyle = "rgba(0,0,0,.2)"; cx.beginPath(); cx.ellipse(fx, fy, S * .22 * kid, S * .1 * kid, 0, 0, 7); cx.fill();
       const hipY = by - hgt * .44, legL = hgt * .22, wint = snow || o.winter;
       const coat = o.coat, legC = TP(o.pants || o.legs || [40, 40, 60], 1), shoes = TP(o.shoes || [30, 28, 30], 1);
@@ -930,10 +1065,12 @@ window.makeCity = function (cv) {
       for (const f of feet) { cx.fillStyle = shoes; cx.beginPath(); cx.ellipse(f[0] + S * .03, f[1], S * .065 * kid, S * .035 * kid, 0, 0, 7); cx.fill(); if (wint) { cx.fillRect(f[0] - S * .03 * kid, f[1] - S * .1 * kid, S * .065 * kid, S * .1 * kid); cx.fillStyle = "rgba(255,255,255,.75)"; cx.fillRect(f[0] - S * .035 * kid, f[1] - S * .11 * kid, S * .075 * kid, S * .025 * kid); } }
       const bw = S * .3 * kid * (o.build || 1), bx = fx - bw / 2 + sw * S * .008, bt = by - hgt * .85, longC = o.robe || (o.long && wint), bh = hgt * (o.robe ? .85 : longC ? .64 : .46);
       if (o.acc === "backpack") { cx.fillStyle = TP(o.hatC || [80, 80, 100], .8); cx.beginPath(); if (cx.roundRect) cx.roundRect(bx + bw * .55, bt + S * .06, bw * .62, hgt * .32, S * .06); else cx.rect(bx + bw * .55, bt + S * .06, bw * .62, hgt * .32); cx.fill(); }
-      if (o.skirt && !o.robe) { cx.fillStyle = TP(o.pants || [60, 60, 90], 1); cx.beginPath(); cx.moveTo(bx + bw * .1, hipY - S * .05); cx.lineTo(bx + bw * .9, hipY - S * .05); cx.lineTo(bx + bw * 1.1, hipY + legL * .85); cx.lineTo(bx - bw * .1, hipY + legL * .85); cx.closePath(); cx.fill(); }
+      if (o.skirt && !o.robe) { cx.fillStyle = TP(o.pants || [60, 60, 90], 1); cx.beginPath(); cx.moveTo(bx + bw * .1, hipY - S * .05); cx.lineTo(bx + bw * .9, hipY - S * .05); cx.lineTo(bx + bw * 1.1 + hs * S * .25, hipY + legL * .85); cx.lineTo(bx - bw * .1 + hs * S * .25, hipY + legL * .85); cx.closePath(); cx.fill(); }
       if (o.cape) { cx.fillStyle = TP(o.cape, .85); cx.beginPath(); cx.moveTo(bx + bw * .1, bt + S * .03); cx.lineTo(bx + bw * .9, bt + S * .03); cx.lineTo(bx + bw * 1.25 + Math.sin(ph) * S * .04, hipY + legL * 1.3); cx.lineTo(bx - bw * .25 + Math.sin(ph + 1) * S * .04, hipY + legL * 1.3); cx.closePath(); cx.fill(); }
       const body = wint || o.robe || o.apron || o.vest ? coat : (o.top || coat);
       cx.fillStyle = TP(body, 1); cx.beginPath(); if (cx.roundRect) cx.roundRect(bx, bt, bw, bh, S * .1 * kid); else cx.rect(bx, bt, bw, bh); cx.fill();
+      if (det && longC && !o.robe) { const y0 = bt + bh * .55, y1 = bt + bh + S * .02, k = hs * S * .35; cx.fillStyle = TP(body, .93); cx.beginPath(); cx.moveTo(bx, y0); cx.lineTo(bx + bw, y0); cx.lineTo(bx + bw + S * .025 + k, y1); cx.lineTo(bx - S * .025 + k, y1); cx.closePath(); cx.fill();
+        cx.strokeStyle = "rgba(0,0,0,.2)"; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(fx + sw * S * .008, y0); cx.lineTo(fx + k * .6, y1); cx.stroke(); }
       cx.fillStyle = "rgba(0,0,20,.14)"; cx.fillRect(bx + bw * .62, bt + S * .04, bw * .38 - S * .02, bh - S * .06); // shading on the far side
       if (longC) { cx.fillStyle = "rgba(0,0,0,.18)"; cx.fillRect(fx - .5, bt + bh * .25, 1, bh * .7); for (let q = 0; q < 3; q++) { cx.fillStyle = "rgba(255,255,255,.55)"; cx.beginPath(); cx.arc(fx + S * .035, bt + bh * (.3 + q * .18), Math.max(.8, S * .02), 0, 7); cx.fill(); } }
       if (!longC && !o.tie && !o.apron && !o.vest && S > 14) { cx.fillStyle = "rgba(0,0,0,.22)"; cx.fillRect(fx - .4, bt + bh * .12, .8, bh * .84); cx.fillRect(bx + bw * .14, bt + bh * .62, bw * .22, Math.max(.8, bh * .05)); cx.fillRect(bx + bw * .64, bt + bh * .62, bw * .22, Math.max(.8, bh * .05)); cx.fillStyle = "rgba(255,255,255,.18)"; cx.fillRect(bx + bw * .08, bt + bh * .02, bw * .2, bh * .9); }
@@ -943,13 +1080,18 @@ window.makeCity = function (cv) {
       if (o.apron) { cx.fillStyle = TP(o.apron, 1.05); cx.fillRect(bx + bw * .15, bt + bh * .3, bw * .7, bh * .75); }
       // arms with elbows; walking arms swing opposite to the legs
       cx.strokeStyle = TP(body, .86); cx.lineWidth = Math.max(1, S * .075 * kid);
-      const sh = [[bx + S * .03 * kid, bt + S * .07 * kid], [bx + bw - S * .03 * kid, bt + S * .07 * kid]], hands = [], L1 = hgt * .19, L2 = hgt * .18;
+      const sh = [[bx + S * .03 * kid, bt + S * .07 * kid], [bx + bw - S * .03 * kid, bt + S * .07 * kid]], hands = [], elb = [], L1 = hgt * .19, L2 = hgt * .18;
       for (let i = 0; i < 2; i++) { let hx, hy, ex, ey;
         if (o.arms) { const a = o.arms[i], m = i ? -1 : 1; ex = sh[i][0] + Math.sin(a) * L1 * m; ey = sh[i][1] + Math.cos(a) * L1; const a2 = a + .25; hx = ex + Math.sin(a2) * L2 * m; hy = ey + Math.cos(a2) * L2; }
         else if (o.phone && i === 0) { ex = sh[0][0] - S * .08; ey = sh[0][1] + L1 * .7; hx = fx - S * .06; hy = bt - hgt * .06; }
         else { const a = (walk ? sw * (i ? 1 : -1) * (o.run ? .9 : old ? .22 : .5) : .1) + (o.carry && i === 1 ? .6 : 0), m = i ? 1 : -1; ex = sh[i][0] + Math.sin(a) * L1 + m * S * .02; ey = sh[i][1] + Math.cos(a) * L1; const a2 = a + (o.run ? 1.3 : walk ? .3 : .15); hx = ex + Math.sin(a2) * L2; hy = ey + Math.cos(a2) * L2; }
-        cx.beginPath(); cx.moveTo(sh[i][0], sh[i][1]); cx.lineTo(ex, ey); cx.lineTo(hx, hy); cx.stroke(); hands.push([hx, hy]); }
-      for (const h of hands) { cx.fillStyle = TP(wint ? (o.hatC || [80, 60, 60]) : (o.skin || [236, 196, 160]), 1); cx.beginPath(); cx.arc(h[0], h[1], Math.max(.9, S * .04 * kid), 0, 7); cx.fill(); }
+        if (det) { const w0 = cx.lineWidth; cx.lineWidth = w0 * 1.18; cx.beginPath(); cx.moveTo(sh[i][0], sh[i][1]); cx.lineTo(ex, ey); cx.stroke(); cx.lineWidth = w0 * .88; cx.beginPath(); cx.moveTo(ex, ey); cx.lineTo(hx, hy); cx.stroke(); cx.lineWidth = w0; cx.fillStyle = TP(body, .8); cx.beginPath(); cx.arc(ex, ey, w0 * .5, 0, 7); cx.fill(); }
+        else { cx.beginPath(); cx.moveTo(sh[i][0], sh[i][1]); cx.lineTo(ex, ey); cx.lineTo(hx, hy); cx.stroke(); } hands.push([hx, hy]); elb.push([ex, ey]); }
+      hands.forEach((h, i) => { const hcol = TP(wint ? (o.hatC || [80, 60, 60]) : (o.skin || [236, 196, 160]), 1), r = Math.max(.9, S * .04 * kid); cx.fillStyle = hcol; cx.beginPath(); cx.arc(h[0], h[1], r, 0, 7); cx.fill();
+        if (det) { const e = elb[i], a0 = Math.atan2(h[1] - e[1], h[0] - e[0]), curl = (walk ? .3 + .3 * Math.sin(ph + i * 3) : .15) * (i ? -1 : 1); cx.strokeStyle = hcol; cx.lineCap = "round"; cx.lineWidth = Math.max(.6, r * .5); cx.beginPath();
+          if (wint) { cx.moveTo(h[0], h[1]); cx.lineTo(h[0] + Math.cos(a0 + curl * .5) * r * 1.3, h[1] + Math.sin(a0 + curl * .5) * r * 1.3); }
+          else for (let k = -1; k <= 1; k++) { const a = a0 + k * .32 + curl, fl = r * (1.55 - Math.abs(k) * .25); cx.moveTo(h[0] + Math.cos(a0) * r * .4, h[1] + Math.sin(a0) * r * .4); cx.lineTo(h[0] + Math.cos(a) * fl, h[1] + Math.sin(a) * fl); }
+          const ta = a0 + (i ? -1.3 : 1.3); cx.moveTo(h[0], h[1]); cx.lineTo(h[0] + Math.cos(ta) * r * 1.15, h[1] + Math.sin(ta) * r * 1.15); cx.stroke(); } });
       cx.lineCap = "butt"; cx.lineJoin = "miter";
       if (o.acc === "bag") { const h = hands[1]; cx.fillStyle = TP(o.hatC || [150, 60, 60], .9); cx.fillRect(h[0] - S * .06, h[1], S * .13, S * .1); }
       if (o.acc === "shop") { const h = hands[1]; cx.fillStyle = "#d9b98a"; cx.fillRect(h[0] - S * .07, h[1], S * .14, S * .16); if (wint) { cx.fillStyle = "#2f8f5b"; cx.fillRect(h[0] - S * .03, h[1] - S * .06, S * .06, S * .07); } }
@@ -959,9 +1101,12 @@ window.makeCity = function (cv) {
       if (o.cane) { const h = hands[1]; cx.strokeStyle = "#5a3a24"; cx.lineWidth = Math.max(1, S * .03); cx.beginPath(); cx.moveTo(h[0] - S * .04, h[1] - S * .02); cx.lineTo(h[0], h[1]); cx.lineTo(h[0] + (walk ? Math.sin(ph) * S * .06 : 0), fy); cx.stroke(); }
       if (style === "afro") { cx.fillStyle = hair; cx.beginPath(); cx.arc(hx, hy - hr * .25, hr * 1.42, 0, 7); cx.fill(); }
       if (style === "bob") { cx.fillStyle = hair; cx.beginPath(); cx.ellipse(hx, hy + hr * .05, hr * 1.18, hr * 1.12, 0, 0, 7); cx.fill(); }
-      if (style === "braids") { cx.strokeStyle = hair; cx.lineWidth = Math.max(1, hr * .3); cx.beginPath(); for (const e of [-.8, -.3, .3, .8]) { cx.moveTo(hx + e * hr, hy); cx.lineTo(hx + e * hr * 1.15 + Math.sin(ph + e) * hr * .08, hy + hr * 1.9); } cx.stroke(); }
-      if (style === "long" || style === "pony") { cx.fillStyle = hair; cx.beginPath(); if (style === "long") { cx.ellipse(hx, hy + hr * .5, hr * 1.05, hr * 1.45, 0, 0, 7); } else { cx.ellipse(hx + hr * 1.1, hy + hr * .2 + Math.sin(ph) * hr * .1, hr * .35, hr * .7, .4, 0, 7); } cx.fill(); }
-      if (o.scarf) { cx.fillStyle = rgb(o.scarf); cx.fillRect(bx - S * .01, bt - S * .02, bw + S * .02, bh * .14 + S * .03); cx.fillRect(bx + bw * .2, bt, S * .06, bh * .4 + Math.sin(ph) * S * .02); }
+      if (style === "braids") { cx.strokeStyle = hair; cx.lineWidth = Math.max(1, hr * .3); cx.beginPath(); for (const e of [-.8, -.3, .3, .8]) { cx.moveTo(hx + e * hr, hy); cx.lineTo(hx + e * hr * 1.15 + Math.sin(ph + e) * hr * (walk ? .22 : .08) + hs * hr * 1.2, hy + hr * 1.9); } cx.stroke(); if (det) { cx.fillStyle = TP(o.hatC || [230, 60, 60], 1); for (const e of [-.8, .8]) { cx.beginPath(); cx.arc(hx + e * hr * 1.15 + Math.sin(ph + e) * hr * (walk ? .22 : .08) + hs * hr * 1.2, hy + hr * 1.9, hr * .16, 0, 7); cx.fill(); } } }
+      if (style === "long" || style === "pony") { cx.fillStyle = hair; cx.beginPath(); if (style === "long") { cx.ellipse(hx + hs * hr * .5, hy + hr * .5, hr * 1.05, hr * 1.45, -hs * .5, 0, 7); if (det) { cx.fill(); cx.beginPath(); cx.ellipse(hx + hs * hr * 1.4, hy + hr * 1.55, hr * .8, hr * .45, -hs, 0, 7); } }
+        else { const pa = .5 + (walk ? Math.sin(ph - .9) * (run ? .55 : .3) : Math.sin(t * 1.4 + (o.p || 0)) * .08) + wind * .12, ax = hx + hr * .8, ay = hy - hr * .35, L = hr * .75; cx.ellipse(ax + Math.sin(pa) * L, ay + Math.cos(pa) * L, hr * .33, hr * .78, -pa, 0, 7); if (det) { cx.fill(); cx.fillStyle = TP(o.hatC || [236, 72, 153], 1); cx.beginPath(); cx.arc(ax + Math.sin(pa) * hr * .12, ay + Math.cos(pa) * hr * .12, hr * .17, 0, 7); } } cx.fill(); }
+      if (det) { cx.fillStyle = TP(o.skin || [236, 196, 160], .88); cx.fillRect(hx - hr * .3, hy + hr * .55, hr * .6, Math.max(1, bt - hy - hr * .45)); }
+      if (o.scarf) { cx.fillStyle = rgb(o.scarf); cx.fillRect(bx - S * .01, bt - S * .02, bw + S * .02, bh * .14 + S * .03); if (det) { const tx = bx + bw * .2, fl = (hs * .35 + wind * .05 + (run ? .07 : 0)) * S + Math.sin(t * 6 + (o.p || 0)) * S * .012, L = bh * .45; cx.beginPath(); cx.moveTo(tx, bt); cx.lineTo(tx + S * .065, bt); cx.quadraticCurveTo(tx + S * .065 + fl * .3, bt + L * .5, tx + S * .065 + fl, bt + L); cx.lineTo(tx + fl, bt + L + S * .015); cx.quadraticCurveTo(tx + fl * .3, bt + L * .5, tx, bt); cx.fill(); cx.fillStyle = "rgba(255,255,255,.35)"; cx.fillRect(tx + fl * .9, bt + L - S * .01, S * .065, S * .02); }
+        else cx.fillRect(bx + bw * .2, bt, S * .06, bh * .4 + Math.sin(ph) * S * .02); }
       cx.fillStyle = TP(o.skin || [236, 196, 160], 1); cx.beginPath(); cx.arc(hx, hy, hr, 0, 7); cx.fill();
       cx.fillStyle = "rgba(255,120,120,.25)"; cx.beginPath(); cx.arc(hx - hr * .45, hy + hr * .3, hr * .22, 0, 7); cx.fill();
       if (S > 15) { cx.fillStyle = "#2a2026"; cx.beginPath(); cx.arc(hx - hr * .55, hy + hr * .02, Math.max(.7, hr * .1), 0, 7); cx.arc(hx - hr * .05, hy + hr * .02, Math.max(.7, hr * .1), 0, 7); cx.fill(); }
@@ -983,6 +1128,30 @@ window.makeCity = function (cv) {
       else { cx.fillStyle = hair; cx.beginPath(); cx.arc(hx, hy - hr * .12, hr * 1.04, Math.PI * .95, Math.PI * 2.05); cx.fill();
         if (style === "bun") { cx.beginPath(); cx.arc(hx + hr * .2, hy - hr * 1.15, hr * .45, 0, 7); cx.fill(); }
         if (style === "curly") for (let q = 0; q < 5; q++) { cx.beginPath(); cx.arc(hx + (q - 2) * hr * .45, hy - hr * .8 + Math.abs(q - 2) * hr * .2, hr * .38, 0, 7); cx.fill(); } }
+      if (det && style !== "bald" && hr > 4.5 && hairBudget > 0 && !(o.hat && o.hat !== "headphones" && LEN0[style] < 1)) { // strand hair: count grows with size on screen (max 1500), every strand sways on its own
+        hairN++; const n = Math.round(Math.min(hairPer, hr * hr * 4, hairBudget)), H = strands(style + "|" + Math.round((o.p || 0) * 100) + "|" + (o.hair || []).join(","), style, n); hairBudget -= n;
+        const base = o.hair || [60, 40, 36], cols = [TP(base, 1), TP(mixC(base, [255, 236, 200], .3), 1.1), TP(base, .7)], hatTop = !!o.hat && o.hat !== "headphones";
+        const LEN = LEN0[style] || .4, curly = style === "curly" || style === "afro", gx = (hs * 1.6 + wind * .45), lag = walk ? (run ? 1.6 : 1) : .35;
+        const hyc = hy - hr * .12, longS = LEN > 1, fr = style === "bob" || style === "long" || style === "pony", sc = style === "afro" ? 1.22 : 1;
+        cx.lineCap = "round"; cx.lineWidth = Math.max(.3, hr * .032); cx.globalAlpha = .9;
+        const WS = [], WC = [], WP = []; for (let q = 0; q < 4; q++) { const st = .55 + q * .3, A = t * (1.6 + st) + (walk ? ph * .5 : 0); WS.push(Math.sin(A)); WC.push(Math.cos(A)); WP.push(Math.sin(ph - st * 1.4)); }
+        for (let c = 0; c < 3; c++) { cx.strokeStyle = cols[c]; cx.beginPath();
+          for (let i = 0; i < n; i++) { if (H.tone[i] !== c) continue; const ca = H.cs[i], sa = H.sn[i]; if (hatTop && (sa < -.4 || Math.abs(ca) < .45)) continue;
+            const k = H.len[i], st = H.stf[i], q = H.sq[i], wob = (WS[q] * H.pc[i] + WC[q] * H.ps[i]) * .1 * lag + WP[q] * hs * 1.3; // no trig per strand: 4 stiffness groups
+            // root near the crown parting, strand combed over the scalp to the hair edge
+            const rr = .3 + .35 * H.crl[i], rx = hx + ca * hr * rr, ry = hyc + sa * hr * (rr + .15), ex = hx + ca * hr * 1.0 * sc, ey = hyc + sa * hr * .98 * sc;
+            if (fr && Math.abs(ca) < .5 && H.crl[i] < .35) { // fringe: from the crown forward over the forehead
+              const fx = hx + ca * hr * 1.15 + (gx + wob) * hr * .25, fy = hyc - hr * (.02 - .08 * k);
+              cx.moveTo(rx, ry); cx.quadraticCurveTo(hx + ca * hr * .9, hyc - hr * .75, fx, fy); continue; }
+            if (longS && Math.abs(ca) > .45) { // long hair: over the scalp, then falls down the side and moves with the body
+              const L = hr * LEN * (.75 + .3 * k), sw = (gx + wob) * L / st * .5, tx = ex + ca * hr * .18 + sw, ty = ey + L;
+              if (hatTop) cx.moveTo(ex, ey); else { cx.moveTo(rx, ry); cx.quadraticCurveTo(hx + ca * hr * .85 * sc, hyc + sa * hr * 1.08, ex, ey); } cx.quadraticCurveTo(ex + ca * hr * .12 + sw * .3, ey + L * .5, tx, ty); continue; }
+            const L = hr * LEN * k, sw = (gx + wob) * L / st * .8, cu = curly ? (H.crl[i] - .5) * hr * .6 : 0;
+            const tx = ex + ca * L * .5 + sw, ty = ey + sa * L * .3 + L * .35;
+            cx.moveTo(rx, ry); cx.quadraticCurveTo(hx + ca * hr * .8 * sc + cu, hyc + sa * hr * 1.06 * sc - Math.abs(cu) * .4, tx, ty); }
+          cx.stroke(); }
+        cx.globalAlpha = 1;
+        cx.lineCap = "butt"; }
       return hands;
     }
     function drawWalker(it) {
@@ -1090,6 +1259,12 @@ window.makeCity = function (cv) {
       boxF(gb.x0, gb.y0, gb.x1, gb.y1, z, z + .4, [230, 200, 60]);
       cx.strokeStyle = "#ddd"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(hands[0][0], hands[0][1]); cx.lineTo(hands[0][0] - S * .1, hands[0][1] - S * .15); cx.stroke();
     }
+    function drawHero(o) { const h = o.h, f = pr(o.x, o.y, 0);
+      if (N > .2) { cx.fillStyle = rgb(h.coat, .22 * N); cx.beginPath(); cx.arc(f[0], f[1] - S * .6, S * .9, 0, 7); cx.fill(); }
+      person(f[0], f[1], { coat: h.coat, top: h.coat, hat: h.hat, hatC: h.hatC, glasses: h.glasses, beard: h.beard, style: h.style, hair: h.hair, skin: h.skin, walk: true, p: 21, scarf: snow ? h.hatC : null, winter: h.winter });
+      const by = f[1] - S * 1.75 - Math.abs(Math.sin(t * 2.5)) * S * .12, r = Math.max(8, S * .3); // a bubble with the hero's sign above the head
+      cx.fillStyle = "rgba(255,255,255,.95)"; cx.beginPath(); cx.arc(f[0], by, r, 0, 7); cx.fill(); cx.strokeStyle = rgb(h.coat); cx.lineWidth = Math.max(1.5, r * .14); cx.stroke();
+      cx.font = `${Math.round(r * 1.15)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(h.emo, f[0], by + r * .06); }
     function drawNicholas(o) { // St Nicholas: red robe, mitre, golden staff, sack of gifts
       const f = pr(o.x, o.y, 0), hands = person(f[0], f[1], { coat: [200, 30, 40], robe: true, hat: "mitre", beard: true, walk: true, p: 12, arms: [.3, -.25], legs: [200, 30, 40] });
       cx.strokeStyle = "#ffd84d"; cx.lineWidth = Math.max(1.5, S * .07); cx.beginPath(); cx.moveTo(hands[1][0], f[1]); cx.lineTo(hands[1][0], f[1] - S * 1.5); cx.arc(hands[1][0] + S * .1, f[1] - S * 1.5, S * .1, Math.PI, 0); cx.stroke();
@@ -1113,7 +1288,8 @@ window.makeCity = function (cv) {
     setGame(g) { G = g; if (g) { cam.x = (g.focus || [20, 20])[0]; cam.y = (g.focus || [20, 20])[1]; cam.z = 1; if (dim) { dim = false; start(); } } },
     project(x, y, z = 0) { const { S, OX, OY } = proj; return [OX + (x - y) * S * .866, OY + (x + y) * S * .5 - z * S]; },
     toWorld(sx, sy) { const { S, OX, OY } = proj, a = (sx - OX) / (S * .866), b = (sy - OY) / (S * .5); return [(a + b) / 2, (b - a) / 2]; },
-    world: { XW, buildings, jobs, nick, WS, RC, RH, ZO, BR, PARK, get pond() { return pond; }, get bigTree() { return bigTree; } },
-    info() { const s = sky(); return { e: s.e, night: s.e < 0, season: CAL.season, festive: CAL.festive, nik: CAL.nik, newyear: CAL.newyear, phase: phaseOf((performance.now() - t0) / 1000), dim }; }
+    world: { XW, buildings, jobs, nick, WS, RC, RH, ZO, BR, PARK, get pond() { return pond; }, get rink() { return rink; }, get lanterns() { return lanterns; }, get bigTree() { return bigTree; } },
+    heroes: { list: HEROES, winter: WINTER_HEROES, of: weekHero },
+    info() { const s = sky(); return { hero: CAL.hero, e: s.e, night: s.e < 0, season: CAL.season, festive: CAL.festive, nik: CAL.nik, newyear: CAL.newyear, phase: phaseOf((performance.now() - t0) / 1000), dim }; }
   };
 };

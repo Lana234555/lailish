@@ -35,7 +35,9 @@ A.chunks = chunks;
 async function sayOne(text, voice, rate = 1, keep) {
   if (!keep && A.MASCOT) { const v = A.MASCOT.voice(); voice = v[0]; rate = Math.min(1.4, Math.max(.7, rate * (v[1] || 1))); }
   const my = ++sayGen; try { speechSynthesis.cancel(); } catch (e) {}
-  const T0 = A.BUDDY && A.BUDDY.talk; T0 && T0(true); try { return await sayOne0(text, voice, rate, my); } finally { if (my === sayGen && T0) T0(false); }
+  if (window.isMuted && window.isMuted()) return false;
+  // only the one who speaks moves its mouth: a scene/dialog line (keep) does not make the home buddy talk too
+  const T0 = !keep && A.BUDDY && A.BUDDY.talk; T0 && T0(true); try { return await sayOne0(text, voice, rate, my); } finally { if (my === sayGen && T0) T0(false); }
 }
 async function sayOne0(text, voice, rate, my) {
   const t = await tts();
@@ -315,7 +317,7 @@ EXTRA.weak = host => {
   host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">Підтягнути</h1><p class="lead">Слова, які треба допрацювати. Позначай їх самостійно на картках, а ще вони потрапляють сюди самі, коли двічі натискаєш «Не пам'ятаю».</p></div>
   <div class="row"><button class="btn accent" data-go="cards~weak">Картки</button><button class="btn ghost" data-go="games~weak">Ігри</button></div></div>
   <form class="add-form" id="wkForm"><input id="wkEn" class="field" placeholder="Додати слово, яке треба підігнати" autocomplete="off"><input id="wkUk" class="field" placeholder="Переклад (можна пропустити)" autocomplete="off"><button class="btn">Додати</button></form>
-  ${ws.length ? `<div class="wlist">${ws.map(w => `<div class="wrow"><span class="en">${pic(w.en)} ${esc(w.en)}</span><span class="muted">${esc(w.uk)}</span><span class="muted" style="font-size:11.5px">${w.miss ? `забула ${w.miss}×` : "вручну"}</span><span class="row" style="gap:4px"><button class="mini" data-say="${esc(w.en)}" aria-label="Вимова">${ICON.speak}</button><button class="flagbtn on" data-unflag="${esc(w.en)}">Вже знаю</button></span></div>`).join("")}</div>`
+  ${ws.length ? `<div class="wlist">${ws.map(w => `<div class="wrow"><span class="en">${pic(w.en)} ${esc(w.en)}</span><span class="muted tuk">${esc(w.uk)}</span><span class="muted" style="font-size:11.5px">${w.miss ? `забула ${w.miss}×` : "вручну"}</span><span class="row" style="gap:4px"><button class="mini" data-say="${esc(w.en)}" aria-label="Вимова">${ICON.speak}</button><button class="flagbtn on" data-unflag="${esc(w.en)}">Вже знаю</button></span></div>`).join("")}</div>`
   : `<div class="empty-state"><p>Поки нічого підтягувати. Так тримати!</p></div>`}`;
   host.onclick = e => {
     const s = e.target.closest("[data-say]"); if (s) speak(s.dataset.say);

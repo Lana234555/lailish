@@ -22,6 +22,7 @@
         <div class="ac-set"><span>Якість міста<small>«Авто» саме полегшує місто на слабкому телефоні.</small></span>${seg("q", q.mode || "auto", [["auto", "Авто"], ["high", "Висока"], ["low", "Економна"]])}</div>
         <div class="ac-set"><span>День і ніч<small>За твоїм годинником або завжди однаково.</small></span>${seg("mode", mode, [["auto", "Як надворі"], ["day", "День"], ["night", "Ніч"]])}</div></section>
       <section class="ac-card"><h3>🔊 Звук</h3>
+        <div class="ac-set"><span>Увесь звук<small>Один вимикач для всього: голос персонажа, його коментарі, озвучка слів, місто й музика.</small></span>${seg("mute", window.isMuted && window.isMuted() ? "off" : "on", [["on", "🔊 Увімк."], ["off", "🔇 Вимк."]])}</div>
         <div class="ac-set"><span>Автовимова слів<small>Слово звучить саме, коли з'являється в повторенні.</small></span>${seg("say", say ? "on" : "off", [["on", "Увімк."], ["off", "Вимк."]])}</div>
         <div class="ac-set"><span>Звуки міста й музика<small>Окремо: шум міста і 7 мелодій.</small></span><button class="btn ghost small" id="stSnd">🎵 Відкрити звук</button></div></section>
       <section class="ac-card"><h3>📖 Допомога</h3>
@@ -53,6 +54,7 @@
     host.querySelectorAll("[data-seg]").forEach(g => g.onclick = e => {
       const b = e.target.closest("button[data-v]"); if (!b) return; const v = b.dataset.v, k = g.dataset.seg;
       if (k === "q" && A.City && A.City.setQuality) A.City.setQuality(v);
+      if (k === "mute" && window.setMuted) { window.setMuted(v === "off"); g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); toast(v === "off" ? "Увесь звук вимкнено 🔇" : "Звук увімкнено 🔊"); return; }
       if (k === "mode" && A.City && A.City.setMode) { A.City.setMode(v); put("lana-citymode", v); }
       if (k === "say" && (get("lana-autosay") !== "0") !== (v === "on")) { const s = $("#icoSound"); if (s) s.click(); else put("lana-autosay", v === "on" ? "1" : "0"); }
       g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); A.refreshChrome && A.refreshChrome(); if (k !== "say") toast("Збережено: " + b.textContent);

@@ -224,7 +224,7 @@
       <div class="bk-tabs"><button data-go="films" aria-pressed="${!quiz}">📜 Усі фрази</button><button data-go="films~quiz" aria-pressed="${quiz}">🎯 Що скаже герой?</button></div><div id="flB" style="margin-top:14px"></div>`;
     const B = $("#flB");
     if (!quiz) {
-      B.innerHTML = `<div class="fl-grid">${FILMS.map(([en, uk, s], i) => `<div class="fl-card"><button class="fl-en" data-i="${i}">🔊 ${esc(en)}</button><span>${esc(uk)}</span><small>${esc(s)}</small><div class="row" style="gap:6px"><button class="btn small ghost" data-voices="${i}">👥 Голоси</button><button class="btn small ghost" data-sheet="${esc(en)}" data-uk="${esc(uk)}">🎬 Сцена</button></div></div>`).join("")}</div>`;
+      B.innerHTML = `<div class="fl-grid">${FILMS.map(([en, uk, s], i) => `<div class="fl-card"><button class="fl-en" data-i="${i}">🔊 ${esc(en)}</button><span class="tuk">${esc(uk)}</span><small>${esc(s)}</small><div class="row" style="gap:6px"><button class="btn small ghost" data-voices="${i}">👥 Голоси</button><button class="btn small ghost" data-sheet="${esc(en)}" data-uk="${esc(uk)}">🎬 Сцена</button></div></div>`).join("")}</div>`;
       B.onclick = e => { const a = e.target.closest("[data-i]"); if (a) say(FILMS[+a.dataset.i][0], "airy", 1); const v = e.target.closest("[data-voices]"); if (v) { const t = FILMS[+v.dataset.voices][0]; L.sayLines(["glassy", "rounded", "airy", "buttery"].map(voice => ({ text: t, voice })), 1); } };
     } else {
       let i = 0, right = 0; const order = shuffle(FILMS.map((_, k) => k)).slice(0, 10);
