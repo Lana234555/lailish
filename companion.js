@@ -79,7 +79,7 @@
     bd.className = "t-" + tierOf(id);
   }
   function bubble([en, uk]) {
-    if (!bd) return; $("b", bub).textContent = en; $("small", bub).textContent = uk || ""; bub.hidden = false;
+    if (!bd) return; $("b", bub).textContent = en; { const sm = $("small", bub); sm.textContent = uk || ""; sm.classList.add("tuk"); sm.classList.remove("on"); } /* Lana: translation hidden until tapped */ bub.hidden = false;
     clearTimeout(bubT); bubT = setTimeout(() => { if (!bd.classList.contains("talking")) bub.hidden = true; else bubT = setTimeout(() => bub.hidden = true, 4000); }, 6500 + en.length * 45);
   }
   function talk(on) { if (bd) bd.classList.toggle("talking", !!on); document.querySelectorAll("#robotHost").forEach(h => h.classList.toggle("talking", !!on)); }

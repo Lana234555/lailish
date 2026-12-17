@@ -208,7 +208,7 @@ window.makeCity = function (cv) {
     return { e, prog, np, morning: h < 13, moon: age / 29.530588 };
   }
 
-  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(weak && Q >= 2 ? 1 : weak && Q === 1 ? 1.5 : 2, devicePixelRatio || 1); /* Lana: never blurrier on a good computer; only weak devices (≤4 cores) may draw fewer pixels */ W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(phone ? 2 : weak && Q >= 2 ? 1 : weak && Q === 1 ? 1.5 : 2, devicePixelRatio || 1); /* phones: always sharp (few CSS pixels; iOS reports fake low core counts) */ /* Lana: never blurrier on a good computer; only weak devices (≤4 cores) may draw fewer pixels */ W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const phaseOf = t => t % 18;
   const lightFor = (ax, t) => { const p = phaseOf(t); if (ax === "x") return p < 7 ? "g" : p < 9 ? "y" : "r"; return p >= 9 && p < 16 ? "g" : p >= 16 ? "y" : "r"; };
   let last = performance.now(), calT = 0, G = null, proj = { S: 1, OX: 0, OY: 0, t: 0 }; const cam = { x: 20, y: 20, z: 1 };
@@ -240,11 +240,11 @@ window.makeCity = function (cv) {
     bus: { p: [[-1, .14], [1, .14], [1, .5], [.98, .62, 1], [.94, 1.08], [-1, 1.08]], w: [] }
   };
   /* adaptive quality: weak computers get a lighter city (no glow blur, fewer pixels, ~22 fps); it measures itself, no setup needed */
-  let Q = 0, qMode = "auto", qSum = 0, qN = 0, qGood = 0; const weak = (navigator.hardwareConcurrency || 4) <= 4;
+  let Q = 0, qMode = "auto", qSum = 0, qN = 0, qGood = 0; const weak = (navigator.hardwareConcurrency || 4) <= 4; const phone = Math.min(screen.width, screen.height) < 500 && matchMedia("(pointer: coarse)").matches;
   try { const m = localStorage.getItem("lana-q"); if (m) { const o = JSON.parse(m); qMode = o.mode || "auto"; Q = qMode === "auto" ? (o.v === 2 ? (o.q || 0) : 0) : qMode === "low" ? 2 : 0; } } catch (e) {}
   /* first visit on a weak phone/computer: start light right away instead of waiting for it to stutter */
   try { if (!localStorage.getItem("lana-q")) { const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, small = Math.min(screen.width, screen.height) < 500;
-    if (cores <= 2 || mem <= 2) Q = 2; else if (cores <= 4 || mem <= 3 || (small && (devicePixelRatio || 1) > 2.5 && cores <= 6)) Q = 1; } } catch (e) {}
+    if (phone) Q = 0; else if (cores <= 2 || mem <= 2) Q = 2; else if (cores <= 4 || mem <= 3 || (small && (devicePixelRatio || 1) > 2.5 && cores <= 6)) Q = 1; } } catch (e) {}
   const SB = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
   const lowBlur = c => { if (SB && SB.set) Object.defineProperty(c, "shadowBlur", { configurable: true, get() { return SB.get.call(c); }, set(v) { SB.set.call(c, Q ? 0 : v); } }); }; lowBlur(cx);
   /* building sprites: every house is painted once into its own small canvas and then just copied each frame.
@@ -495,8 +495,8 @@ window.makeCity = function (cv) {
       cx.fillStyle = m.color; cx.beginPath(); cx.arc(p[0], y - r, r, 0, 7); cx.fill(); cx.shadowBlur = 0;
       cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 2; cx.stroke();
       cx.fillStyle = m.ink || "#1b1530"; cx.font = `700 ${r * 1.15}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.icon, p[0], y - r + 1);
-      if (m.label && (m.hover || cam.z > 1.7)) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
-        cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(20,18,36,.78)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
+      if (m.label && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
+        cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
       if (m.lit) { const bx = p[0] + r * .95, by = y - r * 1.75; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
       m.sx = p[0]; m.sy = y - r;
     }
@@ -504,17 +504,24 @@ window.makeCity = function (cv) {
     function drawOverlay(G) {
       if (G.player) { const p = pr(G.player.x, G.player.y, 1.9 + (G.player.jz || 0)), y = p[1] - 8 + Math.sin(t * 4) * 3; cx.fillStyle = "rgba(167,139,250,.95)"; cx.beginPath(); cx.moveTo(p[0] - 9, y - 12); cx.lineTo(p[0] + 9, y - 12); cx.lineTo(p[0], y); cx.closePath(); cx.fill();
         cx.font = "700 11px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; const tw = cx.measureText("Lana").width + 14; cx.fillStyle = "rgba(167,139,250,.95)"; rr(p[0] - tw / 2, y - 32, tw, 18, 9); cx.fill(); cx.fillStyle = "#1b1530"; cx.fillText("Lana", p[0], y - 23); }
-      for (const m of G.markers || []) { let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } pin(pr(x, y, m.z || 0), m); }
-      for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); cx.textAlign = "center"; cx.textBaseline = "middle";
-        const fs = Math.round(clamp(S * (L.level ? 1.1 : .8), 16, 34)); cx.font = `700 ${fs}px Unbounded, Montserrat, sans-serif`; let tw = cx.measureText(L.text).width;
-        if (L.sub) { cx.font = "600 13px Inter, system-ui, sans-serif"; tw = Math.max(tw, cx.measureText(L.sub).width); }
-        const w = tw + 44, h = L.sub ? fs + 40 : fs + 22, x0 = p[0] - w / 2, y0 = p[1] - fs / 2 - 12;
-        if (L.level) { const c1 = L.color || "#f472b6", c2 = L.color2 || "#c084fc"; cx.shadowColor = c1; cx.shadowBlur = 26; const g = cx.createLinearGradient(x0, y0, x0 + w, y0 + h); g.addColorStop(0, c1); g.addColorStop(1, c2); cx.fillStyle = g; rr(x0, y0, w, h, 20); cx.fill(); cx.shadowBlur = 0;
-          cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 2; cx.stroke(); const tip = [p[0], y0 + h + 10]; cx.fillStyle = c1; cx.beginPath(); cx.moveTo(tip[0] - 9, y0 + h - 1); cx.lineTo(tip[0] + 9, y0 + h - 1); cx.lineTo(tip[0], tip[1]); cx.fill();
-          if (L.pct != null) { cx.fillStyle = "rgba(255,255,255,.3)"; rr(x0 + 16, y0 + h - 12, w - 32, 5, 3); cx.fill(); cx.fillStyle = L.ink || "#fff"; rr(x0 + 16, y0 + h - 12, Math.max(5, (w - 32) * L.pct), 5, 3); cx.fill(); } }
-        else { cx.fillStyle = "rgba(14,12,28,.62)"; rr(x0, y0, w, h, 18); cx.fill(); }
-        cx.font = `700 ${fs}px Unbounded, Montserrat, sans-serif`; cx.fillStyle = L.level ? (L.ink || "#ffffff") : (L.color || "#fff"); cx.fillText(L.text, p[0], y0 + 10 + fs / 2);
-        if (L.sub) { cx.font = "600 13px Inter, system-ui, sans-serif"; cx.fillStyle = L.level ? (L.ink || "#fff") : "rgba(255,255,255,.85)"; cx.fillText(L.sub, p[0], y0 + fs + 22); } }
+      const far = (G.zoom || 1) <= .75; /* Lana 12-17: zoomed out = only level badges + the current stage, no cloud of small icons */
+      const placed = [], ms = (G.markers || []).slice().sort((a, b) => (a.kind === "unit" ? 0 : 1) - (b.kind === "unit" ? 0 : 1)); /* level/stage pins first; hero, park etc. step aside so they never cover a level (Lana 12-17) */
+      for (const m of ms) { if (far && !m.glow) { m.sx = null; continue; } let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
+        if (m.kind !== "unit") for (let k = 0; k < 6 && placed.some(q => Math.abs(q[0] - p[0]) < 30 && Math.abs(q[1] - p[1]) < 34); k++) p = [p[0] + 26, p[1] - 8];
+        pin(p, m); placed.push(p); }
+      for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); cx.textAlign = "left"; cx.textBaseline = "middle"; // Lana 12-17: small light-glass chips in the app style, no big gradient boards
+        const small = L.compact, fs = small ? 12 : 14, ff = "Inter, system-ui, sans-serif";
+        if (L.level) { const code = L.code || "", c1 = L.color || "#f472b6"; cx.font = `800 ${fs}px ${ff}`; const cw = cx.measureText(code).width; cx.font = `600 ${fs - 1}px ${ff}`; const sub = L.short || "", sw = sub ? cx.measureText(sub).width : 0;
+          const d = fs + 12, w = d + (sub ? sw + 18 : 8), h = d + 6, x0 = p[0] - w / 2, y0 = p[1] - h / 2;
+          cx.fillStyle = "rgba(24,21,46,.5)"; rr(x0, y0, w, h, h / 2); cx.fill();
+          cx.strokeStyle = "rgba(255,255,255,.3)"; cx.lineWidth = 1; rr(x0 + .5, y0 + .5, w - 1, h - 1, h / 2 - .5); cx.stroke();
+          const cxm = x0 + 3 + d / 2, cym = y0 + h / 2; cx.fillStyle = c1; cx.beginPath(); cx.arc(cxm, cym, d / 2, 0, 7); cx.fill(); // level colour only in the round badge
+          if (L.pct != null && L.pct > 0) { cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.beginPath(); cx.arc(cxm, cym, d / 2 - 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, L.pct)); cx.stroke(); }
+          cx.font = `800 ${fs - 2}px ${ff}`; cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.fillText(code, cxm, cym + .5); cx.textAlign = "left";
+          if (sub) { cx.font = `600 ${fs - 1}px ${ff}`; cx.fillStyle = "rgba(255,255,255,.96)"; cx.fillText(sub, x0 + d + 11, cym + .5); } }
+        else { cx.font = `600 ${fs - 1}px ${ff}`; const w = cx.measureText(L.text).width + 22, h = fs + 12, x0 = p[0] - w / 2, y0 = p[1] - h / 2;
+          cx.fillStyle = "rgba(24,21,46,.42)"; rr(x0, y0, w, h, h / 2); cx.fill(); cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; rr(x0 + .5, y0 + .5, w - 1, h - 1, h / 2 - .5); cx.stroke();
+          cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.fillText(L.text, p[0], p[1] + .5); } }
     }
     /* ---------- helpers ---------- */
     function hullPath(pts) {
@@ -679,7 +686,7 @@ window.makeCity = function (cv) {
         fill([110, 72, 50]); rect(0, Hd - 2.4, Wd, 2.4); fill([150, 104, 74]); rect(0, Hd - 2.6, Wd, .4);
         for (let x = 1.6; x < Wd - 1; x += 3.2) { if (/TEA/.test(nm) && x < 4) { fill([94, 160, 140]); c.beginPath(); c.ellipse(x + .4, Hd - 4, 1.6, 1.3, 0, 0, 7); c.fill(); rect(x + 1.6, Hd - 4.6, 1.2, .4); c.strokeStyle = rgb([94, 160, 140]); c.lineWidth = .4; c.beginPath(); c.arc(x - 1.2, Hd - 4, .8, Math.PI * .5, Math.PI * 1.5); c.stroke(); continue; }
           fill("#fff"); c.beginPath(); c.ellipse(x, Hd - 2.75, 1.3, .3, 0, 0, 7); c.fill(); rect(x - .8, Hd - 4.2, 1.6, 1.45); c.strokeStyle = "#fff"; c.lineWidth = .3; c.beginPath(); c.arc(x + 1, Hd - 3.5, .4, -1.4, 1.4); c.stroke();
-          animHit = true; c.strokeStyle = "rgba(255,255,255,.6)"; for (const k of [-.3, .3]) { c.beginPath(); c.moveTo(x + k, Hd - 4.6); c.bezierCurveTo(x + k + .5, Hd - 5.4, x + k - .5, Hd - 6, x + k, Hd - 6.8 - Math.sin(t * 2 + x) * .3); c.stroke(); } }
+          animHit = true; c.strokeStyle = "rgba(255,255,255,.3)"; for (const k of [-.3, .3]) { c.beginPath(); c.moveTo(x + k, Hd - 4.6); c.bezierCurveTo(x + k + .5, Hd - 5.4, x + k - .5, Hd - 6, x + k, Hd - 6.8 - Math.sin(t * 2 + x) * .3); c.stroke(); } }
         fill("#26302c"); rect(Wd * .5 - 3.6, 1, 7.2, 4.6); fill("#fff"); c.font = "700 1.6px Montserrat, sans-serif"; c.textAlign = "center"; c.fillText(/TEA/.test(nm) ? "TEA" : "MENU", Wd * .5, 2.7); fill("rgba(255,255,255,.7)"); for (let k = 0; k < 3; k++) rect(Wd * .5 - 2.6, 3.4 + k * .7, 4 - k * .6, .2);
         c.strokeStyle = "#333"; c.lineWidth = .2; for (const x of [Wd * .15, Wd * .85]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1.5); c.stroke(); fill(lit ? [255, 214, 120] : [60, 60, 70]); c.beginPath(); c.arc(x, 2.2, .9, Math.PI, 0); c.fill(); }
       } else if (/BOOK/.test(nm)) {

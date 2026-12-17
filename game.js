@@ -14,7 +14,7 @@
   const LINK = { A1: "#3a2a00", A2: "#3b1700" }, LCOL2 = { A1: "#fde68a", A2: "#fdba74", B1: "#fb7185", B2: "#f9a8d4", C1: "#c084fc", C2: "#60a5fa" };
   const LCOL = { A1: "#facc15", A2: "#fb923c", B1: "#f43f5e", B2: "#ec4899", C1: "#a855f7", C2: "#3b82f6", words: "#86efac", talk: "#c4b5fd", park: "#bbf7d0" };
   const blockOf = (x, y) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const [x0, x1] = BR[i], [y0, y1] = BR[j]; if (x >= x0 - .3 && x <= x1 + .3 && y >= y0 - .3 && y <= y1 + .3) return i + "," + j; } return null; };
-  const distName = k => { const d = DIST[k]; if (!d) return "Дорога"; if (d === "words") return "Ринок слів"; if (d === "talk") return "Квартал розмов"; if (d === "park") return "Центральний парк"; const l = C.levels.find(l => l.id === d); return d + " · " + (l ? l.title : ""); };
+  const distName = k => { const d = DIST[k]; if (!d) return "Дорога"; if (d === "words") return "Ринок слів"; if (d === "talk") return "Квартал розмов"; if (d === "park") return "Центральний парк"; const l = C.levels.find(l => l.id === d); return l ? "Рівень " + d : d; };
 
   /* ---------- quests: topics on buildings ---------- */
   const TASKS = window.buildTasks ? window.buildTasks(C) : {}; // numbered tasks per level (units[] of a quest now holds tasks)
@@ -170,13 +170,13 @@
     const recommended = (() => { for (const q of allUnitQuests()) if (q.units.some(u => unitStars(u) < 1)) return q; return null; })();
     for (const q of quests) {
       if (q.kind === "unit") { const s = questStars(q), max = q.units.length * 3, done = qDone(q), open = qOpen(q), next = open && !done;
-        q.icon = done ? (s === max ? "★" : "✓") : open ? String(q.n) : "🔒"; const lv = DIST[q.b.blk.join(",")]; q.color = done ? "#fbbf24" : next ? (LCOL[lv] || "#f472b6") : "#6b7280"; q.ink = next ? (LINK[lv] || "#fff") : done ? "#1b1530" : "#e5e7eb"; q.glow = next; q.big = next; { const SU = (A.S && A.S.units) || {}; q.lit = new Set(q.units.filter(t => t.unit && (SU[t.unit.id] || {}).best >= 70).map(t => t.unit.id)).size; } // lesson.js: a passed lesson lights its stage
-        q.label = `${q.lvl} · етап ${q.n} · завдання ${q.units[0].n}–${q.units[q.units.length - 1].n}` + ` · ${q.units.filter(u => unitStars(u) >= 1).length}/${q.units.length}` + (done ? " ✓" : open ? "" : " · закрито"); }
+        q.icon = done ? (s === max ? "★" : "✓") : open ? String(q.n) : "🔒"; if (next && zoom <= .75) q.icon = q.lvl; /* zoomed out: one centred pin per level, it carries the level code */ const lv = DIST[q.b.blk.join(",")]; q.color = done ? "#fbbf24" : next ? (LCOL[lv] || "#f472b6") : "#6b7280"; q.ink = next ? (LINK[lv] || "#fff") : done ? "#1b1530" : "#e5e7eb"; q.glow = next; q.big = next; { const SU = (A.S && A.S.units) || {}; q.lit = new Set(q.units.filter(t => t.unit && (SU[t.unit.id] || {}).best >= 70).map(t => t.unit.id)).size; } // lesson.js: a passed lesson lights its stage
+        q.label = `Етап ${q.n} · ${q.units.filter(u => unitStars(u) >= 1).length}/${q.units.length}` + (done ? " ✓" : open ? "" : " 🔒"); }
       else { q.icon = { review: "↻", wordquiz: "Aa", verbs: "V", cards: "▦", weak: "↑", chat: "💬", listen: "🎧", speak: "🎤", songs: "♪", courses: "📚" }[q.act] || "•"; q.color = LCOL[DIST[q.b.blk.join(",")]]; q.label = q.label0 || (q.label0 = q.label); }
       q.hover = hover === q; out.push(q);
     }
     for (const n of npcs) { const [name] = JOBTXT[n.j.k], dn = helpedToday(name); n.icon = dn ? "✓" : "?"; n.color = dn ? "#4ade80" : "#ffffff"; n.ink = dn ? "#052e16" : null; n.label = dn ? name + " · зроблено ✓" : name; n.hover = hover === n; out.push(n); }
-    { const h = A.City.info().hero, T = h && HERO_T[h.id]; if (T) { const p = heroProg(h), k = [1, 2, 3].filter(i => p[i] != null).length; heroQ.icon = k === 3 ? "✓" : h.emo; heroQ.color = k === 3 ? "#4ade80" : "#fde047"; heroQ.ink = "#1b1530"; heroQ.label = `${h.name} · герой тижня · ${k}/3` + (k === 3 ? " ✓" : ""); heroQ.glow = k < 3; heroQ.big = k < 3; heroQ.hover = hover === heroQ; out.push(heroQ); } }
+    { const h = A.City.info().hero, T = h && HERO_T[h.id]; if (T) { const p = heroProg(h), k = [1, 2, 3].filter(i => p[i] != null).length; heroQ.icon = k === 3 ? "✓" : h.emo; heroQ.color = k === 3 ? "#4ade80" : "#fde047"; heroQ.ink = "#1b1530"; heroQ.label = `${h.name} · герой тижня · ${k}/3` + (k === 3 ? " ✓" : ""); heroQ.glow = k < 3; heroQ.big = false; /* Lana: smaller plane */ heroQ.hover = hover === heroQ; out.push(heroQ); } }
     if (parkQ && A.PARK) { const T = A.PARK.theme(); parkQ.icon = [...T.emo][0]; parkQ.color = "#fde68a"; parkQ.ink = "#422006"; parkQ.label = `Парк: ${T.name} · 4 ігри`; parkQ.glow = true; parkQ.hover = hover === parkQ; out.push(parkQ); }
     if (A.City.info().nik) { nickQ.icon = "🎁"; nickQ.color = "#ef4444"; nickQ.ink = "#fff"; nickQ.label = "St Nicholas"; nickQ.hover = hover === nickQ; nickQ.glow = true; out.push(nickQ); }
     return out;
@@ -185,7 +185,8 @@
     return Object.entries(DIST).map(([k, d]) => { const [i, j] = k.split(",").map(Number), x = (BR[i][0] + BR[i][1]) / 2, y = (BR[j][0] + BR[j][1]) / 2; const l = C.levels.find(l => l.id === d);
       let sub = ""; if (l) { const qs = TASKS[d] || [], s = qs.filter(u => unitStars(u) >= 1).length; sub = `${s}/${qs.length} завдань · ${qs.reduce((a, u) => a + unitStars(u), 0)}★`; }
       const pct = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length / Math.max(1, (TASKS[d] || []).length) : null;
-      return { x, y, z: 6.5, text: l ? `${d} · ${l.title}` : distName(k), sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(() => zoom < 1.6 && zoom > .75);
+      const nDone = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length : 0, far = zoom <= .75;
+      return { x, y, z: 6.5, text: l ? d : distName(k), code: d, short: l ? (far ? "" : `${nDone}/${(TASKS[d] || []).length}`) : "", compact: far, sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(L => zoom < 1.6 && (L.level || zoom > .75) && !(zoom <= .75 && L.level && ((G && G.markers) || []).some(m => m.kind === "unit" && m.glow && m.lvl === L.code))); // zoomed out: only the small level badges stay
   }
   function sync() { if (!G) return; G.player = player; G.route = path ? [[player.x, player.y], ...path] : null; G.markers = markers(); G.labels = labels(); G.zoom = zoom; const dl = DIST[curBlock]; G.trails = C.levels.some(l => l.id === dl) ? trailOf(dl).map(t => ({ pts: t.pts, color: t.done ? "#fbbf24" : (LCOL[dl] || "#f472b6") })) : null; G.jz = player.jz; { const f0 = follow ? [player.x, player.y] : focus, zm = zMin(), k = zoom < .9 && zm < .9 ? clamp((.9 - zoom) / (.9 - zm), 0, 1) : 0; G.focus = k ? [f0[0] + (WS / 2 - f0[0]) * k, f0[1] + (WS / 2 - f0[1]) * k] : f0; } }
 
@@ -211,11 +212,17 @@
   }
   function enterBlock(k) {
     const g = st(); $("#gDist", hud).textContent = distName(k); $("#gDist", hud).style.color = LCOL[DIST[k]] || "#fff";
-    if (!g.seen[k]) { g.seen[k] = 1; addCoins(3, "Новий район: " + distName(k)); }
+    if (!g.seen[k]) { g.seen[k] = 1; addCoins(3, "Новий район: " + distName(k)); } stageHud();
   }
   function addCoins(n, why) { const g = st(); g.coins += n; persist(); hudStats(); if (why) toast(`${why} · +${n} 🪙`); }
-  function stageHud() { const el = hud && $("#gStage", hud); if (!el) return; const d = DIST[curBlock], l = C.levels.find(x => x.id === d); if (!l) { el.hidden = true; return; }
-    const qs = quests.filter(q => q.kind === "unit" && q.lvl === d), done = qs.filter(qDone).length; el.hidden = false; el.style.background = `linear-gradient(135deg, ${LCOL[d]}, ${LCOL2[d]})`; el.style.color = LINK[d] || "#fff"; $("#gStageT", hud).innerHTML = `<b>${d}</b> ${esc(l.title)} · етапи <b>${done}/${qs.length}</b> · завдання <b>${(TASKS[d] || []).filter(u => unitStars(u) >= 1).length}/${(TASKS[d] || []).length}</b>${done === qs.length ? " · пройдено ✓" : ""}`; $("#gStageBar", hud).style.width = (done / qs.length * 100) + "%"; }
+  function stageHud() { const el = hud && $("#gStage", hud); if (!el) return; el.hidden = true; /* Lana 12-17: ONE card, no repeated level: the level badge + stages live in the stats card */
+    const card = $(".g-stats", hud), me = $(".g-me", card), dist = $("#gDist", hud); let bar = $(".gst-bar", card); if (!bar) { card.insertAdjacentHTML("beforeend", '<div class="gst-bar"><i></i></div>'); bar = $(".gst-bar", card); card.onclick = () => { const dd = DIST[curBlock]; if (C.levels.some(x => x.id === dd)) levelPanel(dd); }; }
+    const d = DIST[curBlock], l = C.levels.find(x => x.id === d);
+    if (!l) { card.classList.remove("lv"); me.textContent = "L"; me.style.background = ""; me.style.color = ""; dist.textContent = curBlock ? distName(curBlock) : "Місто"; dist.style.color = "#fff"; bar.hidden = true; return; }
+    const qs = quests.filter(q => q.kind === "unit" && q.lvl === d), done = qs.filter(qDone).length, ts = TASKS[d] || [];
+    card.classList.add("lv"); card.style.setProperty("--lc", LCOL[d]); me.textContent = d; me.style.background = LCOL[d]; me.style.color = LINK[d] || "#fff";
+    dist.innerHTML = `етапи <b>${done}/${qs.length}</b> · завдання <b>${ts.filter(u => unitStars(u) >= 1).length}/${ts.length}</b>${done === qs.length ? " ✓" : ""} <span class="gs-go">›</span>`; dist.style.color = "#fff";
+    bar.hidden = false; $("i", bar).style.width = (done / Math.max(1, qs.length) * 100) + "%"; }
   function hudStats() { stageHud(); if (!hud) return; const tot = Object.values(TASKS).reduce((a, l) => a + l.length, 0) * 3; $("#gCoins", hud).textContent = st().coins; $("#gStars", hud).textContent = `${totalStars()}/${tot}`; }
 
   function walkTo(x, y, then) { const p = findPath([player.x, player.y], [x, y]); if (!p) { toast("Туди не пройти, спробуй інше місце"); return; } path = p.slice(1); onArrive = then || null; follow = true; closePanel(); }
@@ -534,7 +541,7 @@
   function levelPanel(d) {
     const l = C.levels.find(x => x.id === d); if (!l) return; const qs = quests.filter(q => q.kind === "unit" && q.lvl === d).sort((a, b) => a.n - b.n), ts = TASKS[d] || [];
     const doneT = ts.filter(u => unitStars(u) >= 1).length, starsT = ts.reduce((a, u) => a + unitStars(u), 0), three = ts.filter(u => unitStars(u) === 3).length;
-    showPanel(`<div class="gq-name">${esc(d)} · ${esc(l.title)}</div>
+    showPanel(`<div class="gq-name">Рівень ${esc(d)}</div>
       <div class="lv-sum"><div><b>${qs.filter(qDone).length}/${qs.length}</b><small>етапів</small></div><div><b>${doneT}/${ts.length}</b><small>завдань</small></div><div><b>${starsT}/${ts.length * 3}</b><small>★ зірок</small></div><div><b>${three}</b><small>на 3★</small></div></div>
       <div class="gs-bar big"><i style="width:${ts.length ? doneT / ts.length * 100 : 0}%;background:${LCOL[d]}"></i></div>
       <div class="lv-list">${qs.map(q => { const dn = q.units.filter(u => unitStars(u) >= 1).length, sx = questStars(q), op = qOpen(q), ok = qDone(q);
@@ -579,7 +586,7 @@
       <div id="gPanel" class="gq" role="dialog" aria-label="Завдання"></div>`;
     document.body.appendChild(hud); panel = side = $("#gPanel", hud);
     house = document.createElement("div"); house.id = "gHouse"; hud.appendChild(house);
-    hud.insertAdjacentHTML("beforeend", `<button class="g-card g-stage" id="gStage" hidden title="Мій прогрес на цьому рівні"><div class="gs-t" id="gStageT"></div><div class="gs-bar"><i id="gStageBar"></i></div><small class="gs-more">Натисни, щоб побачити прогрес ›</small></button>`);
+    hud.insertAdjacentHTML("beforeend", `<button class="g-card g-stage" id="gStage" hidden title="Мій прогрес на цьому рівні"><div class="gs-t" id="gStageT"></div><div class="gs-bar"><i id="gStageBar"></i></div></button>`);
     $("#gStage", hud).onclick = () => levelPanel(DIST[curBlock]);
     $("#gZin", hud).onclick = () => zoom = Z(zoom * 1.25); $("#gZout", hud).onclick = () => zoom = Z(zoom / 1.25);
     $("#gMap", hud).onclick = () => { zoom = 1; follow = false; focus = [WS / 2, WS / 2]; }; $("#gMe", hud).onclick = () => { follow = true; zoom = Math.max(zoom, 2.2); };
@@ -604,7 +611,24 @@
     return `<section class="ggroup"><header><span class="gn">★</span><h2>Завдання рівня</h2><span class="gd">${done} з ${ts.length} пройдено · кожне відкривається в місті, у будинку свого етапу</span></header>
       <div class="tk-grid">${ts.map(t => { const s = unitStars(t), ok = taskOpen(t), nx = ok && !s; return `<button class="tk ${s ? "done" : ""} ${ok ? "" : "lock"} ${nx && t === nextTask(lvl) ? "next" : ""}" data-task="${esc(t.id)}" style="--c:${s ? "#fbbf24" : ok ? LCOL[lvl] : "#4b5563"};--ink:${s ? "#1b1530" : ok ? (LINK[lvl] || "#fff") : "#d1d5db"}"><i>${s ? "✓ " + t.n : t.n}</i><span><small>${esc(t.kind)}</small>${esc(t.title)}</span><b>${s ? "★".repeat(s) : ok ? "" : "🔒"}</b></button>`; }).join("")}</div></section>`; }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-task]"); if (!b) return; e.preventDefault(); const id = b.dataset.task, t = Object.values(TASKS).flat().find(x => x.id === id); if (t && !taskOpen(t)) { toast(`Завдання ${t.n} відкриється, коли пройдеш ${t.n - 1}`); return; } go("play"); setTimeout(() => openTask(id), 350); });
-  A.GAME = { tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };
+  // lesson.js: play the city's numbered tasks, residents' «?» tasks and the week hero inside the app, same rewards
+  const RES_T = /^(words|weakquiz|comp|mixed)$/;
+  const EXT = {
+    finishTask(id, r, n) { const q = quests.find(o => o.kind === "unit" && o.units.some(t => t.id === id)), t = q && q.units.find(x => x.id === id); return t ? finishUnit(q, t, r, n) : null; },
+    residents() { const seen = new Set(); return Object.values(JOBTXT).filter(v => RES_T.test(v[3]) && !seen.has(v[0]) && seen.add(v[0])).map(([name, en, uk, type]) => ({ name, en, uk, type, done: helpedToday(name) })); },
+    residentItems(type) { if (type === "comp") return shuffle((L.COMP_CHOICE || []).slice()).slice(0, 5).map(([q, op, a]) => ({ q, o: op, a }));
+      if (type === "mixed") return shuffle(C.levels.flatMap(l => l.units).flatMap(u => (u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] })))).slice(0, 5);
+      let ws = allWords(); if (type === "weakquiz") { const weak = ws.filter(w => w[2] && (w[2].weak || w[2].miss)); if (weak.length >= 4) ws = weak; }
+      return shuffle(ws.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en })); },
+    residentDone(name, r, n) { addCoins(r); return sideDone(name, r, n, r); },
+    hero() { const h = A.City.info().hero, T = h && HERO_T[h.id]; return T ? { id: h.id, name: h.name, emo: h.emo, say: T.say, to: h.to, prog: Object.assign({}, heroProg(h)) } : null; },
+    heroItems(i) { const h = A.City.info().hero, T = h && HERO_T[h.id]; if (!T) return []; const W = T.words;
+      return i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en }))
+        : i === 2 ? T.sents.map(([q, o, a]) => ({ q, o, a, say: q.replace("___", o[a]) }))
+        : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[1])], a: 0, say: en })); },
+    heroDone(i, r, n) { const h = A.City.info().hero; if (!h) return null; const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist(); return { earn, all }; }
+  };
+  A.GAME = { ext: EXT, tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };
   if (C.levels.some(l => "#" + l.id === location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
   A.L = Object.assign(A.L || {}, {});
 
@@ -690,6 +714,8 @@
   .g-stats { top: 16px; left: 16px; display: flex; gap: 12px; align-items: center; padding: 10px 18px 10px 10px; }
   .g-me { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 600 18px Unbounded, sans-serif; color: #1b1530; background: linear-gradient(135deg,#a78bfa,#7dd3fc,#5eead4); }
   .g-dist { font: 500 14px Unbounded, Montserrat, sans-serif; letter-spacing: .02em; }
+  .g-stats.lv { cursor: pointer; flex-wrap: wrap; } .g-stats.lv .g-dist { font: 600 13px Inter, system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; } .g-stats.lv .g-dist b { font-weight: 800; } .g-stats .gs-go { opacity: .75; font-size: 15px; } .g-stats.lv .g-me { font: 800 14px Inter, system-ui, sans-serif; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+  .gst-bar { flex-basis: 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; margin: 2px 0 0 54px; } .gst-bar[hidden] { display: none; } .gst-bar i { display: block; height: 100%; background: var(--lc, #fff); border-radius: 2px; transition: width .6s; }
   .g-nums { display: flex; gap: 14px; margin-top: 3px; font-size: 13px; color: rgba(255,255,255,.85); } .g-nums b { color: #fff; }
   .g-tools { top: 16px; right: 16px; display: flex; gap: 6px; padding: 6px; }
   .g-tools button { min-width: 38px; height: 38px; border-radius: 19px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; font-size: 17px; cursor: pointer; }
@@ -740,8 +766,9 @@
   .gq-big { font: 300 34px Unbounded, sans-serif; } .gq-miss { text-align: left; font-size: 13px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; } .gq-miss b { display: block; color: #5eead4; font-weight: 600; }
   .gq-gift { text-align: center; font-size: 22px; margin: 6px 0 12px; } .gq-gift span { font-size: 14px; color: rgba(255,255,255,.85); }
   #gHud .btn { pointer-events: auto; }
-  .g-stage { top: 86px; left: 16px; padding: 10px 16px; min-width: 240px; font-size: 13px; background: linear-gradient(135deg, rgba(244,114,182,.92), rgba(192,132,252,.92)); border-color: rgba(255,255,255,.5) !important; }
-  .g-stage .gs-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.3); margin-top: 7px; overflow: hidden; } .g-stage .gs-bar i { display: block; height: 100%; background: #fff; border-radius: 3px; transition: width .6s; }
+  #gHud .g-stage { top: 86px; left: 16px; padding: 7px 12px 8px 7px; min-width: 0; font-size: 12.5px; background: var(--glass-bg, rgba(24,21,46,.42)); backdrop-filter: var(--glass-blur, blur(10px) saturate(150%)); -webkit-backdrop-filter: var(--glass-blur, blur(10px) saturate(150%)); border: var(--glass-border, 1px solid rgba(255,255,255,.18)); text-shadow: 0 1px 3px rgba(0,0,0,.55); border-radius: 18px; color: #fff; box-shadow: 0 6px 18px rgba(10,12,30,.18); } /* Lana 12-17: light glass, level colour only in the small badge */
+  .g-stage .gs-t { display: flex; align-items: center; gap: 8px; white-space: nowrap; } .g-stage .gs-dot { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 50%; background: var(--lc, #f472b6); color: #fff; font-weight: 800; font-size: 11.5px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); } .g-stage .gs-n { opacity: .95; } .g-stage .gs-go { opacity: .75; font-size: 16px; margin-left: 2px; }
+  .g-stage .gs-bar { height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); margin: 6px 0 0 36px; overflow: hidden; } .g-stage .gs-bar i { display: block; height: 100%; background: var(--lc, #fff); border-radius: 2px; transition: width .6s; }
   #gHouse { position: absolute; inset: 0; display: none; pointer-events: auto; background: rgba(10,8,24,.0); transition: background .4s; }
   #gHouse.on { display: grid; place-items: center; background: rgba(10,8,24,.55); }
   #gHouse.closing { background: rgba(10,8,24,0); }
