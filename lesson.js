@@ -76,6 +76,7 @@
     // Lana 12-17: listening: a phrase plays, she builds it from words or types it
     const seen = new Set(), sents = steps.map(x => x.k === "order" ? x.a : x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t)).map(t => t.trim()).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
     const out = steps.slice(0, 16);
+    try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; phItems(f ? f.level.id : "A1", ps).forEach((it, j) => out.splice(Math.min(4 + j * 5, out.length), 0, { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" })); } catch (e) {}
     if (sents[0]) out.splice(Math.min(6, out.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
     if (sents[1]) out.splice(Math.min(12, out.length), 0, { k: "type", a: sents[1], say: sents[1] });
     return out.slice(0, 18);
@@ -125,7 +126,7 @@
   }
   // a set of ready questions {q,o,a,say} (city tasks, residents, week hero) in the same player
   function openSet(cfg) {
-    const steps = (cfg.items || []).map(it => it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: cfg.ask }));
+    const steps = (cfg.items || []).map(it => it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", ph: it.ph, q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: cfg.ask }));
     if (!steps.length) { A.toast("Тут поки немає питань"); return; }
     if (cfg.mix) { // Lana 12-17: every task mixes practice with listening (build what you hear, type what you hear)
       const seen = new Set(), sents = steps.map(x => x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t) && /\s/.test(t)).map(t => t.trim()).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
@@ -268,7 +269,7 @@
   }
   function result(ok, matchDone) {
     const o = document.getElementById("lsn"), s = cur(), qi = L.queue[L.i]; L.locked = true;
-    if (L.first[qi] === undefined) { L.first[qi] = ok; if (ok) L.right++; }
+    if (L.first[qi] === undefined) { L.first[qi] = ok; if (ok) L.right++; if (s.ph) try { phMark(s.ph, ok); A.persist(); } catch (e) {} }
     if (ok) { L.solved[qi] = 1; L.combo++; } else { L.combo = 0; L.req = L.req || {}; if (!L.req[qi]) { L.req[qi] = 1; L.queue.push(qi); } else L.solved[qi] = 1; }
     if (s.k === "word" || s.k === "wordrev" || s.k === "choice") o.querySelectorAll(".ls-opt").forEach((x, j) => { x.classList.remove("sel"); if (s.o[j] === s.a) x.classList.add("ok"); else if (j === L.sel) x.classList.add("no"); });
     if (s.k === "gap") o.querySelectorAll(".ls-slot").forEach((x, k) => x.classList.add(s.blanks[k].some(a => norm(a) === norm(s.bank[L.fill[k]])) ? "ok" : "no"));
@@ -344,6 +345,26 @@
         <div class="lx-list">${rs.map((r, k) => `<button class="lx-res${r.done ? " done" : ""}" data-res="${k}"><span><b>${esc(r.name)}</b><small class="tuk">${esc(r.uk)}</small></span><i>${r.done ? "✓" : "?"}</i></button>`).join("")}</div></div></section>`;
   }
 
+  /* ---------- phrases & slang in every lesson, reading/listening stops between topics (Lana 12-17) ---------- */
+  const PHD = () => A.PHR && A.PHR.DATA;
+  const phLearned = p => (((S().phr || {})[p.en] || {}).ok || 0) >= 2;
+  function phrasesOf(lvl, uid) { const D = PHD(); const l = A.C.levels.find(x => x.id === lvl); if (!D || !D[lvl] || !l) return []; const n = l.units.length, k = l.units.findIndex(u => u.id === uid); if (k < 0) return [];
+    return D[lvl].filter((p, j) => j % n === k); }
+  function phMark(en, good) { const P = S().phr = S().phr || {}, r = P[en] = P[en] || { ok: 0 }; r.ok = good ? (r.ok || 0) + 1 : Math.max(0, (r.ok || 0) - 1); if (good) r.at = A.today(); r.seen = 1; }
+  function phItems(lvl, ps) { const D = (PHD() || {})[lvl] || [];
+    return ps.map(p => { const other = shuffle(D.filter(x => x.en !== p.en)).slice(0, 2).map(x => x.uk); const o = [p.uk, p.lit && p.lit !== p.uk ? p.lit : other[1], other[0]].filter(Boolean);
+      return { q: `Що насправді означає «${p.en}»?`, o, a: 0, say: p.ex || p.en, ph: p.en }; }); }
+  function phChip(lvl, uid) { const ps = phrasesOf(lvl, uid); if (!ps.length) return ""; const d = ps.filter(phLearned).length, sl = ps.filter(p => p.reg === "slang").length;
+    return `<button class="lp-ph${d === ps.length ? " on" : ""}" data-lph="${esc(uid)}" data-lvl="${lvl}"><span>💬</span><b>Фрази${sl ? " і сленг" : ""}</b><small>${d}/${ps.length}</small></button>`; }
+  function playPhrases(lvl, uid) { const ps = phrasesOf(lvl, uid); if (!ps.length) return;
+    openSet({ lvl, mix: true, col: "#5eead4", title: `Фрази й сленг · ${(A.findUnit(uid) || { unit: {} }).unit.title || lvl}`, ask: "Фраза цілком", items: phItems(lvl, ps), again: () => phItems(lvl, ps), seed: 9,
+      done: (r, n) => ({ earn: r, msg: r === n ? "Усі фрази твої!" : `Правильно ${r} з ${n}. Фраза вивчена після 2 правильних відповідей` }) }); }
+  function textsOf(lvl) { const T = (window.READ_TEXTS || []).filter(t => t.lvl === lvl && !t.game); return T.filter(t => !t.story).concat(T.filter(t => t.story)); }
+  function stopHtml(lvl, gi) { const T = textsOf(lvl); if (!T.length) return ""; const t = T[Math.floor(gi / 2) % T.length], listen = gi % 2 === 1, r = (S().reading || {})[t.id] || {}, dn = !!r[listen ? "listen" : "read"];
+    return `<button class="lp-stop${dn ? " done" : ""}${listen ? " hear" : ""}" data-go="reading~${listen ? "listen" : "read"}~${esc(t.id)}"><span class="lp-stop-i">${listen ? "🎧" : "📖"}</span><span><small>${listen ? "Слухання" : "Читання"}${t.story ? " · казка" : ""}${dn ? " · пройдено ✓" : ""}</small><b>${esc(t.emo || "")} ${esc(t.title)}</b></span><i>›</i></button>`; }
+  let needAsked = false;
+  function needData() { if (needAsked || !A.need) return; needAsked = true; Promise.all(["phrases", "reading"].map(n => A.need(n).catch(() => {}))).then(() => { try { if ((A.route() || {}).view === "level") A.render(); } catch (e) {} }); }
+
   /* ---------- my character talks on the street (Lana 12-17) ---------- */
   function streetLine(u) { const t = u.title, d = done(u.id), b = best(u.id);
     return d ? [`This house is lit! Try the city tasks under it.`, `Цей будинок світиться! Спробуй завдання міста під ним.`]
@@ -365,7 +386,7 @@
       <div class="lp-count"><span>📘 <b>${us.length}</b> уроків</span><span>🪟 <b>${allTasks(id).length}</b> завдань міста</span><span>✦ жителі й герой тижня</span></div>
       ${gr.map((g, gi) => `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div><button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
         <div class="lp-road">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid), ts = tasksOf(id, uid), td = ts.filter(x => tStars(x) >= 1).length, lit = ((d ? 1 : 0) + td) / (1 + ts.length);
-          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span></button>${isC ? `<div class="lp-talk ${side}" data-lmsay title="Поговорити"><span class="lp-mas">${mas()}</span><span class="lp-say"><b>${esc(streetLine(u)[0])}</b><small class="tuk">${esc(streetLine(u)[1])}</small></span></div>` : ""}${ts.length ? `<div class="lp-ws ${side}" aria-label="Завдання з міста на цю тему">${ts.map(x => { const s = tStars(x), op = tOpen(x); return `<button class="lp-w${s >= 1 ? " on" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}"><b>${x.n}</b><small>${esc(x.kind)}</small>${s >= 1 ? `<i>${"★".repeat(s)}</i>` : op ? "" : "<i>🔒</i>"}</button>`; }).join("")}</div>` : ""}`; }).join("")}</div></section>`).join("")}
+          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span></button>${isC ? `<div class="lp-talk ${side}" data-lmsay title="Поговорити"><span class="lp-mas">${mas()}</span><span class="lp-say"><b>${esc(streetLine(u)[0])}</b><small class="tuk">${esc(streetLine(u)[1])}</small></span></div>` : ""}${ts.length ? `<div class="lp-ws ${side}" aria-label="Завдання з міста на цю тему">${ts.map(x => { const s = tStars(x), op = tOpen(x); return `<button class="lp-w${s >= 1 ? " on" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}"><b>${x.n}</b><small>${esc(x.kind)}</small>${s >= 1 ? `<i>${"★".repeat(s)}</i>` : op ? "" : "<i>🔒</i>"}</button>`; }).join("")}</div>` : ""}${phChip(id, uid)}`; }).join("")}</div></section>${gi < gr.length - 1 ? stopHtml(id, gi) : ""}`).join("")}
       ${extrasHtml(id)}
       <div class="lp-trophy"><span>🎓</span><b>Кінець вулиці ${id}</b><small>Тест рівня відкриє наступний район</small><button class="ls-check" data-go="test-${id}"><span>Пройти тест</span></button></div></div>`;
   }
@@ -388,7 +409,7 @@
   function enhance() {
     const r = A.route ? A.route() : {};
     if (r.view === "level" && view && !view.querySelector(".lp") && view.querySelector(".ggroup")) {
-      const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); setTimeout(() => streetTalk(false), 900); }
+      needData(); const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); setTimeout(() => streetTalk(false), 900); }
     }
     if (r.view === "unit" && view && !view.querySelector(".ls-startcard") && view.querySelector(".unit-head")) {
       const f = A.findUnit(r.id); if (!f) return; const b = best(r.id);
@@ -402,6 +423,7 @@
     const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { if (tOpen(x)) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; } SND.tap(); playTask(x, tk.dataset.lvl); } return; }
     const hb = e.target.closest("[data-hero]"); if (hb && GX()) { const h = GX().hero(), lv = (A.route() || {}).id || "A1"; if (h) { SND.tap(); if (GX().openHero) cityGo(() => { if (!GX().openHero()) playHero(h, +hb.dataset.hero, lv); }, lv); else playHero(h, +hb.dataset.hero, lv); } return; }
     const rb = e.target.closest("[data-res]"); if (rb && GX()) { const r = GX().residents()[+rb.dataset.res], lv = (A.route() || {}).id || "A1"; if (r) { SND.tap(); if (GX().openRes) cityGo(() => { if (!GX().openRes(r.name)) playResident(r, lv); }, lv); else playResident(r, lv); } return; }
+    const lph = e.target.closest("[data-lph]"); if (lph) { e.preventDefault(); e.stopPropagation(); SND.tap(); playPhrases(lph.dataset.lvl, lph.dataset.lph); return; }
     const ls = e.target.closest("[data-lstreet]"); if (ls) { e.preventDefault(); e.stopPropagation(); back = null; backPill(); A.go(ls.dataset.lstreet); return; }
     const ms = e.target.closest("[data-lmsay]"); if (ms) { e.preventDefault(); e.stopPropagation(); streetTalk(true); return; }
     const c = e.target.closest("[data-city]"); if (c) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; toCity(c.dataset.city, c.dataset.lvl); }
@@ -571,6 +593,12 @@
   #lsBack span { font-size: 20px; line-height: 14px; } body.playing #lsBack { display: inline-flex; }
   @media (min-width: 900px) { #lsBack { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); } }
   .lp-st.lp-focus .lp-h .hs, .lp-w.lp-focus { animation: lpFocus .8s ease-in-out 3; } @keyframes lpFocus { 50% { transform: scale(1.08); filter: drop-shadow(0 0 18px #ffd27a); } }
+  .lp-ph { display: flex; align-items: center; gap: 8px; margin: 6px auto 2px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(94,234,212,.35); background: rgba(94,234,212,.08); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+  .lp-ph b { font-weight: 600; } .lp-ph small { color: rgba(255,255,255,.65); } .lp-ph.on { border-color: #5eead4; box-shadow: 0 0 12px rgba(94,234,212,.3); }
+  .lp-stop { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: min(100%, 440px); margin: 14px auto; padding: 12px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .lp-stop-i { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: rgba(250,204,21,.16); font-size: 20px; } .lp-stop.hear .lp-stop-i { background: rgba(96,165,250,.18); }
+  .lp-stop small { display: block; font-size: 11.5px; letter-spacing: .04em; color: rgba(255,255,255,.6); } .lp-stop b { display: block; font-weight: 600; font-size: 15px; margin-top: 2px; } .lp-stop i { margin-left: auto; font-style: normal; font-size: 22px; opacity: .6; }
+  .lp-stop.done { border-color: rgba(255,210,122,.55); box-shadow: 0 0 14px rgba(255,210,122,.18); }
   .lx-city { margin-left: auto; flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: 600 13px/1 inherit; cursor: pointer; }
   /* Lana 12-17: my character stands next to the house (never on the path dots) and talks to me */
   .lp-talk { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 8px; margin: -6px 0 6px; padding: 0 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
