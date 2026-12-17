@@ -89,6 +89,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   };
   // Lana 23:06: no «Мої слова», no «Мій зошит»: every word, phrase and slang goes to ONE place, «Повторення» (+ «Моя історія»)
   drop(["notebook", "words"], "review");
+  try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "teacher") r[4] = 0; }))); } catch (e) {} // teacher lessons visible for her on every site
   // Lana 23:04: «Мої слова» — «це які слова мої?»: one clear name for the one list of words she chose to learn
   try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "review") r[3] = "усі слова, фрази й сленг в одному місці"; }))); } catch (e) {}
   { const rn = () => { const q = document.querySelector('#mQuick [data-q="icoWords"] span'); if (q && q.firstChild && q.firstChild.nodeType === 3) q.firstChild.textContent = "Повторення"; };
@@ -101,6 +102,9 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     if (box && pbox && pbox.parentNode === box.parentNode && box.compareDocumentPosition(pbox) & Node.DOCUMENT_POSITION_PRECEDING) pbox.before(box);
     // Lana 23:57: Home = «Уроки з тічером», «Грати в місті» and «Мій план» only (words, phrases, listening live in Вчитися/Практика)
     if (t && !t.dataset.slim) { t.dataset.slim = 1; [...t.children].forEach(c => { if (!["teacher", "play"].includes(c.dataset.go)) c.remove(); });
+      // Lana 00:05: «Уроки з тічером» always on Home (on github.io owner() could not recognise her and hid it)
+      if (!t.querySelector('[data-go="teacher"]')) { const pl = t.querySelector('[data-go="play"]'); if (pl) { const tb = pl.cloneNode(true); tb.dataset.go = "teacher"; tb.style.setProperty("--t1", "#fbbf24"); tb.style.setProperty("--t2", "#fb7185");
+        tb.querySelector("i").textContent = "👩‍🏫"; tb.querySelector("b").textContent = "Уроки з тічером"; tb.querySelector("small").textContent = "наші теми й слова"; t.prepend(tb); try { A.ICONS && A.ICONS.scan && A.ICONS.scan(tb); } catch (e) {} } }
       const tc = t.querySelector('[data-go="teacher"]'); if (tc) t.prepend(tc); if (t.children.length === 1) t.classList.add("one");
       const h = box.querySelector(".mc-h b"); if (h) h.textContent = "Головне"; }
     // Lana 00:01: the «Продовжити» card and «Мій план» are ONE block: header, progress bar, steps, then the button
