@@ -126,7 +126,7 @@
   }
   // a set of ready questions {q,o,a,say} (city tasks, residents, week hero) in the same player
   function openSet(cfg) {
-    const steps = (cfg.items || []).map(it => it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", ph: it.ph, q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: cfg.ask }));
+    const steps = (cfg.items || []).map(it => it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", ph: it.ph, q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: it.h || cfg.ask }));
     if (!steps.length) { A.toast("Тут поки немає питань"); return; }
     if (cfg.mix) { // Lana 12-17: every task mixes practice with listening (build what you hear, type what you hear)
       const seen = new Set(), sents = steps.map(x => x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t) && /\s/.test(t)).map(t => t.trim()).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
@@ -324,9 +324,21 @@
   const tasksOf = (lvl, uid) => allTasks(lvl).filter(t => t.unit && t.unit.id === uid);
   const tStars = t => { try { return A.GAME.unitStars(t) || 0; } catch (e) { return 0; } };
   const tOpen = t => { try { return A.GAME.taskOpen(t) || (t.unit && done(t.unit.id)); } catch (e) { return true; } }; // a passed lesson opens its city tasks
+  // Lana 12-17: every task is a mix: its own questions + a phrase, a grammar question and a short reading from the same topic (listening is added by openSet mix)
+  function mixIn(lvl, unit, base, seed) {
+    const out = (base || []).slice(0, 6), add = []; if (!unit) return out;
+    try { const ps = phrasesOf(lvl, unit.id); if (ps.length) add.push(Object.assign(phItems(lvl, [ps[(seed || 0) % ps.length]])[0], { h: "💬 Фраза цілком" })); } catch (e) {}
+    const T = unit.test || []; if (T.length) { const [q, o, a] = T[(seed || 0) % T.length]; add.push({ q, o, a, h: "📐 Граматика", say: /_{2,}/.test(q) ? q.replace(/_{2,}/, o[a]) : "" }); }
+    const P = ((unit.text || {}).paras || []).map(p => String(p[0] || "").replace(/^[A-Z]:\s*/, "")).filter(p => p.split(/\s+/).length >= 5);
+    if (P.length) { const p = P[(seed || 0) % P.length], ws = p.match(/[A-Za-z']{4,}/g) || [], pool = [...new Set(P.join(" ").match(/[A-Za-z']{4,}/g) || [])];
+      const w = ws[(seed || 0) % Math.max(1, ws.length)]; const other = shuffle(pool.filter(x => x.toLowerCase() !== (w || "").toLowerCase())).slice(0, 2);
+      if (w && other.length === 2) add.push({ q: p.replace(new RegExp("\\b" + w + "\\b"), "___"), o: [w, ...other], a: 0, h: `📖 Прочитай з тексту «${(unit.text || {}).title || unit.title}» і встав слово`, say: p }); }
+    add.forEach((x, j) => out.splice(Math.min(1 + j * 2, out.length), 0, x)); return out;
+  }
   function playTask(t, lvl) {
     if (!GX()) return; if (!tOpen(t)) { A.toast(`Засвіти урок цієї теми або пройди завдання ${t.n - 1}, і завдання ${t.n} відкриється`); return; }
-    openSet({ lvl, mix: true, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: t.items(), again: () => t.items(), seed: t.n,
+    const its = () => mixIn(lvl, t.unit, t.items(), t.n);
+    openSet({ lvl, mix: true, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
       done: (r, n) => GX().finishTask(t.id, r, n),
       next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
   }
