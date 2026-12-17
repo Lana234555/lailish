@@ -102,7 +102,12 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     // Lana 23:57: Home = «Уроки з тічером», «Грати в місті» and «Мій план» only (words, phrases, listening live in Вчитися/Практика)
     if (t && !t.dataset.slim) { t.dataset.slim = 1; [...t.children].forEach(c => { if (!["teacher", "play"].includes(c.dataset.go)) c.remove(); });
       const tc = t.querySelector('[data-go="teacher"]'); if (tc) t.prepend(tc); if (t.children.length === 1) t.classList.add("one");
-      const h = box.querySelector(".mc-h b"); if (h) h.textContent = "Головне"; } };
+      const h = box.querySelector(".mc-h b"); if (h) h.textContent = "Головне"; }
+    // Lana 00:01: the «Продовжити» card and «Мій план» are ONE block: header, progress bar, steps, then the button
+    const cont = document.querySelector("#mHome .mh-cont");
+    if (cont && pbox && !pbox.dataset.merged) { pbox.dataset.merged = 1; pbox.classList.add("mh-merged"); const lc = cont.style.getPropertyValue("--lc"); if (lc) pbox.style.setProperty("--lc", lc);
+      const head = pbox.querySelector(".mc-h"), seg = cont.querySelector(".c-seg"), btn = cont.querySelector(".mh-btn3d"), row = cont.querySelector(".c-row");
+      if (!pbox.querySelector(".mh-step.cur") && row) head.after(row); if (seg) (pbox.querySelector(":scope > .c-row") || head).after(seg); if (btn) plan.before(btn); cont.remove(); } };
   { const v = document.getElementById("view"); if (v) new MutationObserver(homeOrder).observe(v, { childList: true, subtree: true }); setTimeout(homeOrder, 400); }
   // hush on leave (Lana 22:39): any voice that is still reading stops the moment you open another page
   // phone: «Звук» opens as its own bottom sheet (Lana 12-17: it opened on top of «Швидкі налаштування» and looked broken)
@@ -119,6 +124,10 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   #sndPanel .sp-l { margin: 16px 4px 8px; }
   #sndPanel .sp-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #sndPanel .sp-tracks button { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
+  #mHome .mh-merged > .c-seg { display: flex; gap: 5px; margin: 0 2px 12px; } #mHome .mh-merged > .c-seg i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); }
+  #mHome .mh-merged > .c-seg i.ok { background: #34d399; } #mHome .mh-merged > .c-seg i.cur { background: linear-gradient(90deg, var(--lc, #facc15), rgba(255,255,255,.12)); }
+  #mHome .mh-merged > .mh-btn3d { margin: 0 0 12px; } #mHome .mh-merged > .c-row { display: flex; gap: 12px; align-items: center; margin: 0 2px 12px; }
+  #mHome .mh-merged > .c-row .c-ico { font-size: 28px; } #mHome .mh-merged > .c-row .c-tag { display: block; font: 800 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #34d399; } #mHome .mh-merged > .c-row small { display: block; opacity: .7; font-size: 13px; }
   #mHome .mh-tiles.one { grid-template-columns: 1fr; } #mHome .mh-tiles.one .mh-tile { min-height: 92px; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
   .m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
