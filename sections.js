@@ -115,6 +115,11 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   #sndPanel .sp-l { margin: 16px 4px 8px; }
   #sndPanel .sp-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #sndPanel .sp-tracks button { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
+  /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
+  .m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .m-grid > .m-card { min-width: 0; max-width: 100%; }
+  .m-grid .m-tier, .m-grid .m-pick, .m-grid .m-say { white-space: normal !important; max-width: 100%; text-align: center; line-height: 1.25; }
+  .m-grid .m-tier { padding: 4px 8px; font-size: 12px; }
 }`;
     document.head.appendChild(st);
     document.addEventListener("click", e => { const b = phone() && e.target.closest && e.target.closest('#mQuick [data-q="sndIco"]'); if (!b) return;
