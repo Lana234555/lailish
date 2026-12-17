@@ -11,7 +11,14 @@
   const A = window.APP; if (!A || !A.EXTRA) return;
   const PH = "(max-width: 720px)", phone = () => matchMedia(PH).matches;
   const css = document.createElement("style");
-  css.textContent = `@media (min-width: 721px) {
+  css.textContent = `/* Lana 12-18: on her iPhone Li in «Моя серія» slid right and over the card top: centre it without translateX(-50%) (Safari lost that transform) */
+.sb-card .sb-img { left: 0 !important; right: 0 !important; margin: 0 auto !important; transform: none; }
+@keyframes sbBob { 0%,100% { transform: none; } 50% { transform: translateY(-6px); } }
+@keyframes sbBreathe { 0%,100% { transform: none; } 50% { transform: scale(1.04, .97); } }
+@keyframes sbHop { 40% { transform: translateY(-22px) scale(.95, 1.06); } 70% { transform: scale(1.06, .94); } }
+@keyframes sbJump { 0%, 100% { transform: scale(1.05, .95); } 40% { transform: translateY(-16px) scale(.96, 1.04); } 70% { transform: scale(1.06, .94); } }
+@keyframes sbDance { 0%,50%,100% { transform: none; } 25% { transform: rotate(-6deg) translateY(-4px); } 75% { transform: rotate(6deg) translateY(-4px); } }
+@media (min-width: 721px) {
   .subnav.d-gnav .d-gh { display: block; margin: 2px 14px 10px; font: 600 11px/1.3 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .55; }
   #view .d-sec { max-width: 1180px; }
   #view .d-sec > .page-h, #view .d-sec > .mp-title { margin-bottom: 6px; }
