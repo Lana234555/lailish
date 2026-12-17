@@ -505,19 +505,16 @@ window.makeCity = function (cv) {
       if (G.player) { const p = pr(G.player.x, G.player.y, 1.9 + (G.player.jz || 0)), y = p[1] - 8 + Math.sin(t * 4) * 3; cx.fillStyle = "rgba(167,139,250,.95)"; cx.beginPath(); cx.moveTo(p[0] - 9, y - 12); cx.lineTo(p[0] + 9, y - 12); cx.lineTo(p[0], y); cx.closePath(); cx.fill();
         cx.font = "700 11px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; const tw = cx.measureText("Lana").width + 14; cx.fillStyle = "rgba(167,139,250,.95)"; rr(p[0] - tw / 2, y - 32, tw, 18, 9); cx.fill(); cx.fillStyle = "#1b1530"; cx.fillText("Lana", p[0], y - 23); }
       for (const m of G.markers || []) { let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } pin(pr(x, y, m.z || 0), m); }
-      for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); cx.textAlign = "left"; cx.textBaseline = "middle"; // Lana 12-17: small light-glass chips in the app style, no big gradient boards
-        const small = L.compact, fs = small ? 12 : 14, ff = "Inter, system-ui, sans-serif";
-        if (L.level) { const code = L.code || "", c1 = L.color || "#f472b6"; cx.font = `800 ${fs}px ${ff}`; const cw = cx.measureText(code).width; cx.font = `600 ${fs - 1}px ${ff}`; const sub = L.short || "", sw = sub ? cx.measureText(sub).width : 0;
-          const d = fs + 12, w = d + (sub ? sw + 18 : 8), h = d + 6, x0 = p[0] - w / 2, y0 = p[1] - h / 2;
-          cx.fillStyle = "rgba(24,21,46,.5)"; rr(x0, y0, w, h, h / 2); cx.fill();
-          cx.strokeStyle = "rgba(255,255,255,.3)"; cx.lineWidth = 1; rr(x0 + .5, y0 + .5, w - 1, h - 1, h / 2 - .5); cx.stroke();
-          const cxm = x0 + 3 + d / 2, cym = y0 + h / 2; cx.fillStyle = c1; cx.beginPath(); cx.arc(cxm, cym, d / 2, 0, 7); cx.fill(); // level colour only in the round badge
-          if (L.pct != null && L.pct > 0) { cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.beginPath(); cx.arc(cxm, cym, d / 2 - 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, L.pct)); cx.stroke(); }
-          cx.font = `800 ${fs - 2}px ${ff}`; cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.fillText(code, cxm, cym + .5); cx.textAlign = "left";
-          if (sub) { cx.font = `600 ${fs - 1}px ${ff}`; cx.fillStyle = "rgba(255,255,255,.96)"; cx.fillText(sub, x0 + d + 11, cym + .5); } }
-        else { cx.font = `600 ${fs - 1}px ${ff}`; const w = cx.measureText(L.text).width + 22, h = fs + 12, x0 = p[0] - w / 2, y0 = p[1] - h / 2;
-          cx.fillStyle = "rgba(24,21,46,.42)"; rr(x0, y0, w, h, h / 2); cx.fill(); cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; rr(x0 + .5, y0 + .5, w - 1, h - 1, h / 2 - .5); cx.stroke();
-          cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.fillText(L.text, p[0], p[1] + .5); } }
+      for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); cx.textAlign = "center"; cx.textBaseline = "middle";
+        const fs = Math.round(clamp(S * (L.level ? 1.1 : .8), 16, 34)); cx.font = `700 ${fs}px Unbounded, Montserrat, sans-serif`; let tw = cx.measureText(L.text).width;
+        if (L.sub) { cx.font = "600 13px Inter, system-ui, sans-serif"; tw = Math.max(tw, cx.measureText(L.sub).width); }
+        const w = tw + 44, h = L.sub ? fs + 40 : fs + 22, x0 = p[0] - w / 2, y0 = p[1] - fs / 2 - 12;
+        if (L.level) { const c1 = L.color || "#f472b6", c2 = L.color2 || "#c084fc"; cx.shadowColor = c1; cx.shadowBlur = 26; const g = cx.createLinearGradient(x0, y0, x0 + w, y0 + h); g.addColorStop(0, c1); g.addColorStop(1, c2); cx.fillStyle = g; rr(x0, y0, w, h, 20); cx.fill(); cx.shadowBlur = 0;
+          cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 2; cx.stroke(); const tip = [p[0], y0 + h + 10]; cx.fillStyle = c1; cx.beginPath(); cx.moveTo(tip[0] - 9, y0 + h - 1); cx.lineTo(tip[0] + 9, y0 + h - 1); cx.lineTo(tip[0], tip[1]); cx.fill();
+          if (L.pct != null) { cx.fillStyle = "rgba(255,255,255,.3)"; rr(x0 + 16, y0 + h - 12, w - 32, 5, 3); cx.fill(); cx.fillStyle = L.ink || "#fff"; rr(x0 + 16, y0 + h - 12, Math.max(5, (w - 32) * L.pct), 5, 3); cx.fill(); } }
+        else { cx.fillStyle = "rgba(14,12,28,.62)"; rr(x0, y0, w, h, 18); cx.fill(); }
+        cx.font = `700 ${fs}px Unbounded, Montserrat, sans-serif`; cx.fillStyle = L.level ? (L.ink || "#ffffff") : (L.color || "#fff"); cx.fillText(L.text, p[0], y0 + 10 + fs / 2);
+        if (L.sub) { cx.font = "600 13px Inter, system-ui, sans-serif"; cx.fillStyle = L.level ? (L.ink || "#fff") : "rgba(255,255,255,.85)"; cx.fillText(L.sub, p[0], y0 + fs + 22); } }
     }
     /* ---------- helpers ---------- */
     function hullPath(pts) {
@@ -682,7 +679,7 @@ window.makeCity = function (cv) {
         fill([110, 72, 50]); rect(0, Hd - 2.4, Wd, 2.4); fill([150, 104, 74]); rect(0, Hd - 2.6, Wd, .4);
         for (let x = 1.6; x < Wd - 1; x += 3.2) { if (/TEA/.test(nm) && x < 4) { fill([94, 160, 140]); c.beginPath(); c.ellipse(x + .4, Hd - 4, 1.6, 1.3, 0, 0, 7); c.fill(); rect(x + 1.6, Hd - 4.6, 1.2, .4); c.strokeStyle = rgb([94, 160, 140]); c.lineWidth = .4; c.beginPath(); c.arc(x - 1.2, Hd - 4, .8, Math.PI * .5, Math.PI * 1.5); c.stroke(); continue; }
           fill("#fff"); c.beginPath(); c.ellipse(x, Hd - 2.75, 1.3, .3, 0, 0, 7); c.fill(); rect(x - .8, Hd - 4.2, 1.6, 1.45); c.strokeStyle = "#fff"; c.lineWidth = .3; c.beginPath(); c.arc(x + 1, Hd - 3.5, .4, -1.4, 1.4); c.stroke();
-          animHit = true; c.strokeStyle = "rgba(255,255,255,.3)"; for (const k of [-.3, .3]) { c.beginPath(); c.moveTo(x + k, Hd - 4.6); c.bezierCurveTo(x + k + .5, Hd - 5.4, x + k - .5, Hd - 6, x + k, Hd - 6.8 - Math.sin(t * 2 + x) * .3); c.stroke(); } }
+          animHit = true; c.strokeStyle = "rgba(255,255,255,.6)"; for (const k of [-.3, .3]) { c.beginPath(); c.moveTo(x + k, Hd - 4.6); c.bezierCurveTo(x + k + .5, Hd - 5.4, x + k - .5, Hd - 6, x + k, Hd - 6.8 - Math.sin(t * 2 + x) * .3); c.stroke(); } }
         fill("#26302c"); rect(Wd * .5 - 3.6, 1, 7.2, 4.6); fill("#fff"); c.font = "700 1.6px Montserrat, sans-serif"; c.textAlign = "center"; c.fillText(/TEA/.test(nm) ? "TEA" : "MENU", Wd * .5, 2.7); fill("rgba(255,255,255,.7)"); for (let k = 0; k < 3; k++) rect(Wd * .5 - 2.6, 3.4 + k * .7, 4 - k * .6, .2);
         c.strokeStyle = "#333"; c.lineWidth = .2; for (const x of [Wd * .15, Wd * .85]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1.5); c.stroke(); fill(lit ? [255, 214, 120] : [60, 60, 70]); c.beginPath(); c.arc(x, 2.2, .9, Math.PI, 0); c.fill(); }
       } else if (/BOOK/.test(nm)) {

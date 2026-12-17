@@ -203,7 +203,7 @@
 
     /* ---- GLASS (locked by Lana 12-17): ONE look for every card, panel, sheet and the menu on the phone.
        Light frost: the city stays visible, text stays readable. Change only these three values, and only when Lana asks. ---- */
-    :root { --glass-bg: rgba(24,21,46,.42); --glass-blur: blur(10px) saturate(150%); --glass-border: 1px solid rgba(255,255,255,.18);
+    :root { --glass-bg: rgba(24,21,46,.38); --glass-blur: blur(6px) saturate(140%); --glass-border: 1px solid rgba(255,255,255,.18);
       --grad: linear-gradient(100deg, #bcaef5, #a9cdef 55%, #a3e2d6) !important; }
     html :is(#mBar, #mSheet .ms-card, #mQuick .q, #bdSheet .bs, .mh-glass, .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, .mh-tile,
       .pv-card, .pv-promise, .rp-card, .sc-card, .cd-list li) {
