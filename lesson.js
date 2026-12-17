@@ -151,7 +151,7 @@
       <div class="ls-endb">${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button><button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
     L.nx = nx; { const ch = L.cheer; setTimeout(() => lead(ch), 450); }
   }
-  function close() { const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
+  function close() { const hs = document.querySelector("body > .ls-hsheet"); if (hs) hs.remove(); const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
   // the city: every course unit has buildings (stages) in its level's district
   function cityTask(uid, lvl) { const T = (A.GAME && A.GAME.tasks && A.GAME.tasks()) || {}; const ts = T[lvl] || []; return uid ? ts.find(t => t.unit && t.unit.id === uid) : (ts.find(t => A.GAME.unitStars(t) < 1) || ts[0]); }
   function toCity(uid, lvl) { cityGo(() => {}, lvl); }
@@ -194,7 +194,7 @@
     if (s.k === "match") { L.m = { l: null, r: null, ok: 0 }; const R = shuffle(s.pairs.map((p, j) => [p[1], j]));
       body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
     const again = L.i >= L.steps.length, ask = s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice);
-    o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span><button class="ls-snd" data-lsnd aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔈"}</button></div>
+    o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span>${topicUnit() ? `<button class="ls-snd ls-help" data-lhelp aria-label="Не пам'ятаю тему">?</button>` : ""}<button class="ls-snd" data-lsnd aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔈"}</button></div>
       <div class="ls-body">${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}"><b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)}</b><span class="tuk">${esc(L.guest.uk)}</span></div></div>` : ""}${bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
     const lineMe = again ? "One more time!" : L.lastK !== s.k ? ask[0] : ""; L.lastK = s.k;
@@ -214,6 +214,7 @@
     o.addEventListener("click", e => {
       const t = e.target;
       if (t.closest("[data-lx]")) { if (!L || L.i === 0 || confirm("Вийти з уроку? Прогрес цього уроку не збережеться.")) close(); return; }
+      if (t.closest("[data-lhelp]")) { helpSheet(); return; }
       if (t.closest("[data-lsnd]")) { const on = !sndOn(); try { localStorage.setItem("lana-lsnd", on ? "1" : "0"); } catch (er) {} t.closest("[data-lsnd]").textContent = on ? "🔊" : "🔈"; if (on) SND.tap(); return; }
       const sl = t.closest("[data-slow]"); if (sl) { try { if (window.sayOne && !(window.isMuted && window.isMuted())) window.sayOne(sl.dataset.slow, undefined, .7); else say(sl.dataset.slow); } catch (er) {} return; }
       const h = t.closest("[data-say]"); if (h) { say(h.dataset.say); h.classList.add("pulse"); setTimeout(() => h.classList.remove("pulse"), 900); return; }
@@ -301,6 +302,22 @@
     if (L) L.cheer = en;
     return `<div class="ls-party${ok ? " on" : ""}">${ok ? Array.from({ length: 26 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * .12}s;--r:${(k * 67) % 360}deg;--c:${["#5eead4", "#f472b6", "#facc15", "#a78bfa", "#60a5fa"][k % 5]}">${["★", "♥", "●", "▲", "✦"][k % 5]}</i>`).join("") : ""}</div>
       <div class="ls-cheer"><b>${esc(en)}</b><span class="tuk">${esc(uk)}</span></div>`; }
+  // Lana 12-17: «I don't remember this topic»: Знаю → quick rule, back to the task; Не знаю → the lesson / all of the topic first
+  function topicUnit() { if (!L) return null; const u = (L.cfg && L.cfg.unit) || (L.f && L.f.unit); return u && u.id && A.findUnit(u.id) ? A.findUnit(u.id).unit : null; }
+  function helpSheet(mode) {
+    const o = document.getElementById("lsn"), u = topicUnit(); if (!o || !u) return; let h = document.querySelector("body > .ls-hsheet");
+    if (!h) { h = document.createElement("div"); h.className = "ls-hsheet"; document.body.appendChild(h);
+      h.addEventListener("click", e => { const t = e.target;
+        if (t === h || t.closest("[data-lhx]")) { h.remove(); return; }
+        if (t.closest("[data-lhrule]")) { helpSheet("rule"); return; }
+        if (t.closest("[data-lhno]")) { helpSheet("no"); return; }
+        const hl = t.closest("[data-lhgo]"); if (hl) { const uu = topicUnit(), how = hl.dataset.lhgo; h.remove(); close(); if (uu) { if (how === "lesson") open(uu.id); else A.go("u-" + uu.id); } } }); }
+    const inLesson = !L.cfg && L.f && L.f.unit && L.f.unit.id === u.id, G = u.grammar || [];
+    h.innerHTML = `<div class="ls-hs"><button class="ls-x" data-lhx aria-label="Закрити">✕</button><small>Тема</small><b class="ls-hst">${esc(u.title)}</b>${u.gram ? `<span class="ls-hsg">${esc(u.gram)}</span>` : ""}
+      ${mode === "rule" ? `<div class="ls-hsr">${G.length ? G.map(([k, v]) => `<div><i>${esc(k)}</i><p>${String(v).split("<br>").map(esc).join("<br>")}</p></div>`).join("") : `<p>Тут немає окремого правила. Подивись слова теми у вікні уроку.</p>`}</div><button class="ls-check" data-lhx><span>Зрозуміло, назад до завдання</span></button>`
+      : mode === "no" ? `<p class="ls-hsp">Спершу розберемось із темою, а потім повернешся до завдань.</p>${inLesson ? "" : `<button class="ls-check" data-lhgo="lesson"><span>💡 Пройти урок цієї теми</span></button>`}<button class="ls-ghost" data-lhgo="unit"><span>📘 Відкрити всю тему: текст, правило, вправи</span></button><button class="ls-ghost" data-lhx><span>Назад до завдання</span></button>`
+      : `<p class="ls-hsp">Не пам'ятаєш цю тему?</p><button class="ls-hopt" data-lhrule><span>💡</span><span><b>Знаю, просто нагадай</b><small>Коротке правило, і одразу назад до завдання</small></span></button><button class="ls-hopt" data-lhno><span>🤔</span><span><b>Не знаю цю тему</b><small>Пройти урок або відкрити всю тему</small></span></button>`}</div>`;
+  }
   function next() { L.i++; if (L.i >= L.queue.length) (L.cfg ? finishSet : finish)(); else draw(); }
   function finish() {
     const o = document.getElementById("lsn"), n = L.steps.length, p = Math.round(L.right / n * 100), id = L.f.unit.id, U = S().units[id] = S().units[id] || {}, was = done(id);
@@ -338,7 +355,7 @@
   function playTask(t, lvl) {
     if (!GX()) return; if (!tOpen(t)) { A.toast(`Засвіти урок цієї теми або пройди завдання ${t.n - 1}, і завдання ${t.n} відкриється`); return; }
     const its = () => mixIn(lvl, t.unit, t.items(), t.n);
-    openSet({ lvl, mix: true, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
+    openSet({ lvl, mix: true, unit: t.unit, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
       done: (r, n) => GX().finishTask(t.id, r, n),
       next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
   }
@@ -605,6 +622,15 @@
   #lsBack span { font-size: 20px; line-height: 14px; } body.playing #lsBack { display: inline-flex; }
   @media (min-width: 900px) { #lsBack { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); } }
   .lp-st.lp-focus .lp-h .hs, .lp-w.lp-focus { animation: lpFocus .8s ease-in-out 3; } @keyframes lpFocus { 50% { transform: scale(1.08); filter: drop-shadow(0 0 18px #ffd27a); } }
+  .ls-help { font: 700 18px/1 inherit; color: #fff; }
+  .ls-hsheet { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: flex-end; justify-content: center; background: rgba(8,6,20,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: bubIn .3s; }
+  .ls-hs { position: relative; width: min(560px, 100%); max-height: 86%; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; background: rgba(36,30,70,.92); border: 1px solid rgba(255,255,255,.16); }
+  .ls-hs .ls-x { position: absolute; right: 14px; top: 14px; } .ls-hs small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+  .ls-hst { font-size: 20px; font-weight: 600; padding-right: 44px; } .ls-hsg { font-size: 13px; color: rgba(255,255,255,.7); } .ls-hsp { margin: 4px 0; color: rgba(255,255,255,.85); }
+  .ls-hopt { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; font: inherit; text-align: left; cursor: pointer; } .ls-hopt > span:first-child { font-size: 26px; }
+  .ls-hopt b { display: block; font-weight: 600; } .ls-hopt small { display: block; text-transform: none; letter-spacing: 0; font-size: 12.5px; margin-top: 2px; }
+  .ls-hsr { display: flex; flex-direction: column; gap: 8px; } .ls-hsr > div { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); } .ls-hsr i { font-style: normal; font-size: 12px; color: #5eead4; } .ls-hsr p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
+  .ls-hs .ls-check, .ls-hs .ls-ghost { width: 100%; justify-content: center; }
   .lp-ph { display: flex; align-items: center; gap: 8px; margin: 6px auto 2px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(94,234,212,.35); background: rgba(94,234,212,.08); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
   .lp-ph b { font-weight: 600; } .lp-ph small { color: rgba(255,255,255,.65); } .lp-ph.on { border-color: #5eead4; box-shadow: 0 0 12px rgba(94,234,212,.3); }
   .lp-stop { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: min(100%, 440px); margin: 14px auto; padding: 12px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font: inherit; text-align: left; cursor: pointer; }
