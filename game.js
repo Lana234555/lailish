@@ -191,7 +191,7 @@
 
   const keys = new Set(); let jumpT = -1;
   function loop(now) {
-    if (!G) return; raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    if (!G) return; raf = requestAnimationFrame(loop); if (window.appPaused) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     let kx = 0, ky = 0; for (const k of keys) { const v = KEYDIR[k]; if (v) { kx += v[0]; ky += v[1]; } }
     if (kx || ky) { path = null; onArrive = null; follow = true; const l = Math.hypot(kx, ky), sp = 3.6 * dt, nx = player.x + kx / l * sp, ny = player.y + ky / l * sp, ok = (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; };
       if (ok(nx, ny)) { player.x = nx; player.y = ny; } else if (kx && ok(nx, player.y)) player.x = nx; else if (ky && ok(player.x, ny)) player.y = ny;

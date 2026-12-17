@@ -70,7 +70,7 @@
       el.style.left = o.x + "%"; F.appendChild(el); items.push(o); spawned++;
       el.onpointerdown = e => { e.preventDefault(); if (over || o.dead) return; if (o.w[0] === target[0]) { o.dead = true; el.classList.add("ok"); score++; say(o.w[0]); hud(); setTimeout(() => el.remove(), 350); items = items.filter(x => x !== o); if (score >= 10) end(); else newTarget(); } else { el.classList.add("no"); setTimeout(() => el.classList.remove("no"), 400); } }; };
     const end = () => { over = true; cancelAnimationFrame(raf); const b = finish(body, score >= 10 ? "🏆" : T.emo, score >= 10 ? "Чудово! Ти зловила всі 10 слів." : `Зловлено ${score} слів. Майже!`, score, "Лови слова"); b.onclick = fall; };
-    const step = now => { if (over) return; const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; const H = F.clientHeight - 70;
+    const step = now => { if (over) return; if (window.appPaused) { last = now; raf = requestAnimationFrame(step); return; } const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; const H = F.clientHeight - 70;
       if (!items.length || items[items.length - 1].y > 70) spawn();
       for (const o of items.slice()) { o.y += o.v * dt; o.el.style.transform = `translateY(${o.y}px)`; if (o.y > H) { o.el.remove(); items = items.filter(x => x !== o); if (o.w === target) { lives--; hud(); F.classList.add("hit"); setTimeout(() => F.classList.remove("hit"), 300); if (lives <= 0) return end(); newTarget(); } } }
       raf = requestAnimationFrame(step); };

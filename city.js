@@ -8,7 +8,7 @@
    Canvas 2D, no libraries. window.CITY_DATE (ISO string) can override the clock for testing. */
 window.makeCity = function (cv) {
   let cx = cv.getContext("2d"); const CX0 = cx;
-  let W = 0, H = 0, dpr = 1, raf = 0, dim = false, mode = "auto", mx = 0, my = 0, lastDraw = 0;
+  let W = 0, H = 0, dpr = 1, raf = 0, dim = false, held = false, mode = "auto", mx = 0, my = 0, lastDraw = 0;
   const t0 = performance.now();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -260,7 +260,7 @@ window.makeCity = function (cv) {
       if (avg > (Q ? 16 : 13) && Q < 2) setQ(Q + 1);
       else if (avg < 5 && Q > 0) { if (++qGood >= 4) { qGood = 0; setQ(Q - 1); } } else qGood = 0; } }
   function draw(now) {
-    if (!reduce && !dim) raf = requestAnimationFrame(draw);
+    if (!reduce && !dim && !held) raf = requestAnimationFrame(draw);
     if (!reduce && now - lastDraw < (Q >= 2 ? 42 : fast ? 12 : 28)) return;
     lastDraw = now; const a0 = performance.now();
     try { frame(now); } finally { measure(performance.now() - a0); }
@@ -1305,13 +1305,14 @@ window.makeCity = function (cv) {
   }
   function start() { cancelAnimationFrame(raf); size(); last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(draw); }
   addEventListener("resize", () => { clearTimeout(start._r); start._r = setTimeout(start, 150); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(raf); else if (!dim) start(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(raf); else if (!dim && !held) start(); });
   addEventListener("pointermove", e => { mx = (e.clientX / innerWidth - .5); my = (e.clientY / innerHeight - .5); }, { passive: true });
   return {
     quality() { return { mode: qMode, q: Q }; },
     setQuality(m) { qMode = m; qSum = qN = 0; setQ(m === "low" ? 2 : m === "high" ? 0 : Q, true); try { localStorage.setItem("lana-q", JSON.stringify({ mode: qMode, q: Q })); } catch (e) {} },
     start,
-    setDim(v) { const was = dim; dim = v; if (was && !v) start(); else if (v) { cancelAnimationFrame(raf); size(); lastDraw = 0; draw(performance.now()); } },
+    hold(v) { held = !!v; if (held) cancelAnimationFrame(raf); else if (!dim && !document.hidden) start(); }, // app paused while Lana is in another tab or window
+    setDim(v) { const was = dim; dim = v; if (was && !v && !held) start(); else if (v) { cancelAnimationFrame(raf); size(); lastDraw = 0; draw(performance.now()); } },
     setMode(m) { mode = m; if (dim) { size(); lastDraw = 0; draw(performance.now()); } },
     getMode() { return mode; },
     isNight() { const s = sky(); return s.e < 0; },

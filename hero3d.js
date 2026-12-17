@@ -223,7 +223,7 @@
   function rest(o) { if (!o.photo || o.st.rest) return; o.st.rest = true; o.imgs.forEach((im, k) => im.classList.toggle("on", k === 0)); o.st.shown = 0; o.inner.style.transform = ""; }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden || now - last < 1000 / fps) return; last = now; const t = now / 1000;
+    if (document.hidden || window.appPaused || now - last < 1000 / fps) return; last = now; const t = now / 1000;
     if (!inst.size) return;
     // 1) read every rectangle first, 2) then write: no forced re-layout per hero
     const todo = [];

@@ -179,7 +179,8 @@ window.makeCitySound = function (getInfo) {
   function stop() { on = false; if (!ac) return; master.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { if (!on) ac.suspend(); }, 1200); }
   // restart timers after a stop (every() stops rescheduling when off)
   function toggle() { if (on) stop(); else { if (ac) { timers.forEach(clearTimeout); timers.forEach(clearInterval); timers = []; const a = ac; ac = null; try { a.close(); } catch (e) {} nextBar = 0; } start(); } return on; }
-  document.addEventListener("visibilitychange", () => { if (!ac || !on) return; if (document.hidden) ac.suspend(); else ac.resume(); });
+  let held = false; function hold(v) { held = !!v; if (!ac || !on) return; if (held) ac.suspend(); else if (!document.hidden) ac.resume(); }
+  document.addEventListener("visibilitychange", () => { if (!ac || !on) return; if (document.hidden) ac.suspend(); else if (!held) ac.resume(); });
   function setMix(m) { Object.assign(mix, m || {}); if (ac && on) { if (m && m.music) nextBar = Math.max(nextBar, ac.currentTime + .05); tick(); } return mix; }
-  return { start, stop, toggle, isOn: () => on, setMix, getMix: () => Object.assign({}, mix), TRACKS: Object.keys(TRACKS).map(id => [id, TRACKS[id].name]) };
+  return { start, stop, toggle, hold, isOn: () => on, setMix, getMix: () => Object.assign({}, mix), TRACKS: Object.keys(TRACKS).map(id => [id, TRACKS[id].name]) };
 };

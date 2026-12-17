@@ -584,6 +584,7 @@ select.field option, select.field optgroup { background: #1e1d1c; color: #f5f3f0
 #icoMore { --c: #e9d5ff; } #icoMore svg { transition: transform .35s ease; } .icocap.open #icoMore { background: rgba(233,213,255,.18); } .icocap.open #icoMore svg { transform: rotate(90deg); } .icocap.open #icoMore::after { display: none; }
 @media (max-width: 720px) { .icocap { width: auto; align-self: flex-end; margin-left: auto; } .ico-tray { max-width: calc(100vw - 24px); } }
 @media (prefers-reduced-motion: reduce) { .ico-tray { transition: opacity .2s, visibility 0s linear .2s; transform: none; clip-path: none; } .icocap.open .ico-tray { transition: opacity .2s; } }
+html.app-paused *, html.app-paused *::before, html.app-paused *::after { animation-play-state: paused !important; }
 </style>
 
 <canvas id="city" aria-hidden="true"></canvas>
@@ -778,6 +779,17 @@ window.hushAll = () => { try { speechSynthesis.cancel(); } catch (e) {} try { if
 window.setMuted = on => { try { localStorage.setItem("lana-mute", on ? "1" : "0"); } catch (e) {} if (on) { window.hushAll(); try { const S = window.lailishSnd; if (S && S.isOn()) S.stop(); } catch (e) {} } document.documentElement.classList.toggle("all-muted", !!on); document.dispatchEvent(new CustomEvent("lailish-mute", { detail: !!on })); };
 document.documentElement.classList.toggle("all-muted", window.isMuted());
 addEventListener("pagehide", () => window.hushAll()); document.addEventListener("visibilitychange", () => { if (document.hidden) window.hushAll(); });
+/* Lana 12-17: when she leaves for another tab or window, the whole app rests (city, music, animations, heroes) so the computer is not slowed; it wakes when she comes back */
+(function () { let off = false, tmr = 0; window.appPaused = false;
+  const set = v => { if (v === off) return; off = v; window.appPaused = v; document.documentElement.classList.toggle("app-paused", v);
+    try { window.APP && APP.City && APP.City.hold && APP.City.hold(v); } catch (e) {} try { const S = window.lailishSnd; S && S.hold && S.hold(v); } catch (e) {}
+    document.querySelectorAll("video").forEach(m => { try { if (v) { if (!m.paused) { m.dataset.wasOn = "1"; m.pause(); } } else if (m.dataset.wasOn) { delete m.dataset.wasOn; m.play().catch(() => {}); } } catch (e) {} }); };
+  const away = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (document.hidden || !document.hasFocus()) set(true); }, 600); }; // short delay: a quick click elsewhere does not freeze it
+  const back = () => { clearTimeout(tmr); if (!document.hidden) set(false); };
+  document.addEventListener("visibilitychange", () => document.hidden ? (clearTimeout(tmr), set(true)) : back());
+  addEventListener("blur", away); addEventListener("focus", back); addEventListener("pageshow", back);
+  document.addEventListener("pointermove", () => { if (off && !document.hidden) back(); }, { passive: true }); document.addEventListener("pointerdown", back, { passive: true }); document.addEventListener("keydown", back);
+})();
 let ttsCap;
 async function speak(text) {
   if (window.isMuted()) return;
