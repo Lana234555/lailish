@@ -746,9 +746,19 @@ getSample();
 
 /* ---------------- Speech ---------------- */
 // Lana: NO robot voice anywhere. Inside claude.ai only the character's own voice (tts). Browser voices only on her own site, and only natural-sounding ones.
+// Lana 12-17: on the PHONE the characters were silent (no Claude voice there, and phone voices have other names) → on phones the best English
+// voice of the phone itself is used (iPhone Samantha/Siri-type, Android Google voices), never the joke/robot ones (Fred, Zarvox, Bells…)
+window.isPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
 window.niceVoice = (idx = 0) => {
-  try { if (window.claude && claude.use) return null; const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && /natural|neural|online|google|siri|samantha|daniel|karen|moira|serena|premium|enhanced|aria|jenny|sonia|libby|ava|evan|zoe/i.test(v.name)); return vs.length ? vs[Math.max(0, idx) % vs.length] : null; } catch (e) { return null; }
+  try { const phone = window.isPhone(); if (window.claude && claude.use && !phone) return null;
+    const all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    let vs = all.filter(v => /natural|neural|online|google|siri|samantha|daniel|karen|moira|serena|premium|enhanced|aria|jenny|sonia|libby|ava|evan|zoe/i.test(v.name));
+    if (!vs.length && phone) vs = all.filter(v => !/espeak|novelty|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox/i.test(v.name));
+    return vs.length ? vs[Math.max(0, idx) % vs.length] : null; } catch (e) { return null; }
 };
+// phones load their voices late and only speak after a first tap: warm the list and unlock speech on the first touch
+try { speechSynthesis.getVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", () => speechSynthesis.getVoices()); } catch (e) {}
+document.addEventListener("pointerdown", function unlockSpeech() { document.removeEventListener("pointerdown", unlockSpeech, true); try { if (window.isPhone()) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }, true);
 let voiceWarned = false;
 window.noVoiceHint = () => { if (voiceWarned) return; voiceWarned = true; try { (window.APP && APP.toast ? APP.toast : () => {})("Голос персонажа зараз недоступний. Робот-голос я не вмикаю 🙂"); } catch (e) {} };
 /* Lana 12-16: ONE switch for all sound (character voice, comments, city, music, videos). Also: leaving or hiding the page silences everything. */

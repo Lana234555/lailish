@@ -40,8 +40,8 @@ async function sayOne(text, voice, rate = 1, keep) {
   const T0 = !keep && A.BUDDY && A.BUDDY.talk; T0 && T0(true); try { return await sayOne0(text, voice, rate, my); } finally { if (my === sayGen && T0) T0(false); }
 }
 async function sayOne0(text, voice, rate, my) {
-  const t = await tts();
-  if (t) { try { const parts = chunks(text); await t.speak(parts.length > 1 ? parts.map(p => ({ text: p, voice: voice || "buttery", language: "en", rate })) : text, { voice: voice || "buttery", language: "en", rate }); return true; } catch (e) { if (my !== sayGen || !(e && (e.code === "not_granted" || e.code === "unavailable"))) return false; } }
+  const t = await (window.isPhone && window.isPhone() ? Promise.race([tts(), new Promise(r => setTimeout(() => r(null), 2500))]) : tts());
+  if (t) { try { const parts = chunks(text); await t.speak(parts.length > 1 ? parts.map(p => ({ text: p, voice: voice || "buttery", language: "en", rate })) : text, { voice: voice || "buttery", language: "en", rate }); return true; } catch (e) { if (my !== sayGen || (e && /stop|interrupt|replac|cancel|busy/i.test(e.code || ""))) return false; } } // any other failure (e.g. on the phone) → the phone's own natural voice
   if (my !== sayGen) return false;
   return new Promise(res => {
     try {

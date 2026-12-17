@@ -185,8 +185,8 @@
     return Object.entries(DIST).map(([k, d]) => { const [i, j] = k.split(",").map(Number), x = (BR[i][0] + BR[i][1]) / 2, y = (BR[j][0] + BR[j][1]) / 2; const l = C.levels.find(l => l.id === d);
       let sub = ""; if (l) { const qs = TASKS[d] || [], s = qs.filter(u => unitStars(u) >= 1).length; sub = `${s}/${qs.length} завдань · ${qs.reduce((a, u) => a + unitStars(u), 0)}★`; }
       const pct = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length / Math.max(1, (TASKS[d] || []).length) : null;
-      const nDone = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length : 0, far = zoom <= .75;
-      return { x, y, z: 6.5, text: l ? d : distName(k), code: d, short: l ? (far ? "" : `${nDone}/${(TASKS[d] || []).length}`) : "", compact: far, sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(L => zoom < 1.6 && (L.level || zoom > .75) && !(zoom <= .75 && L.level && ((G && G.markers) || []).some(m => m.kind === "unit" && m.glow && m.lvl === L.code))); // zoomed out: only the small level badges stay
+      const nDone = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length : 0, far = zoom < 1.25;
+      return { x, y, z: 6.5, text: l ? d : distName(k), code: d, short: l ? (far ? "" : `${nDone}/${(TASKS[d] || []).length}`) : "", compact: far, sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(L => zoom < 1.6 && (L.level || zoom >= 1.25)); // Lana 12-17: zoomed out = only the level districts (A1…C2) and her, nothing covers them
   }
   function sync() { if (!G) return; G.player = player; G.route = path ? [[player.x, player.y], ...path] : null; G.markers = markers(); G.labels = labels(); G.zoom = zoom; const dl = DIST[curBlock]; G.trails = C.levels.some(l => l.id === dl) ? trailOf(dl).map(t => ({ pts: t.pts, color: t.done ? "#fbbf24" : (LCOL[dl] || "#f472b6") })) : null; G.jz = player.jz; { const f0 = follow ? [player.x, player.y] : focus, zm = zMin(), k = zoom < .9 && zm < .9 ? clamp((.9 - zoom) / (.9 - zm), 0, 1) : 0; G.focus = k ? [f0[0] + (WS / 2 - f0[0]) * k, f0[1] + (WS / 2 - f0[1]) * k] : f0; } }
 
@@ -541,7 +541,7 @@
   function levelPanel(d) {
     const l = C.levels.find(x => x.id === d); if (!l) return; const qs = quests.filter(q => q.kind === "unit" && q.lvl === d).sort((a, b) => a.n - b.n), ts = TASKS[d] || [];
     const doneT = ts.filter(u => unitStars(u) >= 1).length, starsT = ts.reduce((a, u) => a + unitStars(u), 0), three = ts.filter(u => unitStars(u) === 3).length;
-    showPanel(`<div class="gq-name">Рівень ${esc(d)}</div>
+    showPanel(`<div class="gq-name">Рівень ${esc(d)}</div><button class="btn accent lv-street" data-lstreet="${esc(d)}">🛣 Вулиця уроків ${esc(d)}: усі уроки й завдання</button>
       <div class="lv-sum"><div><b>${qs.filter(qDone).length}/${qs.length}</b><small>етапів</small></div><div><b>${doneT}/${ts.length}</b><small>завдань</small></div><div><b>${starsT}/${ts.length * 3}</b><small>★ зірок</small></div><div><b>${three}</b><small>на 3★</small></div></div>
       <div class="gs-bar big"><i style="width:${ts.length ? doneT / ts.length * 100 : 0}%;background:${LCOL[d]}"></i></div>
       <div class="lv-list">${qs.map(q => { const dn = q.units.filter(u => unitStars(u) >= 1).length, sx = questStars(q), op = qOpen(q), ok = qDone(q);
@@ -626,6 +626,9 @@
       return i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en }))
         : i === 2 ? T.sents.map(([q, o, a]) => ({ q, o, a, say: q.replace("___", o[a]) }))
         : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[1])], a: 0, say: en })); },
+    // Lana 12-17: from the lesson street the «?» residents and the week hero open in their own place in the city, as before
+    openRes(name) { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "npc" && JOBTXT[o.j.k] && JOBTXT[o.j.k][0] === name); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },
+    openHero() { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "hero"); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },
     heroDone(i, r, n) { const h = A.City.info().hero; if (!h) return null; const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist(); return { earn, all }; }
   };
   A.GAME = { ext: EXT, tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };

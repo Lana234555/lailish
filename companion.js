@@ -31,8 +31,8 @@
     const my = ++run; lastSpeak = Date.now(); if (!keep) queue.length = 0;
     const [voice, rate0] = A.MASCOT.voice(), rate = Math.min(1.4, Math.max(.75, (rate0 || 1) * .95));
     talk(true); if (bub !== false) bubble(bub || [text, ""]);
-    const t = await tts(); let done = false;
-    if (t) { try { const parts = A.chunks ? A.chunks(text) : [text]; await t.speak(parts.length > 1 ? parts.map(p => ({ text: p, voice, language: "en", rate })) : text, { voice, language: "en", rate }); done = true; } catch (e) { done = !(e && (e.code === "not_granted" || e.code === "unavailable")); } }
+    const t = await (window.isPhone && window.isPhone() ? Promise.race([tts(), new Promise(r => setTimeout(() => r(null), 2500))]) : tts()); let done = false;
+    if (t) { try { const parts = A.chunks ? A.chunks(text) : [text]; await t.speak(parts.length > 1 ? parts.map(p => ({ text: p, voice, language: "en", rate })) : text, { voice, language: "en", rate }); done = true; } catch (e) { done = !!(e && /stop|interrupt|replac|cancel|busy/i.test(e.code || "")); } }
     if (!done && my === run) await browserSay(text, voice, rate);
     if (my === run) talk(false);
   }

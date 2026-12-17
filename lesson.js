@@ -98,6 +98,15 @@
 
   /* ---------- player ---------- */
   let L = null;
+  // Lana 12-17: other characters greet her in each topic, but her chosen character leads and talks the most
+  const GUESTS = [["Ruby", "#f472b6"], ["Leo", "#60a5fa"], ["Grace", "#fbbf24"], ["Oscar", "#4ade80"], ["Ivy", "#c084fc"], ["Noah", "#fb923c"], ["Chloe", "#2dd4bf"], ["Henry", "#f87171"]];
+  const VOICES = ["buttery", "airy", "glassy", "rounded"];
+  const guestVoice = () => { let v = "buttery"; try { v = A.MASCOT.voice()[0]; } catch (e) {} return VOICES[(VOICES.indexOf(v) + 2) % 4]; };
+  function talkAnim(on) { const w = document.querySelector("#lsn .ls-who:not(.gst)"); if (w) w.classList.toggle("talk", on); }
+  async function lead(text) { if (!text) return; talkAnim(true); try { await say(text); } catch (e) {} setTimeout(() => talkAnim(false), 1600); }
+  async function greet(g, then) { const gw = document.querySelector("#lsn .ls-who.gst"); if (gw) gw.classList.add("talk");
+    try { if (!(window.isMuted && window.isMuted()) && window.sayOne) await window.sayOne(g.en, guestVoice(), 1, true); } catch (e) {}
+    if (gw) gw.classList.remove("talk"); if (L && L.guest === g) lead(then); }
   function open(id) {
     const f = A.findUnit(id); if (!f) return;
     const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; }
@@ -106,6 +115,7 @@
     o.style.setProperty("--lc", LVC[f.level.id] || "#a78bfa"); o.style.setProperty("--li", LVI[f.level.id] || "#fff");
     document.body.classList.add("lsn-open"); o.className = "on";
     S().units[id] = S().units[id] || {}; S().lastUnit = id; A.persist();
+    const gn = GUESTS[(f.idx + f.level.units.length) % GUESTS.length]; L.guest = { name: gn[0], col: gn[1], en: `Hi Lana! I'm ${gn[0]}. Today's topic is "${f.unit.title}".`, uk: `Привіт, Лано! Я ${gn[0]}. Сьогодні тема «${f.unit.title}».` };
     draw();
   }
   // a set of ready questions {q,o,a,say} (city tasks, residents, week hero) in the same player
@@ -113,7 +123,7 @@
     const steps = (cfg.items || []).map(it => ({ k: "choice", q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: cfg.ask }));
     if (!steps.length) { A.toast("Тут поки немає питань"); return; }
     const lvl = cfg.lvl || "A1", fake = { level: { id: lvl, units: [] }, unit: { id: "" }, idx: 0 };
-    L = { f: fake, cfg, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: cfg.seed || 5 };
+    L = { f: fake, cfg, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: cfg.seed || 5, guest: cfg.guest || null };
     let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
     o.style.setProperty("--lc", cfg.col || LVC[lvl] || "#a78bfa"); o.style.setProperty("--li", LVI[lvl] || "#fff");
     document.body.classList.add("lsn-open"); o.className = "on"; draw();
@@ -133,7 +143,18 @@
   function close() { const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
   // the city: every course unit has buildings (stages) in its level's district
   function cityTask(uid, lvl) { const T = (A.GAME && A.GAME.tasks && A.GAME.tasks()) || {}; const ts = T[lvl] || []; return uid ? ts.find(t => t.unit && t.unit.id === uid) : (ts.find(t => A.GAME.unitStars(t) < 1) || ts[0]); }
-  function toCity(uid, lvl) { const t = cityTask(uid, lvl); const go = () => { try { if (t) A.GAME.openTask(t.id); } catch (e) {} }; if (L) close(); if ((A.route() || {}).view === "play") go(); else { A.go("play"); setTimeout(go, 700); } }
+  function toCity(uid, lvl) { const t = cityTask(uid, lvl); cityGo(() => { if (t) A.GAME.openTask(t.id); }, lvl); }
+  // Lana 12-17: a task from the street opens in its own place in the city (school, library, teacher hall…), then she comes back to the street
+  let back = null, backSeen = false, backT = 0;
+  function cityGo(fn, lvl) {
+    const run = () => { try { fn(); } catch (e) {} }; if (L) close(); back = lvl || null; backSeen = false; backPill();
+    if ((A.route() || {}).view === "play") run(); else { A.go("play"); setTimeout(run, 700); }
+  }
+  function backPill() { let p = document.getElementById("lsBack"); if (!back) { if (p) p.remove(); return; } if (!p) { p = document.createElement("button"); p.id = "lsBack"; p.type = "button"; document.body.appendChild(p); p.onclick = () => goBack(); } p.innerHTML = `<span>‹</span> Вулиця ${esc(back)}`; }
+  function goBack() { const lv = back; back = null; backPill(); try { const h = document.querySelector("#gHouse.on .gq-x, #gPanel.on .gq-x"); if (h) h.click(); } catch (e) {} if (lv) setTimeout(() => A.go(lv), 120); }
+  setInterval(() => { if (!back) return; const v = (A.route() || {}).view; if (v !== "play") { back = null; backPill(); return; }
+    const open = !!document.querySelector("#gHouse.on, #gPanel.on"); if (open) { backSeen = true; backT = 0; return; }
+    if (backSeen && ++backT >= 2) goBack(); }, 400);
   const cur = () => L.steps[L.queue[L.i]];
   const mas = cls => A.MASCOT ? A.MASCOT.svg("robot " + (cls || "")) : "";
   const skyline = () => `<div class="ls-sky" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="--h:${30 + (k * 53 % 70)}px;--w:${22 + (k * 31 % 26)}px"></i>`).join("")}</div>`;
@@ -152,9 +173,12 @@
       body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
     const again = L.i >= L.steps.length, ask = ASK[s.k] || ASK.choice;
     o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span><button class="ls-snd" data-lsnd aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔈"}</button></div>
-      <div class="ls-body">${bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
+      <div class="ls-body">${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}"><b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)}</b><span class="tuk">${esc(L.guest.uk)}</span></div></div>` : ""}${bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
-    if (s.k === "word") setTimeout(() => say(s.en), 250);
+    const lineMe = again ? "One more time!" : L.lastK !== s.k ? ask[0] : ""; L.lastK = s.k;
+    if (L.i === 0 && L.guest && !L.greeted) { L.greeted = 1; const g = L.guest; setTimeout(() => greet(g, s.k === "word" ? s.en : lineMe), 300); }
+    else if (s.k === "word") setTimeout(() => lead(s.en), 250);
+    else if (lineMe) setTimeout(() => lead(lineMe), 250);
     if (s.k === "match") o.querySelector(".ls-foot").innerHTML = `<p class="ls-tip">Торкнись слова, потім його пару</p>`;
   }
   const spk = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
@@ -277,6 +301,15 @@
         <div class="lx-list">${rs.map((r, k) => `<button class="lx-res${r.done ? " done" : ""}" data-res="${k}"><span><b>${esc(r.name)}</b><small class="tuk">${esc(r.uk)}</small></span><i>${r.done ? "✓" : "?"}</i></button>`).join("")}</div></div></section>`;
   }
 
+  /* ---------- my character talks on the street (Lana 12-17) ---------- */
+  function streetLine(u) { const t = u.title, d = done(u.id), b = best(u.id);
+    return d ? [`This house is lit! Try the city tasks under it.`, `Цей будинок світиться! Спробуй завдання міста під ним.`]
+      : b != null ? [`Let's finish "${t}" together. You can do it!`, `Давай доробимо «${t}» разом. У тебе вийде!`]
+      : [`Hi Lana! Next stop: "${t}". Tap the house!`, `Привіт, Лано! Наступна зупинка: «${t}». Торкнись будинку!`]; }
+  const talked = {};
+  function streetTalk(force) { const m = document.querySelector(".lp-talk"); if (!m) return; const lv = (A.route() || {}).id || ""; if (!force && talked[lv]) return; talked[lv] = 1;
+    const t = m.querySelector(".lp-say b"); if (!t) return; m.classList.add("talk"); setTimeout(() => m.classList.remove("talk"), 2600); say(t.textContent); }
+
   /* ---------- level street (phone level page) ---------- */
   function pathHtml(id) {
     const l = A.C.levels.find(x => x.id === id); if (!l) return "";
@@ -289,7 +322,7 @@
       <div class="lp-count"><span>📘 <b>${us.length}</b> уроків</span><span>🪟 <b>${allTasks(id).length}</b> завдань міста</span><span>✦ жителі й герой тижня</span></div>
       ${gr.map((g, gi) => `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div><button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
         <div class="lp-road">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid), ts = tasksOf(id, uid), td = ts.filter(x => tStars(x) >= 1).length, lit = ((d ? 1 : 0) + td) / (1 + ts.length);
-          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span>${isC ? `<span class="lp-mas">${mas()}</span>` : ""}</button>${ts.length ? `<div class="lp-ws ${side}" aria-label="Завдання з міста на цю тему">${ts.map(x => { const s = tStars(x), op = tOpen(x); return `<button class="lp-w${s >= 1 ? " on" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}"><b>${x.n}</b><small>${esc(x.kind)}</small>${s >= 1 ? `<i>${"★".repeat(s)}</i>` : op ? "" : "<i>🔒</i>"}</button>`; }).join("")}</div>` : ""}`; }).join("")}</div></section>`).join("")}
+          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span></button>${isC ? `<div class="lp-talk ${side}" data-lmsay title="Поговорити"><span class="lp-mas">${mas()}</span><span class="lp-say"><b>${esc(streetLine(u)[0])}</b><small class="tuk">${esc(streetLine(u)[1])}</small></span></div>` : ""}${ts.length ? `<div class="lp-ws ${side}" aria-label="Завдання з міста на цю тему">${ts.map(x => { const s = tStars(x), op = tOpen(x); return `<button class="lp-w${s >= 1 ? " on" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}"><b>${x.n}</b><small>${esc(x.kind)}</small>${s >= 1 ? `<i>${"★".repeat(s)}</i>` : op ? "" : "<i>🔒</i>"}</button>`; }).join("")}</div>` : ""}`; }).join("")}</div></section>`).join("")}
       ${extrasHtml(id)}
       <div class="lp-trophy"><span>🎓</span><b>Кінець вулиці ${id}</b><small>Тест рівня відкриє наступний район</small><button class="ls-check" data-go="test-${id}"><span>Пройти тест</span></button></div></div>`;
   }
@@ -312,7 +345,7 @@
   function enhance() {
     const r = A.route ? A.route() : {};
     if (r.view === "level" && view && !view.querySelector(".lp") && view.querySelector(".ggroup")) {
-      const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); }
+      const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); setTimeout(() => streetTalk(false), 900); }
     }
     if (r.view === "unit" && view && !view.querySelector(".ls-startcard") && view.querySelector(".unit-head")) {
       const f = A.findUnit(r.id); if (!f) return; const b = best(r.id);
@@ -323,9 +356,11 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-lesson]"); if (b) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; open(b.dataset.lesson); return; }
     const n = e.target.closest("[data-lp]"); if (n) { SND.tap(); nodeSheet(n.dataset.lp); }
-    const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { if (tOpen(x)) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; } playTask(x, tk.dataset.lvl); } return; }
-    const hb = e.target.closest("[data-hero]"); if (hb && GX()) { const h = GX().hero(); if (h) playHero(h, +hb.dataset.hero, (A.route() || {}).id || "A1"); return; }
-    const rb = e.target.closest("[data-res]"); if (rb && GX()) { const r = GX().residents()[+rb.dataset.res]; if (r) playResident(r, (A.route() || {}).id || "A1"); return; }
+    const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; SND.tap(); cityGo(() => A.GAME.openTask(x.id), tk.dataset.lvl); } return; }
+    const hb = e.target.closest("[data-hero]"); if (hb && GX()) { const h = GX().hero(), lv = (A.route() || {}).id || "A1"; if (h) { SND.tap(); if (GX().openHero) cityGo(() => { if (!GX().openHero()) playHero(h, +hb.dataset.hero, lv); }, lv); else playHero(h, +hb.dataset.hero, lv); } return; }
+    const rb = e.target.closest("[data-res]"); if (rb && GX()) { const r = GX().residents()[+rb.dataset.res], lv = (A.route() || {}).id || "A1"; if (r) { SND.tap(); if (GX().openRes) cityGo(() => { if (!GX().openRes(r.name)) playResident(r, lv); }, lv); else playResident(r, lv); } return; }
+    const ls = e.target.closest("[data-lstreet]"); if (ls) { e.preventDefault(); e.stopPropagation(); back = null; backPill(); A.go(ls.dataset.lstreet); return; }
+    const ms = e.target.closest("[data-lmsay]"); if (ms) { e.preventDefault(); e.stopPropagation(); streetTalk(true); return; }
     const c = e.target.closest("[data-city]"); if (c) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; toCity(c.dataset.city, c.dataset.lvl); }
     const gl = e.target.closest("#gLesson"); if (gl) { const cu = document.querySelector(".gq-unit.cur"), uid = cu && cu.dataset.u.split(":")[0]; if (uid && A.findUnit(uid)) { e.preventDefault(); e.stopPropagation(); open(uid); } }
   }, true);
@@ -361,6 +396,11 @@
   .ls-bub { position: relative; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 2px; animation: bubIn .35s cubic-bezier(.3,1.4,.5,1); transform-origin: bottom left; }
   @keyframes bubIn { from { transform: scale(.7); opacity: 0; } }
   .ls-bub b { font-family: var(--f-head, inherit); font-weight: 600; font-size: 17px; } .ls-bub span { font-size: 13px; color: rgba(255,255,255,.7); }
+  .ls-who.gst { margin-bottom: 2px; opacity: .95; } .ls-who.gst .ls-bub b { font-size: 15px; }
+  .ls-who.gst .ls-av.ls-gav { width: 46px; height: 46px; margin-left: 8px; }
+  .ls-gav { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 60%), var(--g); border: 2px solid rgba(255,255,255,.7); box-shadow: 0 0 14px color-mix(in srgb, var(--g) 50%, transparent); } .ls-gav b { font-size: 20px; color: #1b1530; font-weight: 800; }
+  .ls-gname { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+  .ls-who.talk .ls-av { animation: lsTalk .28s ease-in-out infinite alternate; } .ls-who.talk .ls-bub { border-color: rgba(94,234,212,.55); }
   .ls-who.good .ls-bub { border-color: rgba(94,234,212,.6); box-shadow: 0 0 18px rgba(94,234,212,.25); } .ls-who.good .ls-bub b { color: #5eead4; }
   .ls-who.bad .ls-bub { border-color: rgba(251,146,60,.6); box-shadow: 0 0 18px rgba(251,146,60,.2); } .ls-who.bad .ls-bub b { color: #fdba74; }
   .ls-card { position: relative; padding: 20px 18px; border-radius: 26px; background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 20px 40px rgba(0,0,0,.25); display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -466,8 +506,18 @@
   .lp-t small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.5); } .lp-t b { font-size: 14.5px; font-weight: 600; line-height: 1.25; }
   .lp-st.done .lp-t small { color: #ffd27a; } .lp-st.cur .lp-t small { color: #5eead4; }
   .lp-st.cur .lp-t b { font-size: 16px; }
-  .lp-mas { position: absolute; bottom: 4px; width: 58px; height: 58px; pointer-events: none; animation: lsHop 2.6s ease-in-out infinite; }
-  .lp-st.l .lp-mas { left: 38%; } .lp-st.r .lp-mas { right: 38%; } .lp-mas svg { width: 100%; height: 100%; }
+  #lsBack { position: fixed; z-index: 60; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 124px); display: none; align-items: center; gap: 6px; padding: 8px 14px 8px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(24,21,46,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; font: 600 14px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+  #lsBack span { font-size: 20px; line-height: 14px; } body.playing #lsBack { display: inline-flex; }
+  @media (min-width: 900px) { #lsBack { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); } }
+  /* Lana 12-17: my character stands next to the house (never on the path dots) and talks to me */
+  .lp-talk { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 8px; margin: -6px 0 6px; padding: 0 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lp-talk.r { flex-direction: row-reverse; }
+  .lp-mas { flex: none; width: 60px; height: 60px; animation: lsHop 2.6s ease-in-out infinite; } .lp-mas svg { width: 100%; height: 100%; }
+  .lp-say { position: relative; max-width: min(78%, 420px); padding: 8px 12px; border-radius: 16px 16px 16px 5px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 2px; margin-bottom: 18px; }
+  .lp-talk.r .lp-say { border-radius: 16px 16px 5px 16px; text-align: right; }
+  .lp-say b { font-weight: 600; font-size: 14px; line-height: 1.3; } .lp-say small { font-size: 12px; color: rgba(255,255,255,.7); }
+  .lp-talk.talk .lp-mas { animation: lsTalk .28s ease-in-out infinite alternate; } .lp-talk.talk .lp-say { border-color: rgba(94,234,212,.55); box-shadow: 0 0 16px rgba(94,234,212,.2); }
+  @keyframes lsTalk { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-3px) rotate(2deg); } }
   .lp-trophy { margin: 26px auto 0; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px; border-radius: 26px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
   .lp-trophy > span { font-size: 34px; } .lp-trophy b { font-size: 16px; } .lp-trophy small { color: rgba(255,255,255,.6); margin-bottom: 8px; }
   #lpSheet { position: fixed; inset: 0; z-index: 390; pointer-events: none; }

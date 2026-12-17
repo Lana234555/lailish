@@ -490,23 +490,23 @@ window.makeCity = function (cv) {
       const bob = Math.sin(t * 3 + (m.x + m.y)) * 3, y = p[1] - 6 + bob, r = m.big ? 15 : 12;
       cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(p[0], p[1] + 2, r * .7, r * .25, 0, 0, 7); cx.fill();
       cx.strokeStyle = "rgba(255,255,255,.5)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(p[0], y); cx.stroke();
-      if (m.lit) { const lg = cx.createRadialGradient(p[0], p[1] + 18, 3, p[0], p[1] + 18, 74); lg.addColorStop(0, "rgba(255,214,130,.55)"); lg.addColorStop(.45, "rgba(255,190,90,.22)"); lg.addColorStop(1, "rgba(255,180,80,0)"); cx.fillStyle = lg; cx.beginPath(); cx.arc(p[0], p[1] + 18, 74, 0, 7); cx.fill(); } // lesson.js: passed lessons light their stage
+      if (m.lit && cam.z > 1.7) { const lg = cx.createRadialGradient(p[0], p[1] + 18, 3, p[0], p[1] + 18, 40); lg.addColorStop(0, "rgba(255,214,130,.55)"); lg.addColorStop(.45, "rgba(255,190,90,.22)"); lg.addColorStop(1, "rgba(255,180,80,0)"); cx.fillStyle = lg; cx.beginPath(); cx.arc(p[0], p[1] + 18, 40, 0, 7); cx.fill(); } // lesson.js: passed lessons light their stage
       if (m.glow) { cx.shadowColor = m.color; cx.shadowBlur = 16; }
       cx.fillStyle = m.color; cx.beginPath(); cx.arc(p[0], y - r, r, 0, 7); cx.fill(); cx.shadowBlur = 0;
       cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 2; cx.stroke();
       cx.fillStyle = m.ink || "#1b1530"; cx.font = `700 ${r * 1.15}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.icon, p[0], y - r + 1);
       if (m.label && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
         cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
-      if (m.lit) { const bx = p[0] + r * .95, by = y - r * 1.75; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
+      if (m.lit && cam.z > 1.7) { const bx = p[0] + r * .95, by = y - r * 1.75; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
       m.sx = p[0]; m.sy = y - r;
     }
     function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
     function drawOverlay(G) {
       if (G.player) { const p = pr(G.player.x, G.player.y, 1.9 + (G.player.jz || 0)), y = p[1] - 8 + Math.sin(t * 4) * 3; cx.fillStyle = "rgba(167,139,250,.95)"; cx.beginPath(); cx.moveTo(p[0] - 9, y - 12); cx.lineTo(p[0] + 9, y - 12); cx.lineTo(p[0], y); cx.closePath(); cx.fill();
         cx.font = "700 11px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; const tw = cx.measureText("Lana").width + 14; cx.fillStyle = "rgba(167,139,250,.95)"; rr(p[0] - tw / 2, y - 32, tw, 18, 9); cx.fill(); cx.fillStyle = "#1b1530"; cx.fillText("Lana", p[0], y - 23); }
-      const far = (G.zoom || 1) <= .75; /* Lana 12-17: zoomed out = only level badges + the current stage, no cloud of small icons */
+      const far = (G.zoom || 1) < 1.25; /* Lana 12-17: zoomed out = only level badges + the current stage, no cloud of small icons */
       const placed = [], ms = (G.markers || []).slice().sort((a, b) => (a.kind === "unit" ? 0 : 1) - (b.kind === "unit" ? 0 : 1)); /* level/stage pins first; hero, park etc. step aside so they never cover a level (Lana 12-17) */
-      for (const m of ms) { if (far && !m.glow) { m.sx = null; continue; } let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
+      const mid = (G.zoom || 1) < 2; for (const m of ms) { if (far || (mid && !m.glow)) { m.sx = null; continue; } /* Lana 12-17: far = only districts (A1…C2) and her, a bit closer = the next stage of each level, close = everything */ let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
         if (m.kind !== "unit") for (let k = 0; k < 6 && placed.some(q => Math.abs(q[0] - p[0]) < 30 && Math.abs(q[1] - p[1]) < 34); k++) p = [p[0] + 26, p[1] - 8];
         pin(p, m); placed.push(p); }
       for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); cx.textAlign = "left"; cx.textBaseline = "middle"; // Lana 12-17: small light-glass chips in the app style, no big gradient boards
