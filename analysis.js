@@ -10,10 +10,13 @@
   /* ---- skill log: every result lands here ---- */
   function skill(k, ok, n) { if (!n) return; const s = S(); s.skillLog.push({ d: today(), k, ok, n }); if (s.skillLog.length > 600) s.skillLog = s.skillLog.slice(-600); }
   /* ---- grammar repetition ---- */
-  function gramLearned(id, pct) { if (!id || pct < 60) return; const g = S().gram; if (!g[id]) { g[id] = { box: 1, next: dayAdd(today(), 1), last: today(), hist: [pct] }; } }
-  function gramDue() { const g = S().gram, t = today(); return Object.keys(g).filter(id => g[id].next <= t && unitById(id)).sort((a, b) => g[a].next.localeCompare(g[b].next)); }
+  function gramLearned(id, pct) { if (!id) return; if (pct < 70) return weak(id, pct); const g = S().gram; if (!g[id]) { g[id] = { box: 1, next: dayAdd(today(), 1), last: today(), hist: [pct] }; } else if (g[id].w) { delete g[id].w; g[id].hist = (g[id].hist || []).concat(pct).slice(-10); } }
+  /* Lana 12-18: a weak result (<70%) = weak knowledge → the topic is due TODAY in «Повторення граматики», box back to 1, marked w:1 until a good result */
+  function weak(id, pct) { if (!id || !unitById(id)) return false; const g = S().gram, x = g[id] || (g[id] = { box: 1, hist: [] }); x.box = 1; x.w = 1; x.next = today(); x.last = today(); x.hist = (x.hist || []).concat(pct).slice(-10); return true; }
+  const isWeak = id => !!(S().gram[id] || {}).w;
+  function gramDue() { const g = S().gram, t = today(); return Object.keys(g).filter(id => g[id].next <= t && unitById(id)).sort((a, b) => (g[b].w ? 1 : 0) - (g[a].w ? 1 : 0) || g[a].next.localeCompare(g[b].next)); }
   function gramResult(id, pct) { const g = S().gram[id]; if (!g) return; g.hist = (g.hist || []).concat(pct).slice(-10); g.last = today();
-    if (pct >= 75) { g.box = Math.min(8, g.box + 1); g.next = dayAdd(today(), g.box >= 8 ? 30 : INT[g.box]); } else { g.box = Math.max(1, g.box - 1); g.next = dayAdd(today(), 1); } }
+    if (pct >= 75) { delete g.w; g.box = Math.min(8, g.box + 1); g.next = dayAdd(today(), g.box >= 8 ? 30 : INT[g.box]); } else { g.box = Math.max(1, g.box - 1); g.next = dayAdd(today(), 1); if (pct < 60) g.w = 1; } }
 
   /* ---- analysis ---- */
   function stats(days = 14) {
@@ -48,7 +51,7 @@
   function tipAfter(kind, r, n, unitId) { const p = n ? r / n : 0, due = gramDue().length;
     if (p >= .9) return `💪 Сильно! ${kind === "grammar" ? "Тема піде в повторення граматики (8 разів), щоб не забулась. " : ""}Наступного разу бери складніше завдання.`;
     if (p >= .6) return `👍 Добре. ${unitId ? "Тему додано в повторення граматики: вона повернеться завтра, потім через 3, 5, 7 днів…" : "Повтори помилки нижче."}`;
-    return `🔁 Цю тему варто повторити: відкрий урок з правилом і спробуй ще раз. ${due ? `У повторенні граматики чекають ${due} тем.` : ""}`; }
+    return `🔁 Ця тема поки слабка, її треба допрацювати. ${unitId ? "Її позначено як слабку: вона вже чекає сьогодні в «Повторенні граматики» і повертатиметься, доки не вийде добре. " : ""}Відкрий урок з правилом і спробуй ще раз.`; }
 
   /* ---- page: grammar repetition ---- */
   EXTRA.gramrev = host => {
@@ -57,16 +60,17 @@
       <div class="an-empty">${all.length ? `✅ На сьогодні все повторено. У системі ${all.length} ${all.length === 1 ? "тема" : "тем"}.` : "Тут з'являться теми, коли пройдеш перший урок або завдання «Граматика» в місті."}</div>${list(all)}`; return; }
     run(host, due.slice(0, 3));
   };
-  function list(ids) { const g = S().gram; if (!ids.length) return ""; return `<h2 class="sh-h">Мої теми граматики</h2><div class="an-gl">${ids.map(id => { const u = unitById(id), x = g[id]; return `<div><b>${esc(u.gram || u.title)}</b><small>${u.lvl} · ${esc(u.title)}</small><span class="an-dots">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i class="${i <= x.box ? "on" : ""}"></i>`).join("")}</span><em>${x.box >= 8 ? "вивчено, раз на місяць" : "наступне: " + x.next.split("-").reverse().slice(0, 2).join(".")}</em></div>`; }).join("")}</div>`; }
+  function list(ids) { const g = S().gram; if (!ids.length) return ""; return `<h2 class="sh-h">Мої теми граматики</h2><div class="an-gl">${ids.map(id => { const u = unitById(id), x = g[id]; return `<div><b>${esc(u.gram || u.title)}${x.w ? ` <span class="an-weak">слабка тема</span>` : ""}</b><small>${u.lvl} · ${esc(u.title)}</small><span class="an-dots">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i class="${i <= x.box ? "on" : ""}"></i>`).join("")}</span><em>${x.box >= 8 ? "вивчено, раз на місяць" : "наступне: " + x.next.split("-").reverse().slice(0, 2).join(".")}</em></div>`; }).join("")}</div>`; }
   function qsOf(u) { const items = [...(u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] }))]; for (const x of u.ex || []) if (x.t === "choice") for (const [q, o, a] of x.items) if (q) items.push({ q, o, a }); return A.shuffle(items).slice(0, 4); }
   function run(host, ids) {
     let ti = 0;
     const topic = () => {
       if (ti >= ids.length) { host.innerHTML = `<div class="an-end"><div style="font-size:54px">🧠</div><h2>Граматику повторено!</h2><p class="muted">Теми повернуться пізніше, коли саме час освіжити.</p><div class="row" style="gap:8px;justify-content:center"><button class="btn accent" data-go="analysis">📊 Аналіз знань</button><button class="btn ghost" data-go="home">На головну</button></div></div>`; host.querySelectorAll("[data-go]").forEach(b => b.onclick = () => A.go(b.dataset.go)); return; }
       const u = unitById(ids[ti]), x = S().gram[ids[ti]], qs = qsOf(u); let i = 0, right = 0;
-      host.innerHTML = `<div class="unit-head"><div><span class="badge">тема ${ti + 1}/${ids.length} · повтор ${x.box}/8</span><h1 class="page-h" style="margin-top:12px">${esc(u.gram || u.title)}</h1><p class="muted">${u.lvl} · ${esc(u.title)}</p></div></div>
+      host.innerHTML = `<div class="unit-head"><div><span class="badge">тема ${ti + 1}/${ids.length} · повтор ${x.box}/8</span>${x.w ? ` <span class="an-weak">слабка тема · допрацюємо</span>` : ""}<h1 class="page-h" style="margin-top:12px">${esc(u.gram || u.title)}</h1><p class="muted">${u.lvl} · ${esc(u.title)}</p></div></div>
         <div class="an-rule">${(u.grammar || []).slice(0, 5).map(([h, t]) => `<div><b>${esc(h)}</b><span>${String(t).replace(/<br>/g, " · ").replace(/</g, "&lt;")}</span></div>`).join("")}</div>
-        <button class="btn accent" id="anGo" style="margin-top:14px">Я згадала правило → 4 питання</button><div id="anQ"></div>`;
+        <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn accent" id="anGo">Я згадала правило → 4 питання</button>${x.w ? `<button class="btn ghost" data-wk="${u.id}">📘 Урок теми</button><button class="btn ghost" data-wk="${u.id}--ex">✍️ Вправи теми</button>` : ""}</div><div id="anQ"></div>`;
+      host.querySelectorAll("[data-wk]").forEach(b => b.onclick = () => A.go("u-" + b.dataset.wk));
       host.querySelector("#anGo").onclick = () => { host.querySelector(".an-rule").classList.add("small"); host.querySelector("#anGo").remove(); ask(); };
       const ask = () => { const Q = host.querySelector("#anQ");
         if (i >= qs.length) { const pct = Math.round(right / Math.max(1, qs.length) * 100); gramResult(ids[ti], pct); skill("grammar", right, qs.length); A.persist(); A.refreshChrome && A.refreshChrome();
@@ -98,7 +102,7 @@
       } catch (e) { box.innerHTML = `<p class="muted">AI-звіт зараз недоступний. Цифри й поради вище все одно актуальні.</p>`; } };
   };
 
-  A.ANALYSIS = { skill, gramLearned, gramDue, tipAfter, report };
+  A.ANALYSIS = { skill, gramLearned, gramDue, tipAfter, report, weak, isWeak };
   const css = document.createElement("style"); css.textContent = `
   .an-verdict { margin: 16px 0 4px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(94,234,212,.12)); border: 1px solid rgba(255,255,255,.16); } .an-verdict p { margin: 4px 0 0; }
   .an-bars { display: flex; flex-direction: column; gap: 9px; max-width: 720px; } .an-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 120px; gap: 10px; align-items: center; font-size: 14px; }
@@ -108,6 +112,7 @@
   .an-rule { display: grid; gap: 8px; margin-top: 16px; max-width: 760px; } .an-rule div { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.07); } .an-rule b { color: #c4b5fd; font-size: 13px; } .an-rule.small div { padding: 6px 12px; font-size: 13px; }
   .an-q { margin-top: 16px; max-width: 680px; } .an-q p { font-size: 19px; margin: 6px 0 12px; } .an-opts { display: flex; flex-wrap: wrap; gap: 8px; } .an-ok { background: #22c55e !important; color: #fff !important; } .an-no { background: #ef4444 !important; color: #fff !important; }
   .an-res { margin: 16px 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(251,191,36,.15); } .an-res.ok { background: rgba(74,222,128,.15); }
+  .an-weak { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #fff; background: rgba(255,79,184,.28); border: 1px solid rgba(255,79,184,.55); vertical-align: middle; }
   .an-end { text-align: center; padding: 40px 10px; } .an-gl { display: flex; flex-direction: column; gap: 8px; max-width: 760px; } .an-gl div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); }
   .an-gl small { opacity: .7; font-size: 12px; } .an-gl em { font-style: normal; font-size: 12px; opacity: .8; grid-column: 2; grid-row: 2; } .an-dots { display: flex; gap: 3px; align-items: center; grid-column: 2; grid-row: 1; } .an-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.18); } .an-dots i.on { background: #a78bfa; }
   .gq-tip { margin: 8px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(167,139,250,.16); font-size: 13.5px; line-height: 1.4; } .gq-tip a { color: #c4b5fd; cursor: pointer; text-decoration: underline; }

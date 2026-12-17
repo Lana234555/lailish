@@ -133,6 +133,11 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   #mHome .mh-merged > .mh-btn3d { margin: 0 0 12px; } #mHome .mh-merged > .c-row { display: flex; gap: 12px; align-items: center; margin: 0 2px 12px; }
   #mHome .mh-merged > .c-row .c-ico { font-size: 28px; } #mHome .mh-merged > .c-row .c-tag { display: block; font: 800 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #34d399; } #mHome .mh-merged > .c-row small { display: block; opacity: .7; font-size: 13px; }
   #mHome .mh-tiles.one { grid-template-columns: 1fr; } #mHome .mh-tiles.one .mh-tile { min-height: 92px; }
+  /* Lana 00:22: the word card was hidden under the bottom menu */
+  /* Lana 12-18: a word picture made of icon + Лі sticker (no drawn picture yet) — the sticker sits as a small corner badge instead of being cut off */
+  .ai-tile:not(.has), .bk-pic { position: relative; overflow: hidden; }
+  .ai-tile:not(.has) .lxw.lxs:not(:first-child), .bk-pic .lxw.lxs:not(:first-child) { position: absolute !important; right: 6%; bottom: 6%; width: 38% !important; height: 38% !important; margin: 0; }
+  #popHost { position: relative; z-index: 2147483350; } #popHost .pop { z-index: 2147483350 !important; max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
   .m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .m-grid > .m-card { min-width: 0; max-width: 100%; }

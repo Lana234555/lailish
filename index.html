@@ -712,7 +712,9 @@ function lemmas(w) {
   if (w.endsWith("ly")) out.push(w.slice(0, -2));
   return out;
 }
-function lookup(word) { const w = norm(word); if (!w) return null; for (const l of lemmas(w)) if (DICT.has(l)) return { key: l, uk: DICT.get(l) }; return null; }
+let BANKD = null; // Lana 12-18: words like «swimsuits» had no translation: the 10 000-word bank is a dictionary too
+function bankDict() { if (BANKD) return BANKD; BANKD = new Map(); try { (window.TOPIC_BANK || []).forEach(t => Object.values(t[3] || {}).forEach(str => String(str).split(";").forEach(p => { const [e, u] = p.split("|"); const k = e && norm(e); if (k && u && !BANKD.has(k)) BANKD.set(k, u.trim()); }))); } catch (e) {} return BANKD; }
+function lookup(word) { const w = norm(word); if (!w) return null; for (const l of lemmas(w)) if (DICT.has(l)) return { key: l, uk: DICT.get(l) }; const B = bankDict(); for (const l of lemmas(w)) if (B.has(l)) return { key: l, uk: B.get(l) }; return null; }
 
 /* ---------------- State & persistence ---------------- */
 const LS_KEY = "lana-english-v1";
@@ -1208,6 +1210,9 @@ function unitFoot({ level, unit, idx }, tab) {
     const sc = [...document.querySelectorAll("#unitPanel [data-score]")].map(e => e.textContent.match(/(\d+) з (\d+)/)).filter(Boolean), r = sc.reduce((a, m) => a + +m[1], 0), n = sc.reduce((a, m) => a + +m[2], 0);
     $("#ufScore").textContent = n ? `${r} з ${n} правильно${miss ? ` · ${miss} ${plural(miss, "вправа ще без відповідей", "вправи ще без відповідей", "вправ ще без відповідей")}` : ""}` : (miss ? "Спершу дай відповіді у вправах" : "");
     if (n && !miss && r === n) toast("Усі вправи правильно! 🎉");
+    /* Lana 12-18: weak result = weak knowledge → topic due today in «Повторення граматики»; good result → normal spaced repetition */
+    if (n && !miss && window.APP && APP.ANALYSIS) { const pct = Math.round(r / n * 100); APP.ANALYSIS.gramLearned(unit.id, pct); persist(); refreshChrome();
+      if (pct < 70) { $("#ufScore").innerHTML = `${r} з ${n} правильно · <b style="color:#ff9ad5">тема слабка</b> <button class="btn ghost" data-go="gramrev" style="padding:4px 10px;font-size:12px">🔁 Допрацювати</button>`; $("#ufScore [data-go]").onclick = () => go("gramrev"); } }
   };
 }
 /* ---------------- exercises remember answers ---------------- */
@@ -1283,7 +1288,8 @@ function mountEx(host, x, i) {
     host.querySelector("[data-show]").onclick = () => host.querySelectorAll(".ord").forEach(o => { const ans = x.items[o.dataset.k][1]; const inp = o.querySelector(".ord-in"); if (inp) inp.value = ans; else { o.querySelector(".answer-line").innerHTML = ans.split(" ").map(w => `<span class="chip">${esc(w)}</span>`).join(""); o.querySelectorAll(".chips .chip").forEach(c => c.classList.add("used")); } });
   }
 }
-function report(host, r, n) { const el = host.querySelector("[data-score]"); el.textContent = `${r} з ${n} правильно${r === n ? " · чудово!" : ""}`; el.style.color = r === n ? "var(--ok)" : "var(--ink-2)"; bump("ex"); persist(); refreshChrome(); }
+function report(host, r, n) { const el = host.querySelector("[data-score]"); const um = (location.hash.match(/^#u-(.+?)--ex/) || [])[1], weak = n && r / n < .7 && um && window.APP && APP.ANALYSIS && APP.ANALYSIS.weak && APP.ANALYSIS.weak(um, Math.round(r / n * 100));
+  el.textContent = `${r} з ${n} правильно${r === n ? " · чудово!" : weak ? " · тема слабка, додано на допрацювання 🔁" : ""}`; el.style.color = r === n ? "var(--ok)" : weak ? "#ff9ad5" : "var(--ink-2)"; bump("ex"); persist(); refreshChrome(); }
 
 /* ---------------- Tests ---------------- */
 function levelTestItems(id) { const l = C.levels.find(x => x.id === id); return shuffle(l.units.flatMap(u => u.test.map(q => ({ q: q[0], o: q[1], a: q[2], from: u.title })))).slice(0, 12); }
