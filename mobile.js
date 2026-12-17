@@ -13,13 +13,14 @@
     home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
     levels: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>',
     me: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    practice: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>',
     all: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
   const LVC = { A1: "#facc15", A2: "#fb923c", B1: "#ef4444", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
   const LVI = { A1: "#3a2c00", A2: "#3b1600", B1: "#fff", B2: "#fff", C1: "#fff", C2: "#fff" };
   const S = () => A.S, lvl = () => { try { return (A.gLevel && A.gLevel()) || "A1"; } catch (e) { return "A1"; } };
-  const name = () => (S().profile && S().profile.name) || "Лана";
+  const name = () => (S().profile && S().profile.name) || (owner() ? "Лана" : "");
   const wallet = () => A.wallet ? A.wallet() : { coins: (S().game || {}).coins || 0, stars: 0, today: 0 };
   const due = () => { try { return A.dueWords().length; } catch (e) { return 0; } };
   const txt = id => ((document.getElementById(id) || {}).textContent || "").trim();
@@ -301,6 +302,26 @@
     #view .hub2 > :not(nav) > :first-child, #view .hub2 > :not(nav) > :first-child > :first-child { margin-top: 0 !important; }
     /* main button */
     #view .mh-btn3d { border-radius: var(--m-r-pill) !important; }
+    /* first visit: name card + phone tour buttons */
+    #mName { position: fixed; inset: 0; z-index: 2147483300; display: grid; place-items: center; padding: 16px; background: rgba(8,8,18,.72); }
+    #mName .mn-card { width: 100%; max-width: 380px; box-sizing: border-box; padding: 22px 18px 18px; border-radius: 28px; background: rgba(28,25,52,.92); border: 1px solid rgba(255,255,255,.18); color: #fff; text-align: center; }
+    #mName .mn-logo { width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 16px; overflow: hidden; } #mName .mn-logo svg { width: 100%; height: 100%; display: block; }
+    #mName h3 { margin: 0 0 14px; font: 500 18px Unbounded, Montserrat, sans-serif; } #mName p { margin: 16px 0 8px; font-size: 14px; opacity: .8; }
+    #mName input { width: 100%; box-sizing: border-box; height: 50px; padding: 0 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: 500 17px Inter, sans-serif; text-align: center; }
+    #mName .mn-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    #mName .mn-g button, .m-tb { height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
+    #mName .mn-g button[aria-pressed="true"], .m-tb.on { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1c1838; border-color: transparent; }
+    .m-trow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* section pages (Вчитися, Практика, Я): group title + one glass list, each row with a one-line hint */
+    #view .m-lead { margin: 0 0 var(--m-s2); font-size: 14px; line-height: 1.45; opacity: .82; }
+    #view .ml.m-sec button span { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+    #view .ml.m-sec button small { font: 500 12.5px/1.3 Inter, system-ui, sans-serif; opacity: .68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* logo sheet: search + grouped tiles */
+    #mSheet .ms-h { display: flex; justify-content: space-between; align-items: center; }
+    #mSheet .ms-h button { border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; border-radius: 999px; padding: 7px 12px; font: 600 12.5px Inter, sans-serif; }
+    #mSheet .ms-q { width: 100%; box-sizing: border-box; height: 44px; margin: 0 0 6px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #fff; font: 500 16px Inter, sans-serif; }
+    #mSheet .ms-sec h4 { margin: 14px 4px 8px; font: 600 12px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+    #mSheet [hidden] { display: none !important; }
     /* «Моя серія» on #me: Li centred on top, text centred under it (Lana 12-17 06:03) */
     #view .sb-card { flex-direction: column !important; align-items: center !important; text-align: center; gap: var(--m-s2) !important; margin-top: 68px !important; padding-top: 0 !important; }
     #view .sb-card .sb-pet { width: 150px !important; height: 158px !important; margin: -60px auto 0 !important; }
@@ -323,7 +344,7 @@
     .m-head2 > .mk, .m-head2 > h1, .m-head2 > .mh-ic { margin: 10px 0; }
     .m-head > nav.subnav.side { flex: 0 0 100%; display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
       overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 24px; -webkit-mask-image: none; mask-image: none; }
-    .m-head > nav.subnav.side::-webkit-scrollbar { display: none; }
+    .m-head > nav.subnav.side::-webkit-scrollbar { display: none; } #view .hub2 > nav.subnav.side { display: none !important; } .m-head > nav[hidden], .m-head > nav button[hidden] { display: none !important; }
     .m-head > nav.subnav.side.f-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
     .m-head > nav.subnav.side.f-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
     .m-head > nav.subnav.side.f-l.f-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
@@ -340,28 +361,62 @@
     ["home", "🏠", "Головна"], ["play", "🎮", "Грати в місті"], ["teacher", "👩‍🏫", "Уроки з тічером"], ["levels", "📘", "Уроки A1–C2"],
     ["today", "📅", "Мій день"], ["review", "🔁", "Повторення"], ["phrases", "🧩", "Фрази"], ["bank", "📚", "Банк слів"],
     ["chat", "💬", "Практика"], ["hear", "🎧", "Слухати"], ["me", "📊", "Мій прогрес"], ["history", "🕘", "Моя історія"],
-    ["mascot", "🤖", "Персонаж"], ["shop", "🪙", "Монети й зірки"], ["all", "👤", "Профіль"], ["settings", "⚙️", "Налаштування"]
+    ["mascot", "👤", "Персонаж"], ["shop", "🪙", "Монети й зірки"], ["all", "👤", "Профіль"], ["settings", "⚙️", "Налаштування"]
   ];
+
+  /* ---------- 4 sections (Lana 12-17 22:08 approved the scheme): every page has ONE place.
+     Головна · Вчитися · Практика · Я; «Грати» = home card + a group inside Практика. ---------- */
+  const owner = () => { try { if (localStorage.getItem("lana-owner") === "1") return true;
+      const s = S(), yes = (((s.teacher || {}).list) || []).length > 0 || /^лан/i.test((s.profile || {}).name || "") || Object.keys(s.days || {}).length >= 3;
+      if (yes) localStorage.setItem("lana-owner", "1"); return yes; } catch (e) { return false; } };
+  const SECTIONS = {
+    learn: { t: "Вчитися", lead: "Уроки, слова й граматика: усе, що треба вивчити, по порядку.", groups: [
+      ["Сьогодні", [["today", "📅", "Мій день", "граматика й слова дня"], ["review", "🔁", "Повторення", "пригадай слова, які вже бачила"]]],
+      ["Уроки", [["levels", "📘", "Уроки A1–C2", "теми по рівнях, будинок за будинком"], ["teacher", "👩‍🏫", "Уроки з тічером", "наші теми й слова з уроків", 1], ["homework", "📎", "Домашка з вчителем", "завдання від вчительки", 1], ["placement", "🧭", "Тест рівня", "дізнайся свій рівень"]]],
+      ["Слова й фрази", [["phrases", "🧩", "Фрази цілком", "жива розмовна англійська й сленг"], ["bank", "📚", "Банк слів", "10 000 слів за темами й рівнями"], ["notebook", "✍️", "Мій зошит", "твої записи й слова"], ["words", "✏️", "Мої слова", "слова, які ти додала"], ["verbs", "🔤", "Неправильні дієслова", "три форми найчастіших дієслів"]]],
+      ["Граматика", [["gramrev", "🧠", "Повторення граматики", "теми, які пора повторити"], ["notes", "📖", "Словник з дошки", "усе з нашої дошки Miro", 1], ["recent", "🕘", "Останні уроки", "слова з останніх уроків", 1]]]] },
+    practice: { t: "Практика", lead: "Говори, слухай, читай і грай: тут вивчене стає живою мовою.", groups: [
+      ["Говорити", [["roleplay", "🗣️", "Розмова з героєм", "рольова гра голосом"], ["chat", "💬", "Чат з AI", "пиши англійською, як у месенджері"], ["speak", "🎙️", "Вимова", "повторюй і перевір себе"]]],
+      ["Слухати", [["scenes", "🎬", "Сцени", "мультики з живими героями"], ["listen", "🎧", "Діалоги", "слухай і відповідай"], ["films", "🎤", "Фрази з кіно", "як кажуть у фільмах"], ["songs", "🎵", "Пісні", "англійська в музиці"], ["reading~listen", "🎧", "Тексти на слух", "послухай текст і перевір себе"]]],
+      ["Читати", [["library", "📚", "Бібліотека", "справжні книжки"], ["reading", "📖", "Книжки й тексти", "історії, казки й короткі тексти"], ["reading~games", "🎮", "Світи ігор", "історії з ігрових світів"]]],
+      ["Грати", [["play", "🎲", "Грати в місті", "райони A1–C2, завдання в будинках"], ["cases", "🕵️", "Розслідування", "детективні справи англійською"], ["fun", "💡", "Комедія", "жарти й смішні діалоги"], ["games", "🎲", "Ігри", "швидкі ігри зі словами"]]]] },
+    all: { t: "Я", groups: [
+      ["Мій шлях", [["me", "📊", "Мій прогрес", "серія, мета дня, рівень"], ["history", "🕘", "Моя історія", "що пройдено і що не доробила"], ["analysis", "🔍", "Аналіз знань", "сильні й слабкі місця"], ["cando", "🎓", "Я вмію", "що вже вмієш англійською"]]],
+      ["Мій світ", [["mascot", "👤", "Персонаж", "обери, хто з тобою говорить"], ["shop", "🪙", "Монети й зірки", "що можна отримати"]]],
+      ["Налаштування й допомога", [["account", "👤", "Акаунт", "ім'я, мета, прогрес"], ["settings", "⚙️", "Налаштування", "звук, місто, рівень"], ["help", "📖", "Довідка", "відповіді на питання"], ["start", "❓", "Як почати", "коротко про Lailish"]]]] }
+  };
+  const rowsOf = sec => SECTIONS[sec].groups.map(([g, rows]) => [g, rows.filter(r => !r[4] || owner())]).filter(([, rows]) => rows.length);
+  const GROUP_OF = {}, SEC_OF = {};
+  for (const [sec, s] of Object.entries(SECTIONS)) for (const [g, rows] of s.groups) for (const r of rows) { GROUP_OF[r[0]] = sec + "/" + g; SEC_OF[r[0]] = sec; }
+  Object.assign(SEC_OF, { level: "learn", unit: "learn", leveltest: "learn", cards: "learn", weak: "learn", daily: "learn", hear: "practice", courses: "learn", privacy: "all", all: "all", wordhub: "learn", learn: "learn", practice: "practice" });
+  Object.assign(GROUP_OF, { daily: "learn/Сьогодні", hear: "practice/Слухати", "phrases~train": "learn/Слова й фрази" });
+  const routeKey = () => { const r = A.route ? A.route() : {}; const v = r.view || "home", a = (r.arg || "").split("~")[0]; return a && GROUP_OF[v + "~" + a] ? v + "~" + a : v; };
+  const secOf = k => { const v = k.split("~")[0]; if (k === "home") return "home"; if (SEC_OF[k]) return SEC_OF[k]; if (SEC_OF[v]) return SEC_OF[v]; if (A.C && A.C.levels.some(l => l.id === v)) return "learn"; return null; };
+  const secRows = (sec, wide) => rowsOf(sec).map(([g, rows]) => `<div class="mc-h"><b>${esc(g)}</b></div><div class="ml m-sec">${rows.map(([go, e, tt, hint]) => `<button data-go="${go}"><i>${e}</i><span>${esc(tt)}<small>${esc(hint)}</small></span><em>›</em></button>`).join("")}</div>`).join("");
+  for (const sec of ["learn", "practice"]) A.EXTRA[sec] = host => { host.innerHTML = `<h1 class="page-h">${SECTIONS[sec].t}</h1><p class="m-lead">${esc(SECTIONS[sec].lead)}</p>${secRows(sec)}`; };
 
   /* ---------- bottom bar ---------- */
   const bar = document.createElement("nav"); bar.id = "mBar"; bar.setAttribute("aria-label", "Меню");
-  bar.innerHTML = `<button data-m="home">${I(IC.home)}<span>Головна</span></button><button data-m="levels">${I(IC.levels)}<span>Уроки</span></button>
+  bar.innerHTML = `<button data-m="home">${I(IC.home)}<span>Головна</span></button><button data-m="learn">${I(IC.levels)}<span>Вчитися</span></button>
     <button class="mb-logo" data-m="menu" aria-expanded="false" aria-label="Lailish: усі сторінки"><i>${LOGO2}</i></button>
-    <button data-m="me">${I(IC.me)}<span>Прогрес</span></button><button data-m="all">${I(IC.all)}<span>Профіль</span></button>`;
+    <button data-m="practice">${I(IC.practice)}<span>Практика</span></button><button data-m="all">${I(IC.all)}<span>Я</span></button>`;
   const sheet = document.createElement("div"); sheet.id = "mSheet"; sheet.innerHTML = `<div class="ms-bg"></div><div class="ms-card" role="dialog" aria-label="Усі сторінки"></div>`;
   document.body.append(sheet, bar);
   const curView = () => { const r = A.route ? A.route() : {}; const v = r.view || "home";
     if (v === "level" || v === "unit" || v === "leveltest" || (A.C && A.C.levels.some(l => l.id === v))) return "levels";
     const HT = { vocab: "bank", practice: "chat", day: "today", guide: "start" }; let hub = null; try { for (const [k, list] of Object.entries(A.HUBS || {})) if (list.some(([id]) => id.split("~")[0] === v)) { hub = k; break; } } catch (e) {}
     return HT[hub] || v; };
-  const fillSheet = () => { const cur = curView();
-    sheet.querySelector(".ms-card").innerHTML = `<div class="ms-h" style="display:flex;justify-content:space-between;align-items:center">Усе в Lailish<button data-quick style="border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 12px;font:600 12.5px Inter,sans-serif">🔊 Звук · 🌗 День/ніч</button></div><div class="ms-grid">${PAGES.map(([id, e, t]) => `<button data-go="${id}" aria-current="${cur === id}"><i>${e}</i>${t}</button>`).join("")}</div>`; };
+  const fillSheet = () => { const cur = routeKey();
+    sheet.querySelector(".ms-card").innerHTML = `<div class="ms-h">Усе в Lailish<button data-quick>🔊 Звук · 🌗 День/ніч</button></div>
+      <input class="ms-q" type="search" placeholder="Знайти сторінку…" aria-label="Знайти сторінку">
+      ${["learn", "practice", "all"].map(sec => `<section class="ms-sec"><h4>${SECTIONS[sec].t}</h4><div class="ms-grid">${rowsOf(sec).flatMap(([, r]) => r).map(([id, e, tt, hint]) => `<button data-go="${id}" aria-current="${cur === id}" data-q="${esc((tt + " " + hint).toLowerCase())}"><i>${e}</i>${esc(tt)}</button>`).join("")}</div></section>`).join("")}`;
+    const q = sheet.querySelector(".ms-q"); q.oninput = () => { const v = q.value.trim().toLowerCase(); sheet.querySelectorAll(".ms-grid button").forEach(b => b.hidden = !!v && !b.dataset.q.includes(v)); sheet.querySelectorAll(".ms-sec").forEach(s => s.hidden = !s.querySelector("button:not([hidden])")); }; };
   const open = v => { if (v) fillSheet(); sheet.classList.toggle("on", v); bar.querySelector(".mb-logo").setAttribute("aria-expanded", v); };
   bar.addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; const m = b.dataset.m;
     if (m === "menu") { open(!sheet.classList.contains("on")); return; } open(false); A.go(m); });
   sheet.addEventListener("click", e => { if (e.target.classList.contains("ms-bg")) return open(false); if (e.target.closest("[data-quick]")) { open(false); quick(); return; } const g = e.target.closest("[data-go]"); if (g) { open(false); A.go(g.dataset.go); } });
   addEventListener("keydown", e => { if (e.key === "Escape" && sheet.classList.contains("on")) open(false); });
-  const syncBar = () => { const cur = curView(), tab = ["home", "levels", "me", "all"].includes(cur) ? cur : null; bar.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-current", b.dataset.m === tab)); };
+  const syncBar = () => { const s = secOf(routeKey()); bar.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-current", b.dataset.m === s)); };
 
   /* ---------- home ---------- */
   const steps = hp => [...hp.querySelectorAll(".hp-steps li > button")].map(b => ({ go: b.dataset.go, ico: ((b.querySelector(".hp-ico") || {}).innerHTML || "").trim() || "•", t: (b.querySelector(".hp-t b") || {}).textContent || "", sub: [...b.querySelectorAll(".hp-t small")].pop()?.textContent || "", ok: b.classList.contains("ok"), lock: b.classList.contains("lock"), cur: !!b.closest(".hp-cur") }));
@@ -370,11 +425,11 @@
     const st = steps(hp), doneN = st.filter(s => s.ok).length, cur = st.find(s => s.cur), w = wallet(), d = due(), lv = lvl(), nm = name(), night = A.City && A.City.isNight && A.City.isNight();
     const streak = txt("streakTxt").replace(/^Серія:\s*/, "") || "0 днів", sN = parseInt(streak, 10) || 0;
     const rev = ((S().days || {})[A.today()] || {}).rev || 0, goal = S().goal || 15;
-    const tiles = [["play", "🎮", "Грати в місті", "райони A1–C2", "#38bdf8|#818cf8"], ["teacher", "👩‍🏫", "Уроки з тічером", "наші теми й слова", "#fbbf24|#fb7185"],
+    const tiles = [["play", "🎮", "Грати в місті", "райони A1–C2", "#38bdf8|#818cf8"], (owner() ? ["teacher", "👩‍🏫", "Уроки з тічером", "наші теми й слова", "#fbbf24|#fb7185"] : ["bank", "📚", "Банк слів", "слова за темами", "#fbbf24|#fb7185"]),
       ["phrases", "🧩", "Фрази цілком", "жива розмовна", "#34d399|#2dd4bf"], ["hear", "🎧", "Слухати", "історії й сцени", "#f472b6|#a78bfa"]];
     const m = document.createElement("div"); m.id = "mHome";
-    m.innerHTML = `<div class="mh-top mh-glass"><button class="mh-ava" data-go="all" aria-label="Профіль">${esc(nm[0].toUpperCase())}<em style="background:${LVC[lv]};color:${LVI[lv]}">${lv}</em></button>
-        <div class="mh-hi"><b>${night ? "Добрий вечір" : "Привіт"}, ${esc(nm)} 👋</b><small>${esc(new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" }))}</small></div>
+    m.innerHTML = `<div class="mh-top mh-glass"><button class="mh-ava" data-go="all" aria-label="Профіль">${esc((nm[0] || "★").toUpperCase())}<em style="background:${LVC[lv]};color:${LVI[lv]}">${lv}</em></button>
+        <div class="mh-hi"><b>${night ? "Добрий вечір" : "Привіт"}${nm ? ", " + esc(nm) : ""} 👋</b><small>${esc(new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" }))}</small></div>
         <button class="mh-ic" data-quick aria-label="Швидкі налаштування: звук, день і ніч">${I(IC.gear)}</button></div>
       <div class="mh-stats mh-glass"><button class="s-fire" data-go="me" aria-label="Серія"><i>🔥</i><b>${sN}</b></button><button class="s-coin" data-go="shop" aria-label="Монети"><i>🪙</i><b>${w.coins}</b></button><button class="s-star" data-go="all" aria-label="Зірки"><i>⭐</i><b>${w.stars}</b></button>
         <button class="e-mini" data-go="review" aria-label="Мета дня"><i>⚡</i><span class="e-bar"><i style="width:${Math.max(4, Math.min(100, rev / goal * 100))}%"></i></span><small>${Math.min(rev, goal)}/${goal}</small></button></div>
@@ -468,9 +523,7 @@
         <button data-go="shop"><i>⭐</i><span><b>${w.stars}</b><small>зірок</small></span></button><button data-bd-top><i>🏅</i><span><b>${got}/${total}</b><small>нагород</small></span></button></div>
       <div class="mc-h"><b>Нагороди</b><button data-go="mascot">Змінити персонажа ›</button></div>
       <div class="bd-grid">${states.map(([b, st]) => `<button class="bd ${st.lvN ? "" : "lock"}" data-bd="${b.id}"><span class="b-medal" style="${medal(b, st)}"><span>${b.e}</span>${st.lvN ? `<em>${st.lvN}</em>` : ""}</span>${esc(b.t)}<span class="b-bar"><i style="width:${st.next ? Math.round((st.v - st.prev) / (st.next - st.prev) * 100) : 100}%"></i></span></button>`).join("")}</div>
-      ${list("Вчитися", [["levels", "📘", "Уроки A1–C2"], ["today", "📅", "Мій день"], ["teacher", "👩‍🏫", "Уроки з тічером"], ["phrases", "🧩", "Фрази цілком"], ["review", "🔁", "Повторення"]])}
-      ${list("Грати й практикуватись", [["play", "🎮", "Грати в місті"], ["chat", "💬", "Практика й чат"], ["hear", "🎧", "Слухати"], ["bank", "📚", "Банк слів"]])}
-      ${list("Я", [["account", "👤", "Акаунт"], ["settings", "⚙️", "Налаштування"], ["help", "📖", "Довідка"], ["start", "❓", "Як почати"]])}`;
+      ${secRows("all")}`;
     let k = 0; const bub = host.querySelector(".pf-bub");
     const talk = () => { const t = HELLO[k++ % HELLO.length]; bub.textContent = t; bub.classList.add("on"); clearTimeout(talk.t); talk.t = setTimeout(() => bub.classList.remove("on"), 3200);
       try { if (A.BUDDY && A.BUDDY.say) A.BUDDY.say(t); } catch (e) {} try { A.HERO3D && A.HERO3D.wave && A.HERO3D.wave(); } catch (e) {} };
@@ -536,11 +589,17 @@
       h.addEventListener("click", e => { if (e.target.closest("[data-quick]")) { e.stopPropagation(); quick(); } else if (e.target.closest("[data-m-open]")) { e.stopPropagation(); open(true); } });
       v.prepend(h); }
     const h1 = h.querySelector("h1"); if (h1.textContent !== t) h1.textContent = t;
-    const nav = v.querySelector(":scope > .hub2 > nav.subnav.side"), old = h.querySelector(":scope > nav");
-    if (nav) { if (old !== nav) { if (old) old.remove(); h.appendChild(nav); nav.addEventListener("scroll", () => navFade(nav), { passive: true }); }
-      requestAnimationFrame(() => { const c = nav.querySelector("[aria-current='true']"); if (c && !nav.dataset.c) { nav.dataset.c = 1; nav.scrollLeft = Math.max(0, c.offsetLeft - nav.offsetLeft - 24); } navFade(nav); }); }
-    else if (old && !v.querySelector(":scope > .hub2")) old.remove();
-    h.classList.toggle("m-head2", !!h.querySelector(":scope > nav"));
+    /* sub-menu = the neighbours from the same group of the 4 sections (3–5 pills), the same on every page */
+    const key = routeKey(), g = GROUP_OF[key], [gs, gn] = g ? g.split("/") : [], rows = g ? (rowsOf(gs).find(([n]) => n === gn) || [, []])[1] : [];
+    let hn = h.querySelector(":scope > nav");
+    if (rows.length > 1) { const sig = g + "|" + key;
+      if (!hn || hn.dataset.sig !== sig) { if (hn) hn.remove(); hn = document.createElement("nav"); hn.className = "subnav side m-gnav"; hn.dataset.sig = sig; hn.setAttribute("aria-label", gn);
+        hn.innerHTML = rows.map(([go, e, tt]) => `<button data-go="${go}" aria-current="${go === key}">${e} ${esc(tt)}</button>`).join("");
+        hn.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { e.stopPropagation(); A.go(b.dataset.go); } });
+        hn.addEventListener("scroll", () => navFade(hn), { passive: true }); h.appendChild(hn);
+        requestAnimationFrame(() => { const c = hn.querySelector("[aria-current='true']"); if (c) hn.scrollLeft = Math.max(0, c.offsetLeft - hn.offsetLeft - 24); navFade(hn); }); } }
+    else if (hn) { hn.remove(); hn = null; }
+    h.classList.toggle("m-head2", !!hn);
     v.classList.add("m-has-head");
   }
 
@@ -560,6 +619,48 @@
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
+  /* ---------- first visit on the phone (newbie test 12-17): name + how to address, then a 4-step tour of the
+     real phone menu, then the level test. Replaces the desktop tour (onboard.js) on the phone only. ---------- */
+  const lsg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const freshUser = () => !lsg("lana-onb") && !Object.keys(S().units || {}).length && !Object.keys(S().words || {}).length;
+  const PTOUR = [
+    ["#mHome .mh-cont", "Твій наступний крок", "Тут завжди одна велика кнопка: що робити зараз. Зробила крок, і з'явиться наступний."],
+    ["#mBar [data-m=learn]", "Вчитися", "Уроки A1–C2, слова, фрази й граматика. Усе, що треба вивчити, по порядку."],
+    ["#mBar [data-m=practice]", "Практика", "Розмова з героями, сцени, книжки й гра в місті: тут вивчене стає живою мовою."],
+    ["#mBar .mb-logo", "Усе в Lailish", "Логотип відкриває всі сторінки з пошуком. А в «Я» твій прогрес, нагороди й налаштування."]
+  ];
+  function ptour(k) {
+    let ov = document.getElementById("tourOv"); if (!ov) { ov = document.createElement("div"); ov.id = "tourOv"; document.body.appendChild(ov); }
+    const last = k >= PTOUR.length, [sel, h, txt2] = last ? [null, "Останній крок: тест рівня", "5–15 питань, і Lailish почне з твого рівня: не занудно легко і не занадто складно."] : PTOUR[k];
+    const el = sel && document.querySelector(sel); if (el && el.getBoundingClientRect().bottom > innerHeight - 90 && !el.closest("#mBar")) el.scrollIntoView({ block: "center" });
+    const rr = el ? el.getBoundingClientRect() : null;
+    ov.innerHTML = `${rr ? `<div class="tour-hole" style="left:${rr.left - 6}px;top:${rr.top - 6}px;width:${rr.width + 12}px;height:${rr.height + 12}px"></div>` : `<div class="tour-dim"></div>`}
+      <div class="tour-card" role="dialog" aria-modal="true"><div class="tour-n">${last ? "" : `${k + 1}/${PTOUR.length}`}</div><h3>${esc(h)}</h3><p>${esc(txt2)}</p>
+      <div class="m-trow">${last ? `<button class="m-tb" data-t="a1">Я початківець, з A1</button><button class="m-tb on" data-t="test">Пройти тест</button>` : `<button class="m-tb" data-t="skip">Пропустити</button><button class="m-tb on" data-t="next">Далі</button>`}</div></div>`;
+    const card = ov.querySelector(".tour-card");
+    if (rr) { const above = rr.top > innerHeight / 2; card.style.left = "12px"; card.style.right = "12px"; card.style.width = "auto"; card.style.top = (above ? Math.max(12, rr.top - 18 - card.offsetHeight) : rr.bottom + 18) + "px"; }
+    else { card.style.top = "50%"; card.style.left = "50%"; card.style.transform = "translate(-50%,-50%)"; }
+    ov.onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; const a = b.dataset.t;
+      if (a === "next") return ptour(k + 1);
+      ov.remove(); lss("lana-onb", "1");
+      if (a === "test") A.go("placement"); else if (a === "a1") { lss("lana-glevel", JSON.stringify("A1")); A.toast && A.toast("Починаємо з A1. Тест рівня є в «Вчитися»."); } };
+  }
+  function askName(then) {
+    const ov = document.createElement("div"); ov.id = "mName";
+    ov.innerHTML = `<div class="mn-card" role="dialog" aria-modal="true" aria-label="Знайомство"><div class="mn-logo">${LOGO2}</div><h3>Привіт! Як тебе звати?</h3>
+      <input id="mnIn" maxlength="24" autocomplete="given-name" placeholder="Твоє ім'я"><p>Як до тебе звертатися?</p>
+      <div class="mn-g"><button data-g="f" aria-pressed="true">Вона: «готова»</button><button data-g="m" aria-pressed="false">Він: «готовий»</button></div>
+      <button class="mh-btn3d" data-ok>Далі</button></div>`;
+    document.body.appendChild(ov); let g = "f";
+    ov.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { g = b.dataset.g; ov.querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+      if (e.target.closest("[data-ok]")) { const n = ov.querySelector("#mnIn").value.trim().slice(0, 24); if (!n) { ov.querySelector("#mnIn").focus(); return; }
+        const s = S(); s.profile = s.profile || {}; s.profile.name = n; s.profile.g = g; try { A.persist && A.persist(); } catch (x) {}
+        ov.remove(); try { A.render && A.render(); } catch (x) {} setTimeout(then, 500); } });
+  }
+  if (phone() && freshUser()) { lss("lana-onb", "1"); /* stop the desktop tour in onboard.js */
+    setTimeout(() => { if (location.hash && location.hash !== "#home") return; askName(() => ptour(0)); }, 1700); }
+  A.tour = (orig => () => phone() ? (A.go("home"), setTimeout(() => ptour(0), 700)) : orig && orig())(A.tour);
+
   /* ---------- no page zoom on the phone (Lana 12-17 22:08): no pinch, no double-tap, no zoom on input focus.
      The city game keeps its own pinch zoom (game.js reads pointer events on #city). Desktop is untouched. ---------- */
   (() => { const touch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window; if (!touch) return;
@@ -573,5 +674,5 @@
     document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1 && !(e.target.closest && e.target.closest("#city"))) e.preventDefault(); }, { passive: false });
   })();
   A.MOBILE = { open, phone };
-  if (/^#(me|all)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
+  if (/^#(me|all|learn|practice)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();

@@ -134,6 +134,9 @@
     trash: P, dice: V, moon: V, sun: Y, bolt: Y, check: M, ok: M, wrong: P, live: M, wait: Y, tip: Y, warn: Y, unlock: M,
     coin: Y, star: Y, fire: O, trophy: Y, crown: Y, medal: Y, rankbook: S, sprout: M, chest: V, gem: V, free: M, spark: P };
   A.ICON_COL = COL;
+  /* part 2 (icons-more.js): scenes + word pictures */
+  const CK = { P, V, Y, M, S, O };
+  (window.LX_MORE || []).forEach(([e, n, c, svg]) => { if (!ICO[n]) ICO[n] = svg; if (!MAP[e]) MAP[e] = n; if (CK[c] && !COL[n]) COL[n] = CK[c]; });
   const ic = (n, cls) => ICO[n] ? `<svg class="lx${cls ? " " + cls : ""}" data-i="${n}"${COL[n] ? ` style="color:${COL[n]}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>` : "";
   A.ICO = ICO; A.ICON_MAP = MAP; A.ic = ic;
 
