@@ -87,7 +87,7 @@
 
   /* ---------- covers (designed in CSS, no pictures needed) ---------- */
   const STYLE = { fairy: "Казка", fable: "Байки", classic: "Класика", adventure: "Пригоди", detective: "Детектив", cyber: "Кібер-детектив", gothic: "Готичний роман", jungle: "Пригоди", mystery: "Містика", mine: "Моя книжка" };
-  const cover = (b, big) => b.imgUrl ? `<div class="lb-cv has-img ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><img src="${b.imgUrl}" alt=""><span class="lb-cv-lv">${b.lvl}</span></div>` : `<div class="lb-cv st-${b.style} ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><span class="lb-orn"></span><span class="lb-cv-lv">${b.lvl}</span><i class="lb-cv-emo">${b.emo}</i><b class="lb-cv-t">${esc(b.title)}</b><small class="lb-cv-by">${esc(b.by.split("·")[0].trim())}</small><span class="lb-cv-st">${STYLE[b.style] || ""}</span>${b.pg ? `<span class="lb-cv-og">оригінал</span>` : ""}</div>`;
+  const cover = (b, big) => b.imgUrl ? `<div class="lb-cv has-img ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><img src="${b.imgUrl}" alt=""><span class="lb-cv-lv">${b.lvl}</span></div>` : `<div class="lb-cv st-${b.style} ${big ? "big" : ""}" style="--lc:${LCOL[b.lvl]}"><span class="lb-orn"></span><span class="lb-cv-lv">${b.lvl}</span><i class="lb-cv-emo">${b.emo}</i><b class="lb-cv-t">${esc(b.title)}</b><small class="lb-cv-by">${esc(b.by.split("·")[0].trim())}</small><span class="lb-cv-st">${STYLE[b.style] || ""}</span>${b.pg || b.free ? `<span class="lb-cv-og">оригінал</span>` : ""}</div>`;
   const prog = b => { const s = bs(b.id), d = Object.keys(s.ch).length; return { d, n: b.ch.length, done: d >= b.ch.length }; };
   const fit = b => { const L = myLv(); return b.lvl === L ? "mine" : b.lvl === nextLv(L) ? "plus" : LI(b.lvl) < LI(L) ? "easy" : "hard"; };
   const FIT = { mine: "Твій рівень", plus: "✨ i+1 · рекомендуємо", easy: "Легше за твій рівень", hard: "Складніше, для виклику" };
@@ -111,11 +111,14 @@
     const hc = b.ch.map((_, i) => hardC(b, i, L)), hard = new Set(hc.flat().map(f => f.base));
     host.innerHTML = `<div class="lb-wrap"><button class="lb-back" data-go="library">‹ Уся бібліотека</button>
       <div class="lb-book">${cover(b, true)}<div class="lb-bi"><span class="lb-lvb" style="--lc:${LCOL[b.lvl]}">${b.lvl}</span> <em class="fit-${fit(b)}">${FIT[fit(b)]}</em><h2>${esc(b.title)}</h2><p class="muted">${esc(b.by)}</p><p>${esc(b.uk)}</p>
-        ${b.mine ? `<p class="lb-src">📥 Твій файл «${esc(b.file || "")}». Зберігається тільки на цьому пристрої.</p>` : !b.pg ? "" : `<p class="lb-src">📜 Оригінальний текст${b.year ? ` (${b.year})` : ""}, без змін. Суспільне надбання, джерело: Project Gutenberg${b.pg ? ` №${b.pg}` : ""}.</p>`}
+        ${b.mine ? `<p class="lb-src">📥 Твій файл «${esc(b.file || "")}». Зберігається тільки на цьому пристрої.</p>` : b.src ? `<p class="lb-src">📜 ${esc(b.src)}</p>` : !b.pg ? "" : `<p class="lb-src">📜 Оригінальний текст${b.year ? ` (${b.year})` : ""}, без змін. Суспільне надбання, джерело: Project Gutenberg${b.pg ? ` №${b.pg}` : ""}.</p>`}
         <p class="lb-stat">${b.ch.length} розділів · ${bookWords(b).toLocaleString("uk-UA")} слів · ~${Math.round(bookWords(b) / 120)} хв · нових для тебе слів: <b>${hard.size}</b></p>
-        <button class="btn accent" data-go="library~${b.id}~${first < 0 ? 0 : first}">${p.done ? "Прочитати знову" : p.d ? `Продовжити: розділ ${first + 1}` : "📖 Почати читати"}</button></div></div>
+        <button class="btn accent" data-go="library~${b.id}~${first < 0 ? 0 : first}">${p.done ? "Прочитати знову" : p.d ? `Продовжити: розділ ${first + 1}` : "📖 Почати читати"}</button>${b.free || b.pg ? `<button class="btn ghost lb-dl" data-dl="${b.id}">⬇️ Скачати книжку</button>` : ""}</div></div>
       <h3 class="lb-h">Зміст</h3><ol class="lb-toc">${b.ch.map((c, i) => `<li><button data-go="library~${b.id}~${i}" class="${s.ch[i] != null ? "ok" : ""}"><span class="n">${i + 1}</span><b>${esc(c.t)}</b><small>${cw(c)} слів · нових ${hc[i].length}</small><em>${s.ch[i] != null ? "✓" : "›"}</em></button></li>`).join("")}</ol></div>`;
-    host.onclick = null;
+    host.onclick = e => { if (!e.target.closest("[data-dl]")) return; // free books only: the whole original text as a .txt file
+      const txt = `${b.title}\n${b.by}${b.year ? ", " + b.year : ""}\n\n` + b.ch.map(c => `${c.t}\n\n${String(c.text).replace(/\n/g, "\n\n")}`).join("\n\n\n") + "\n";
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = b.title.replace(/[^\w\s-]+/g, "").trim().replace(/\s+/g, "_") + ".txt";
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
   }
 
   /* ---------- chapter reader ---------- */

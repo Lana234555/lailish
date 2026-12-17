@@ -10,7 +10,7 @@
   const A = window.APP; if (!A || !A.EXTRA) return;
   const { EXTRA } = A;
   const B = {
-    library: { files: ["books-a.js", "books-b.js", "library.js", "mybooks.js"], routes: ["library", "notebook"] },
+    library: { files: ["books-pd.js", "books-a.js", "books-b.js", "library.js", "mybooks.js"], routes: ["library", "notebook"] },
     reading: { files: ["texts.js", "stories-a.js", "stories-b.js", "stories-c.js", "games.js", "covers.js", "reading.js"], routes: ["reading"], deps: ["library"] },
     scenes: { files: ["scenes-ab.js", "scenes-c.js", "scenes.js"], routes: ["scenes"], deps: ["library"] },
     roleplay: { files: ["roleplay.js"], routes: ["roleplay"] },

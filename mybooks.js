@@ -166,8 +166,8 @@
     if (/^my-/.test(id) && !BOOKS.some(b => b.id === id)) { host.innerHTML = `<div class="ld-wait" role="status"><i></i><span>Відкриваю твою книжку…</span></div>`; return ready.then(() => host.isConnected && EXTRA.library(host, arg)); }
     base(host, arg);
     if (id && !["A1", "A2", "B1", "B2", "C1", "C2", "all", "for"].includes(id)) return;
-    const tabs = host.querySelector(".lb-tabs"); if (!tabs) return;
-    tabs.insertAdjacentHTML("afterend", block()); wire(host, arg);
+    const at = host.querySelector(".lb-wrap .h1"); if (!at) return;
+    at.insertAdjacentHTML("afterend", block()); wire(host, arg); // right under the title: easy to find
   };
   function wire(host, arg) {
     const box = host.querySelector(".mb-box"); if (!box) return;
@@ -188,7 +188,7 @@
 
   /* Help center (Lana's rule): news + answer */
   try { const HP = A.HELP; if (HP && !HP.news.some(n => /Мої книжки/.test(n[1]))) {
-      const line = ["17 грудня", "📥 «Мої книжки» в Бібліотеці: відкрий свою книжку з файлу (EPUB, PDF або TXT). Lailish розбиває її на розділи, підсвічує нові слова, записує їх у зошит і на повторення. Файл зберігається тільки на твоєму пристрої і нікуди не публікується."];
+      const line = ["17 грудня", "📥 «Мої книжки» в Бібліотеці: відкрий свою книжку з файлу (EPUB, PDF або TXT). Lailish розбиває її на розділи, підсвічує нові слова, записує їх у зошит і на повторення. Файл зберігається тільки на твоєму пристрої і нікуди не публікується. І перша справжня книжка в оригіналі: «The Curious Case of Benjamin Button» Фіцджеральда (C1), її можна скачати кнопкою «⬇️ Скачати книжку»."];
       HP.news.unshift(line); const ns = HP.sections.find(x => x[0] === "news"); if (ns && ns[3] !== HP.news) ns[3].unshift(line);
       const pr = HP.sections.find(x => x[0] === "practice") || HP.sections.find(x => x[0] !== "news");
       if (pr) pr[3].unshift(["Як додати свою книжку?", "Практика → 📚 Бібліотека → «＋ Додати книжку» у блоці «📥 Мої книжки». Обери файл EPUB, PDF або TXT. Lailish сам знайде розділи (у PDF шукає «Chapter…», інакше ділить на частини), визначить приблизний рівень і відкриє книжку в читалці: сторінки, 🔊 озвучення, підсвітка нових слів, зошит. Файл лишається тільки на цьому пристрої: на іншому телефоні чи комп'ютері його треба додати ще раз. Сканований PDF (сторінки-картинки) відкрити не вийде. Прибрати книжку: ✕ на її картці."]);
