@@ -34,18 +34,19 @@
   const css = document.createElement("style"); css.id = "mobileCss"; css.textContent = `
   #mBar, #mSheet, #mHome { display: none; }
   @media ${PH} {
-    body { padding: 0 0 calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
+    body { padding: 0 0 calc(76px + env(safe-area-inset-bottom, 0px)) !important; background-color: #0e0d1a; }
+    html { background: #0e0d1a; }
     .frame { padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; gap: 0 !important; min-height: 100dvh; }
     .frame::before, .frame::after { display: none !important; }
     .stage, .stage.inner { outline: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-    .stage.inner { min-height: calc(100dvh - 92px) !important; }
+    .stage.inner { min-height: 100dvh !important; margin-bottom: calc(-76px - env(safe-area-inset-bottom, 0px)) !important; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
     .stage.inner #view { padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important; }
     .frame > .main > .top, header.top, .rail { display: none !important; }
     body.playing #mBar { display: none !important; }
 
     /* ---- bottom tab bar: icons, active pill, logo in the middle ---- */
-    #mBar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 250; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 70px; padding: 0 6px; border-radius: 26px;
-      background: #141324; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); }
+    #mBar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 250; left: 0; right: 0; bottom: 0; height: calc(76px + env(safe-area-inset-bottom, 0px)); padding: 0 8px env(safe-area-inset-bottom, 0px); border-radius: 26px 26px 0 0;
+      background: #141324; border: 0; border-top: 1px solid rgba(255,255,255,.14); box-shadow: 0 -12px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1); }
     #mBar > button { justify-self: center; position: relative; width: 64px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; border-radius: 18px; background: none; color: rgba(255,255,255,.6); font: 600 10.5px Inter, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s; }
     #mBar > button svg { width: 22px; height: 22px; flex: none; }
     #mBar > button span { white-space: nowrap; }
