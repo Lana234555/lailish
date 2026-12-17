@@ -45,8 +45,8 @@
     body.playing #mBar { display: none !important; }
 
     /* ---- bottom tab bar: icons, active pill, logo in the middle ---- */
-    #mBar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 250; left: 0; right: 0; bottom: 0; height: calc(76px + env(safe-area-inset-bottom, 0px)); padding: 0 8px env(safe-area-inset-bottom, 0px); border-radius: 26px 26px 0 0;
-      background: #141324; border: 0; border-top: 1px solid rgba(255,255,255,.14); box-shadow: 0 -12px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1); }
+    #mBar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 250; left: 0; right: 0; bottom: 0; height: calc(76px + env(safe-area-inset-bottom, 0px)); padding: 0 8px env(safe-area-inset-bottom, 0px); border-radius: 0;
+      background: rgba(22,19,44,.9); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); border: 0; border-top: 1px solid rgba(255,255,255,.16); box-shadow: 0 -10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.08); }
     #mBar > button { justify-self: center; position: relative; width: 64px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; border-radius: 18px; background: none; color: rgba(255,255,255,.6); font: 600 10.5px Inter, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s; }
     #mBar > button svg { width: 22px; height: 22px; flex: none; }
     #mBar > button span { white-space: nowrap; }
@@ -78,7 +78,7 @@
     .home2.m-app > :not(#mHome) { display: none !important; }
     #mHome { display: block; color: #fff; }
     .mh-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; margin: calc(10px + env(safe-area-inset-top, 0px)) 12px 0; padding: 10px 10px 10px 10px; border-radius: 24px 24px 8px 8px; }
-    .mh-glass { background: rgba(24,21,46,.5); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+    .mh-glass { background: rgba(24,21,46,.7); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
     .mh-ava { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 17px Unbounded, sans-serif; color: #17142b; background: linear-gradient(135deg,#c4b5fd,#a5d8f5 55%,#a7ecdf); border: 2px solid rgba(255,255,255,.6); cursor: pointer; }
     .mh-ava em { position: absolute; right: -6px; bottom: -4px; padding: 1px 5px; border-radius: 8px; font: 800 9.5px/1.4 Inter, sans-serif; font-style: normal; border: 1.5px solid #17142b; }
     .mh-hi { flex: 1; min-width: 0; } .mh-hi b { display: block; font: 500 15px Unbounded, Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mh-hi small { font-size: 12px; opacity: .75; }
@@ -86,7 +86,7 @@
     .mh-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; } .mh-ic svg { width: 19px; height: 19px; }
     .mh-city { height: 30vh; min-height: 200px; }
     .mh-body { position: relative; padding: 0 14px 18px; }
-    .mh-body::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 60px; bottom: -200px; background: linear-gradient(180deg, rgba(14,13,26,0), rgba(14,13,26,.92) 90px, #0e0d1a 220px); pointer-events: none; }
+    .mh-body .mc-h b, .mh-body .mc-h button { text-shadow: 0 1px 8px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); }
     .mh-go { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px; border: 0; border-radius: 28px; text-align: left; color: #fff; cursor: pointer;
       background: linear-gradient(135deg, #7c3aed 0%, #a855f7 45%, #ec4899 100%); box-shadow: 0 18px 40px -14px rgba(168,85,247,.7), inset 0 1px 0 rgba(255,255,255,.3); }
     .mh-go .g-ico { flex: none; width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; background: rgba(255,255,255,.2); }
@@ -103,7 +103,7 @@
     .mh-step .s-st { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); display: grid; place-items: center; font-size: 13px; }
     .mh-step.ok .s-st { background: #34d399; border-color: #34d399; color: #053b2a; } .mh-step.ok b { opacity: .6; text-decoration: line-through; }
     .mh-step.cur { border-color: rgba(250,204,21,.55); background: linear-gradient(135deg, rgba(250,204,21,.14), rgba(26,24,46,.9)); } .mh-step.cur .s-st { border-color: #facc15; color: #facc15; }
-    .mh-step.lock { opacity: .5; }
+    .mh-step.lock > * { opacity: .5; }
     .mh-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .mh-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 108px; padding: 14px; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; text-align: left; cursor: pointer; background: var(--tb, rgba(26,24,46,.88)); }
     .mh-tile i { font-style: normal; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: rgba(255,255,255,.18); }
@@ -191,17 +191,27 @@
     .bs-row { display: flex; gap: 8px; margin-top: 16px; } .bs-row button { flex: 1; }
     .bs-close { padding: 15px; border-radius: 18px; border: 0; background: rgba(255,255,255,.08); color: #fff; font: 800 15px Inter, sans-serif; cursor: pointer; }
 
+    /* ---- quick controls (desktop top icons) ---- */
+    #mQuick { position: fixed; inset: 0; z-index: 2147483300; display: flex; align-items: flex-end; background: rgba(8,8,18,.5); }
+    #mQuick .q { width: 100%; padding: 18px 14px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; background: rgba(28,25,52,.88); border-top: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%); color: #fff; animation: bsUp .3s cubic-bezier(.2,.8,.2,1); }
+    #mQuick h3 { margin: 0 4px 12px; font: 500 16px Unbounded, sans-serif; }
+    #mQuick .q-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #mQuick .q-g button { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: #fff; font: 600 13px/1.25 Inter, sans-serif; text-align: left; cursor: pointer; }
+    #mQuick .q-g button i { font-style: normal; font-size: 22px; flex: none; } #mQuick .q-g button small { display: block; font-weight: 500; font-size: 11.5px; opacity: .65; margin-top: 2px; }
+    #mQuick .q-g button.on { background: rgba(167,139,250,.22); border-color: rgba(196,181,253,.55); }
+    #mQuick .q-all { display: block; width: 100%; margin-top: 10px; padding: 13px; border-radius: 16px; border: 0; background: rgba(255,255,255,.1); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
+
     /* ---- glass everywhere on the phone: see-through with a light frost, text stays readable ---- */
     :root { --grad: linear-gradient(100deg, #bcaef5, #a9cdef 55%, #a3e2d6) !important; }
     .stage-x { display: none !important; }
     .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, #mSheet .ms-card {
-      background: rgba(26,23,50,.58) !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
+      background: rgba(26,23,50,.74) !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
     .pf-hero { background: linear-gradient(160deg, rgba(167,139,250,.28), rgba(26,23,50,.4) 70%) !important; }
     .sb-card { background: linear-gradient(140deg, color-mix(in srgb, var(--sb) 26%, transparent), rgba(26,23,50,.42) 70%) !important; }
     .mh-cont { background: linear-gradient(160deg, rgba(60,50,110,.62), rgba(26,23,50,.62) 70%) !important; }
-    .mh-step.cur { background: linear-gradient(135deg, rgba(250,204,21,.16), rgba(26,23,50,.42)) !important; border-color: rgba(250,204,21,.45) !important; }
+    .mh-step.cur { background: linear-gradient(135deg, rgba(70,58,30,.8), rgba(26,23,50,.74)) !important; border-color: rgba(250,204,21,.45) !important; }
     .mh-btn3d { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4) !important; color: #1c1838 !important; border-color: rgba(255,255,255,.55) !important; box-shadow: 0 10px 26px -12px rgba(167,139,250,.9), inset 0 1px 0 rgba(255,255,255,.6) !important; }
-    .mh-tile { background: linear-gradient(150deg, color-mix(in srgb, var(--t1) 42%, transparent), color-mix(in srgb, var(--t2) 22%, rgba(26,23,50,.4))) !important; border: 1px solid color-mix(in srgb, var(--t1) 40%, rgba(255,255,255,.12)) !important; backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); }
+    .mh-tile { background: linear-gradient(150deg, color-mix(in srgb, var(--t1) 42%, rgba(26,23,50,.7)), color-mix(in srgb, var(--t2) 22%, rgba(26,23,50,.72))) !important; border: 1px solid color-mix(in srgb, var(--t1) 40%, rgba(255,255,255,.12)) !important; backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); }
     .mh-tile i { background: color-mix(in srgb, var(--t1) 45%, rgba(255,255,255,.1)) !important; }
     .pv-card, .pv-promise, .rp-card, .sc-card, .cd-list > li, .cd-list li { background: rgba(26,23,50,.46) !important; color: #f4f2ff !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: none !important; }
     .pv-card :is(p, li, h2, h3, b, strong, span, small, div), .rp-card :is(b, strong, h3, div, span:not([class*="new"])), .sc-card :is(b, strong, h3, div), .cd-list li :is(b, strong, div, span) { color: inherit !important; }
@@ -258,11 +268,11 @@
     const HT = { vocab: "bank", practice: "chat", day: "today", guide: "start" }; let hub = null; try { for (const [k, list] of Object.entries(A.HUBS || {})) if (list.some(([id]) => id.split("~")[0] === v)) { hub = k; break; } } catch (e) {}
     return HT[hub] || v; };
   const fillSheet = () => { const cur = curView();
-    sheet.querySelector(".ms-card").innerHTML = `<div class="ms-h">Усе в Lailish</div><div class="ms-grid">${PAGES.map(([id, e, t]) => `<button data-go="${id}" aria-current="${cur === id}"><i>${e}</i>${t}</button>`).join("")}</div>`; };
+    sheet.querySelector(".ms-card").innerHTML = `<div class="ms-h" style="display:flex;justify-content:space-between;align-items:center">Усе в Lailish<button data-quick style="border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 12px;font:600 12.5px Inter,sans-serif">🔊 Звук · 🌗 День/ніч</button></div><div class="ms-grid">${PAGES.map(([id, e, t]) => `<button data-go="${id}" aria-current="${cur === id}"><i>${e}</i>${t}</button>`).join("")}</div>`; };
   const open = v => { if (v) fillSheet(); sheet.classList.toggle("on", v); bar.querySelector(".mb-logo").setAttribute("aria-expanded", v); };
   bar.addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; const m = b.dataset.m;
     if (m === "menu") { open(!sheet.classList.contains("on")); return; } open(false); A.go(m); });
-  sheet.addEventListener("click", e => { if (e.target.classList.contains("ms-bg")) return open(false); const g = e.target.closest("[data-go]"); if (g) { open(false); A.go(g.dataset.go); } });
+  sheet.addEventListener("click", e => { if (e.target.classList.contains("ms-bg")) return open(false); if (e.target.closest("[data-quick]")) { open(false); quick(); return; } const g = e.target.closest("[data-go]"); if (g) { open(false); A.go(g.dataset.go); } });
   addEventListener("keydown", e => { if (e.key === "Escape" && sheet.classList.contains("on")) open(false); });
   const syncBar = () => { const cur = curView(), tab = ["home", "levels", "me", "all"].includes(cur) ? cur : null; bar.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-current", b.dataset.m === tab)); };
 
@@ -278,7 +288,7 @@
     const m = document.createElement("div"); m.id = "mHome";
     m.innerHTML = `<div class="mh-top mh-glass"><button class="mh-ava" data-go="all" aria-label="Профіль">${esc(nm[0].toUpperCase())}<em style="background:${LVC[lv]};color:${LVI[lv]}">${lv}</em></button>
         <div class="mh-hi"><b>${night ? "Добрий вечір" : "Привіт"}, ${esc(nm)} 👋</b><small>${esc(new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" }))}</small></div>
-        <button class="mh-ic" data-go="settings" aria-label="Налаштування">${I(IC.gear)}</button></div>
+        <button class="mh-ic" data-quick aria-label="Швидкі налаштування: звук, день і ніч">${I(IC.gear)}</button></div>
       <div class="mh-stats mh-glass"><button class="s-fire" data-go="me" aria-label="Серія"><i>🔥</i><b>${sN}</b></button><button class="s-coin" data-go="shop" aria-label="Монети"><i>🪙</i><b>${w.coins}</b></button><button class="s-star" data-go="all" aria-label="Зірки"><i>⭐</i><b>${w.stars}</b></button>
         <button class="e-mini" data-go="review" aria-label="Мета дня"><i>⚡</i><span class="e-bar"><i style="width:${Math.max(4, Math.min(100, rev / goal * 100))}%"></i></span><small>${Math.min(rev, goal)}/${goal}</small></button></div>
       <div class="mh-city" aria-hidden="true"></div>
@@ -292,7 +302,7 @@
         <div class="mh-tiles">${tiles.map(([go, e, t, s, bg]) => `<button class="mh-tile" data-go="${go}" style="--t1:${bg.split("|")[0]};--t2:${bg.split("|")[1]}"><i>${e}</i><b>${t}</b><small>${s}</small></button>`).join("")}</div>
       </div>`;
     home.classList.add("m-app"); home.prepend(m);
-    m.addEventListener("click", e => { if (e.target.closest("[data-m-open]")) { open(true); return; } const g = e.target.closest("[data-go]"); if (g) { e.stopPropagation(); A.go(g.dataset.go); } });
+    m.addEventListener("click", e => { if (e.target.closest("[data-quick]")) { e.stopPropagation(); quick(); return; } if (e.target.closest("[data-m-open]")) { open(true); return; } const g = e.target.closest("[data-go]"); if (g) { e.stopPropagation(); A.go(g.dataset.go); } });
   }
 
   /* ---------- #me: progress ---------- */
@@ -393,6 +403,31 @@
     tabs.onclick = e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); };
     show(Math.max(0, groups.findIndex(els => els.some(e => e.querySelector && e.querySelector(".m-card.on")))));
   }
+
+  /* ---------- quick controls: the desktop top-bar buttons, as one sheet ---------- */
+  function quick() {
+    let el = document.getElementById("mQuick"); if (!el) { el = document.createElement("div"); el.id = "mQuick"; document.body.appendChild(el);
+      el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-qx]")) return el.remove(); const b = e.target.closest("[data-q]"); if (!b) return; const k = b.dataset.q;
+        if (k === "mute") { window.setMuted && window.setMuted(!window.isMuted()); }
+        else if (k === "settings") { el.remove(); A.go("settings"); return; }
+        else { const t = document.getElementById(k); if (t) t.click(); if (k === "icoNotes" || k === "icoWords" || k === "syncIco") { el.remove(); return; } }
+        setTimeout(draw, 180); }); }
+    const pr = id => (document.getElementById(id) || {}).getAttribute?.("aria-pressed") === "true";
+    const night = () => { try { return A.City && A.City.isNight && A.City.isNight(); } catch (e) { return false; } };
+    const draw = () => { const mut = window.isMuted && window.isMuted();
+      el.innerHTML = `<div class="q" role="dialog" aria-label="Швидкі налаштування"><h3>Швидкі налаштування</h3><div class="q-g">
+        <button data-q="mute" class="${mut ? "" : "on"}"><i>${mut ? "🔇" : "🔊"}</i><span>Увесь звук<small>${mut ? "вимкнено" : "увімкнено"}</small></span></button>
+        <button data-q="dayIco"><i>${night() ? "🌙" : "☀️"}</i><span>День / ніч<small>зараз ${night() ? "ніч" : "день"}</small></span></button>
+        <button data-q="sndIco" class="${pr("sndIco") ? "on" : ""}"><i>🎵</i><span>Звуки міста й музика<small>${pr("sndIco") ? "грають" : "вимкнено"}</small></span></button>
+        <button data-q="icoSound" class="${pr("icoSound") ? "on" : ""}"><i>🗣️</i><span>Автовимова слів<small>${pr("icoSound") ? "увімкнено" : "вимкнено"}</small></span></button>
+        <button data-q="icoNotes"><i>📒</i><span>Словник з дошки<small>відкрити</small></span></button>
+        <button data-q="icoWords"><i>📝</i><span>Мої слова<small>відкрити</small></span></button>
+        <button data-q="syncIco"><i>☁️</i><span>Збереження прогресу<small>стан і синхронізація</small></span></button>
+        <button data-qx><i>✕</i><span>Закрити</span></button></div>
+        <button class="q-all" data-q="settings">⚙️ Усі налаштування</button></div>`; };
+    draw();
+  }
+  A.MOBILE_QUICK = quick;
 
   /* hub tabs: keep the current tab in view */
   const centerTab = () => { const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (b && phone()) try { b.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} };
