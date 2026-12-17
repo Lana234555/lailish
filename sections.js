@@ -75,15 +75,15 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx { color: #fff !important
   document.head.appendChild(css);
 
 
-  /* Lana 12-17 22:30: «Сцени» and «Бібліотека» stay ONLY in our demo (the Claude app). On the public site
+  /* Lana 12-17 22:30/22:37: «Сцени», «Бібліотека», «Розмова з героєм» and «Фрази з кіно» stay ONLY in our demo (the Claude app). On the public site
      (github.io) they are hidden from every menu and their pages lead to «Практика». window.LAILISH_PUBLIC forces it for tests. */
   const PUBLIC = window.LAILISH_PUBLIC === true || /(^|\.)github\.io$/.test(location.hostname);
-  const HIDE = ["scenes", "library"];
+  const HIDE = ["scenes", "library", "roleplay", "films"]; // Lana 22:37: + «Розмова з героєм», «Фрази з кіно»
   if (PUBLIC) {
     try { if (A.NAV) Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (HIDE.includes(g[1][i][0])) g[1].splice(i, 1); })); } catch (e) {}
     try { Object.values(A.HUBS || {}).forEach(list => { for (let i = list.length - 1; i >= 0; i--) if (HIDE.includes(String(list[i][0]).split("~")[0])) list.splice(i, 1); }); } catch (e) {}
     HIDE.forEach(r => { A.EXTRA[r] = () => setTimeout(() => A.go("practice"), 0); });
-    const st = document.createElement("style"); st.textContent = `[data-go="scenes"], [data-go="library"], [data-go^="scenes~"], [data-go^="library~"] { display: none !important; }`; document.head.appendChild(st);
+    const st = document.createElement("style"); st.textContent = HIDE.map(r => `[data-go="${r}"], [data-go^="${r}~"]`).join(", ") + " { display: none !important; }"; document.head.appendChild(st);
   }
   A.PUBLIC_SITE = PUBLIC;
 
