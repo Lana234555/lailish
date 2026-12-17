@@ -201,22 +201,25 @@
     #mQuick .q-g button.on { background: rgba(167,139,250,.22); border-color: rgba(196,181,253,.55); }
     #mQuick .q-all { display: block; width: 100%; margin-top: 10px; padding: 13px; border-radius: 16px; border: 0; background: rgba(255,255,255,.1); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
 
-    /* ---- glass everywhere on the phone: see-through with a light frost, text stays readable ---- */
-    :root { --grad: linear-gradient(100deg, #bcaef5, #a9cdef 55%, #a3e2d6) !important; }
+    /* ---- GLASS (locked by Lana 12-17): ONE look for every card, panel, sheet and the menu on the phone.
+       Light frost: the city stays visible, text stays readable. Change only these three values, and only when Lana asks. ---- */
+    :root { --glass-bg: rgba(24,21,46,.42); --glass-blur: blur(10px) saturate(150%); --glass-border: 1px solid rgba(255,255,255,.18);
+      --grad: linear-gradient(100deg, #bcaef5, #a9cdef 55%, #a3e2d6) !important; }
+    html :is(#mBar, #mSheet .ms-card, #mQuick .q, #bdSheet .bs, .mh-glass, .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, .mh-tile,
+      .pv-card, .pv-promise, .rp-card, .sc-card, .cd-list li) {
+      background-color: var(--glass-bg) !important; background-image: none !important; border: var(--glass-border) !important;
+      backdrop-filter: var(--glass-blur) !important; -webkit-backdrop-filter: var(--glass-blur) !important; color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+    #mBar { border-width: 1px 0 0 !important; }
+    /* colour only as a soft tint on the same glass */
+    html .mh-tile { background-image: linear-gradient(150deg, color-mix(in srgb, var(--t1) 30%, transparent), transparent 75%) !important; }
+    html .mh-tile i { background: color-mix(in srgb, var(--t1) 45%, rgba(255,255,255,.1)) !important; }
+    html .mh-step.cur { border-color: rgba(250,204,21,.6) !important; background-image: linear-gradient(135deg, rgba(250,204,21,.16), transparent 70%) !important; }
+    html .sb-card { background-image: linear-gradient(140deg, color-mix(in srgb, var(--sb) 22%, transparent), transparent 70%) !important; }
+    html .pv-promise { background-image: linear-gradient(rgba(52,211,153,.16), rgba(52,211,153,.16)) !important; border-color: rgba(52,211,153,.45) !important; }
+    .mh-btn3d { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4) !important; color: #1c1838 !important; text-shadow: none; border-color: rgba(255,255,255,.55) !important; box-shadow: 0 10px 26px -12px rgba(167,139,250,.9), inset 0 1px 0 rgba(255,255,255,.6) !important; }
     .stage-x { display: none !important; }
-    .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, #mSheet .ms-card {
-      background: rgba(26,23,50,.74) !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
-    .pf-hero { background: linear-gradient(160deg, rgba(167,139,250,.28), rgba(26,23,50,.4) 70%) !important; }
-    .sb-card { background: linear-gradient(140deg, color-mix(in srgb, var(--sb) 26%, transparent), rgba(26,23,50,.42) 70%) !important; }
-    .mh-cont { background: linear-gradient(160deg, rgba(60,50,110,.62), rgba(26,23,50,.62) 70%) !important; }
-    .mh-step.cur { background: linear-gradient(135deg, rgba(70,58,30,.8), rgba(26,23,50,.74)) !important; border-color: rgba(250,204,21,.45) !important; }
-    .mh-btn3d { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4) !important; color: #1c1838 !important; border-color: rgba(255,255,255,.55) !important; box-shadow: 0 10px 26px -12px rgba(167,139,250,.9), inset 0 1px 0 rgba(255,255,255,.6) !important; }
-    .mh-tile { background: linear-gradient(150deg, color-mix(in srgb, var(--t1) 42%, rgba(26,23,50,.7)), color-mix(in srgb, var(--t2) 22%, rgba(26,23,50,.72))) !important; border: 1px solid color-mix(in srgb, var(--t1) 40%, rgba(255,255,255,.12)) !important; backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); }
-    .mh-tile i { background: color-mix(in srgb, var(--t1) 45%, rgba(255,255,255,.1)) !important; }
-    .pv-card, .pv-promise, .rp-card, .sc-card, .cd-list > li, .cd-list li { background: rgba(26,23,50,.46) !important; color: #f4f2ff !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: none !important; }
-    .pv-card :is(p, li, h2, h3, b, strong, span, small, div), .rp-card :is(b, strong, h3, div, span:not([class*="new"])), .sc-card :is(b, strong, h3, div), .cd-list li :is(b, strong, div, span) { color: inherit !important; }
-    .pv-card small, .rp-card small, .sc-card small, .cd-list li small { color: rgba(244,242,255,.7) !important; }
-    .pv-promise { background: rgba(52,211,153,.16) !important; border-color: rgba(52,211,153,.4) !important; }
+    .pv-card :is(p, li, h2, h3, b, strong, span, small, div), .rp-card :is(b, strong, h3, div), .sc-card :is(b, strong, h3, div), .cd-list li :is(b, strong, div, span) { color: inherit !important; }
+    .pv-card small, .rp-card small, .sc-card small, .cd-list li small { color: rgba(255,255,255,.75) !important; }
     /* hub tabs: one scrollable row with soft edges, current tab centred */
     .subnav.side { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); }
     /* Уроки з тічером */

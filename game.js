@@ -185,7 +185,8 @@
     return Object.entries(DIST).map(([k, d]) => { const [i, j] = k.split(",").map(Number), x = (BR[i][0] + BR[i][1]) / 2, y = (BR[j][0] + BR[j][1]) / 2; const l = C.levels.find(l => l.id === d);
       let sub = ""; if (l) { const qs = TASKS[d] || [], s = qs.filter(u => unitStars(u) >= 1).length; sub = `${s}/${qs.length} завдань · ${qs.reduce((a, u) => a + unitStars(u), 0)}★`; }
       const pct = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length / Math.max(1, (TASKS[d] || []).length) : null;
-      return { x, y, z: 6.5, text: l ? `${d} · ${l.title}` : distName(k), sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(() => zoom < 1.6 && zoom > .75);
+      const nDone = l ? (TASKS[d] || []).filter(u => unitStars(u) >= 1).length : 0, far = zoom <= .75;
+      return { x, y, z: 6.5, text: l ? d : distName(k), code: d, short: l ? (far ? "" : `${nDone}/${(TASKS[d] || []).length}`) : "", compact: far, sub, color: LCOL[d], color2: LCOL2[d], ink: LINK[d], level: !!l, pct }; }).filter(L => zoom < 1.6 && (L.level || zoom > .75)); // zoomed out: only the small level badges stay
   }
   function sync() { if (!G) return; G.player = player; G.route = path ? [[player.x, player.y], ...path] : null; G.markers = markers(); G.labels = labels(); G.zoom = zoom; const dl = DIST[curBlock]; G.trails = C.levels.some(l => l.id === dl) ? trailOf(dl).map(t => ({ pts: t.pts, color: t.done ? "#fbbf24" : (LCOL[dl] || "#f472b6") })) : null; G.jz = player.jz; { const f0 = follow ? [player.x, player.y] : focus, zm = zMin(), k = zoom < .9 && zm < .9 ? clamp((.9 - zoom) / (.9 - zm), 0, 1) : 0; G.focus = k ? [f0[0] + (WS / 2 - f0[0]) * k, f0[1] + (WS / 2 - f0[1]) * k] : f0; } }
 
@@ -215,7 +216,7 @@
   }
   function addCoins(n, why) { const g = st(); g.coins += n; persist(); hudStats(); if (why) toast(`${why} · +${n} 🪙`); }
   function stageHud() { const el = hud && $("#gStage", hud); if (!el) return; const d = DIST[curBlock], l = C.levels.find(x => x.id === d); if (!l) { el.hidden = true; return; }
-    const qs = quests.filter(q => q.kind === "unit" && q.lvl === d), done = qs.filter(qDone).length; el.hidden = false; el.style.background = `linear-gradient(135deg, ${LCOL[d]}, ${LCOL2[d]})`; el.style.color = LINK[d] || "#fff"; $("#gStageT", hud).innerHTML = `<b>${d}</b> ${esc(l.title)} · етапи <b>${done}/${qs.length}</b> · завдання <b>${(TASKS[d] || []).filter(u => unitStars(u) >= 1).length}/${(TASKS[d] || []).length}</b>${done === qs.length ? " · пройдено ✓" : ""}`; $("#gStageBar", hud).style.width = (done / qs.length * 100) + "%"; }
+    const qs = quests.filter(q => q.kind === "unit" && q.lvl === d), done = qs.filter(qDone).length; el.hidden = false; el.style.setProperty("--lc", LCOL[d]); $("#gStageT", hud).innerHTML = `<span class="gs-dot">${d}</span><span class="gs-n">етапи <b>${done}/${qs.length}</b> · завдання <b>${(TASKS[d] || []).filter(u => unitStars(u) >= 1).length}/${(TASKS[d] || []).length}</b>${done === qs.length ? " ✓" : ""}</span><span class="gs-go">›</span>`; $("#gStageBar", hud).style.width = (done / qs.length * 100) + "%"; }
   function hudStats() { stageHud(); if (!hud) return; const tot = Object.values(TASKS).reduce((a, l) => a + l.length, 0) * 3; $("#gCoins", hud).textContent = st().coins; $("#gStars", hud).textContent = `${totalStars()}/${tot}`; }
 
   function walkTo(x, y, then) { const p = findPath([player.x, player.y], [x, y]); if (!p) { toast("Туди не пройти, спробуй інше місце"); return; } path = p.slice(1); onArrive = then || null; follow = true; closePanel(); }
@@ -579,7 +580,7 @@
       <div id="gPanel" class="gq" role="dialog" aria-label="Завдання"></div>`;
     document.body.appendChild(hud); panel = side = $("#gPanel", hud);
     house = document.createElement("div"); house.id = "gHouse"; hud.appendChild(house);
-    hud.insertAdjacentHTML("beforeend", `<button class="g-card g-stage" id="gStage" hidden title="Мій прогрес на цьому рівні"><div class="gs-t" id="gStageT"></div><div class="gs-bar"><i id="gStageBar"></i></div><small class="gs-more">Натисни, щоб побачити прогрес ›</small></button>`);
+    hud.insertAdjacentHTML("beforeend", `<button class="g-card g-stage" id="gStage" hidden title="Мій прогрес на цьому рівні"><div class="gs-t" id="gStageT"></div><div class="gs-bar"><i id="gStageBar"></i></div></button>`);
     $("#gStage", hud).onclick = () => levelPanel(DIST[curBlock]);
     $("#gZin", hud).onclick = () => zoom = Z(zoom * 1.25); $("#gZout", hud).onclick = () => zoom = Z(zoom / 1.25);
     $("#gMap", hud).onclick = () => { zoom = 1; follow = false; focus = [WS / 2, WS / 2]; }; $("#gMe", hud).onclick = () => { follow = true; zoom = Math.max(zoom, 2.2); };
@@ -740,8 +741,9 @@
   .gq-big { font: 300 34px Unbounded, sans-serif; } .gq-miss { text-align: left; font-size: 13px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; } .gq-miss b { display: block; color: #5eead4; font-weight: 600; }
   .gq-gift { text-align: center; font-size: 22px; margin: 6px 0 12px; } .gq-gift span { font-size: 14px; color: rgba(255,255,255,.85); }
   #gHud .btn { pointer-events: auto; }
-  .g-stage { top: 86px; left: 16px; padding: 10px 16px; min-width: 240px; font-size: 13px; background: linear-gradient(135deg, rgba(244,114,182,.92), rgba(192,132,252,.92)); border-color: rgba(255,255,255,.5) !important; }
-  .g-stage .gs-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.3); margin-top: 7px; overflow: hidden; } .g-stage .gs-bar i { display: block; height: 100%; background: #fff; border-radius: 3px; transition: width .6s; }
+  #gHud .g-stage { top: 86px; left: 16px; padding: 7px 12px 8px 7px; min-width: 0; font-size: 12.5px; background: var(--glass-bg, rgba(24,21,46,.42)); backdrop-filter: var(--glass-blur, blur(10px) saturate(150%)); -webkit-backdrop-filter: var(--glass-blur, blur(10px) saturate(150%)); border: var(--glass-border, 1px solid rgba(255,255,255,.18)); text-shadow: 0 1px 3px rgba(0,0,0,.55); border-radius: 18px; color: #fff; box-shadow: 0 6px 18px rgba(10,12,30,.18); } /* Lana 12-17: light glass, level colour only in the small badge */
+  .g-stage .gs-t { display: flex; align-items: center; gap: 8px; white-space: nowrap; } .g-stage .gs-dot { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 50%; background: var(--lc, #f472b6); color: #fff; font-weight: 800; font-size: 11.5px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); } .g-stage .gs-n { opacity: .95; } .g-stage .gs-go { opacity: .75; font-size: 16px; margin-left: 2px; }
+  .g-stage .gs-bar { height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); margin: 6px 0 0 36px; overflow: hidden; } .g-stage .gs-bar i { display: block; height: 100%; background: var(--lc, #fff); border-radius: 2px; transition: width .6s; }
   #gHouse { position: absolute; inset: 0; display: none; pointer-events: auto; background: rgba(10,8,24,.0); transition: background .4s; }
   #gHouse.on { display: grid; place-items: center; background: rgba(10,8,24,.55); }
   #gHouse.closing { background: rgba(10,8,24,0); }
