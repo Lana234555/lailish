@@ -164,7 +164,8 @@
     if (!raf) raf = requestAnimationFrame(flush);
   });
   const css = document.createElement("style");
-  css.textContent = `.lxw{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;line-height:0}
+  css.textContent = `/* reset: host pages style "parent span" (e.g. .wd-bal span pills); our wrapper must stay a plain icon */
+.lxw{display:inline-block!important;width:1.15em!important;height:1.15em!important;min-width:0!important;vertical-align:-.2em;line-height:0!important;padding:0!important;margin:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;flex:none!important;color:inherit!important}
 .lxw>svg,svg.lx{width:100%;height:100%;display:block;overflow:visible}`;
   const start = () => {
     document.head.appendChild(css);
