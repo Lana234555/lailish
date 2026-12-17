@@ -127,7 +127,7 @@
   .st-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; max-width: 1100px; } .st-wrap .ac-card { min-width: 0; } .st-wrap .ac-set > span { flex: 1 1 200px; min-width: 0; }
   .st-wrap .ac-set { flex-wrap: wrap; }
   .st-lvrow { display: flex; flex-wrap: wrap; gap: 6px; } .st-lvrow button { border: 2px solid transparent; cursor: pointer; padding: 5px 12px; border-radius: 999px; font: 700 13px Inter, sans-serif; } .st-lvrow button.on { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
-  .st-lvask { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .st-lvask { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .st-lvask[hidden] { display: none; }
   .st-in { min-width: 0; width: 170px; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: inherit; font: inherit; font-size: 16px; } .st-in.st-num { width: 90px; font-size: 16px; line-height: 1.2; height: auto; letter-spacing: 0; }
   .st-out { border-color: rgba(248,113,113,.5) !important; color: #fecaca !important; }
   .me-tile { padding: 14px 16px; } .me-grid { display: flex; justify-content: space-between; gap: 6px; }

@@ -208,7 +208,7 @@ window.makeCity = function (cv) {
     return { e, prog, np, morning: h < 13, moon: age / 29.530588 };
   }
 
-  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(Q >= 2 ? 1 : Q === 1 ? 1.5 : 2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(weak && Q >= 2 ? 1 : weak && Q === 1 ? 1.5 : 2, devicePixelRatio || 1); /* Lana: never blurrier on a good computer; only weak devices (≤4 cores) may draw fewer pixels */ W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   const phaseOf = t => t % 18;
   const lightFor = (ax, t) => { const p = phaseOf(t); if (ax === "x") return p < 7 ? "g" : p < 9 ? "y" : "r"; return p >= 9 && p < 16 ? "g" : p >= 16 ? "y" : "r"; };
   let last = performance.now(), calT = 0, G = null, proj = { S: 1, OX: 0, OY: 0, t: 0 }; const cam = { x: 20, y: 20, z: 1 };
@@ -240,8 +240,8 @@ window.makeCity = function (cv) {
     bus: { p: [[-1, .14], [1, .14], [1, .5], [.98, .62, 1], [.94, 1.08], [-1, 1.08]], w: [] }
   };
   /* adaptive quality: weak computers get a lighter city (no glow blur, fewer pixels, ~22 fps); it measures itself, no setup needed */
-  let Q = 0, qMode = "auto", qSum = 0, qN = 0, qGood = 0;
-  try { const m = localStorage.getItem("lana-q"); if (m) { const o = JSON.parse(m); qMode = o.mode || "auto"; Q = qMode === "auto" ? (o.q || 0) : qMode === "low" ? 2 : 0; } } catch (e) {}
+  let Q = 0, qMode = "auto", qSum = 0, qN = 0, qGood = 0; const weak = (navigator.hardwareConcurrency || 4) <= 4;
+  try { const m = localStorage.getItem("lana-q"); if (m) { const o = JSON.parse(m); qMode = o.mode || "auto"; Q = qMode === "auto" ? (o.v === 2 ? (o.q || 0) : 0) : qMode === "low" ? 2 : 0; } } catch (e) {}
   /* first visit on a weak phone/computer: start light right away instead of waiting for it to stutter */
   try { if (!localStorage.getItem("lana-q")) { const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, small = Math.min(screen.width, screen.height) < 500;
     if (cores <= 2 || mem <= 2) Q = 2; else if (cores <= 4 || mem <= 3 || (small && (devicePixelRatio || 1) > 2.5 && cores <= 6)) Q = 1; } } catch (e) {}
@@ -250,18 +250,18 @@ window.makeCity = function (cv) {
   /* building sprites: every house is painted once into its own small canvas and then just copied each frame.
      Same pixels as drawing it live (camera snaps to whole device pixels), redrawn only when zoom, light, season or lit windows change. */
   const SPC = new Map(); let sprBudget = 0, sprFrame = 0, sprLastS = 0, SPR = false, animHit = false, SPB = null;
-  function setQ(q, save) { if (q === Q) return; Q = q; document.documentElement.classList.toggle("lowfx", Q > 0); try { if (save !== false) localStorage.setItem("lana-q", JSON.stringify({ mode: qMode, q: Q })); } catch (e) {} size(); lastDraw = 0; dispatchEvent(new CustomEvent("cityquality", { detail: Q })); }
+  function setQ(q, save) { if (q === Q) return; Q = q; document.documentElement.classList.toggle("lowfx", Q > 0); try { if (save !== false) localStorage.setItem("lana-q", JSON.stringify({ mode: qMode, q: Q, v: 2 })); } catch (e) {} size(); lastDraw = 0; dispatchEvent(new CustomEvent("cityquality", { detail: Q })); }
   document.documentElement.classList.toggle("lowfx", Q > 0);
   /* smooth motion: frames land on a steady beat of the screen refresh (no 33/50 ms jumps); fast devices get every frame (60 fps) */
   let fast = false, fAvg = 8;
   function measure(ms) { fAvg += (ms - fAvg) * .08; fast = fast ? fAvg < 9 : fAvg < 5.5;
     if (qMode !== "auto" || reduce || dim || performance.now() - t0 < 5000) return; qSum += ms; qN++; // ignore the first seconds while the app is still loading
     if (qN >= 40) { const avg = qSum / qN; qSum = qN = 0;
-      if (avg > (Q ? 16 : 13) && Q < 2) setQ(Q + 1);
-      else if (avg < 5 && Q > 0) { if (++qGood >= 4) { qGood = 0; setQ(Q - 1); } } else qGood = 0; } }
+      if (avg > (Q ? 24 : 20) && Q < 2) setQ(Q + 1); // only step down when a frame really takes too long
+      else if (avg < 10 && Q > 0) { if (++qGood >= 2) { qGood = 0; setQ(Q - 1); } } else qGood = 0; } }
   function draw(now) {
     if (!reduce && !dim && !held) raf = requestAnimationFrame(draw);
-    if (!reduce && now - lastDraw < (Q >= 2 ? 42 : fast ? 12 : 28)) return;
+    if (!reduce && now - lastDraw < (Q >= 2 ? 33 : fast ? 12 : 28)) return;
     lastDraw = now; const a0 = performance.now();
     try { frame(now); } finally { measure(performance.now() - a0); }
   }
