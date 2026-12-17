@@ -128,7 +128,13 @@
     '<linearGradient id="lxg" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#7dd3fc"/><stop offset="1" stop-color="#5eead4"/></linearGradient>' +
     '<linearGradient id="lxy" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>' +
     '<linearGradient id="lxf" gradientUnits="userSpaceOnUse" x1="12" y1="3" x2="12" y2="21"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#fb923c"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs></svg>';
-  const ic = (n, cls) => ICO[n] ? `<svg class="lx${cls ? " " + cls : ""}" data-i="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>` : "";
+  /* one flat colour per icon (Lana 12-17: bright, no gradients); white ones inherit */
+  const P = "#ff4fb8", V = "#a66bff", Y = "#ffd60a", M = "#14f0c0", S = "#25c4ff", O = "#ff8a1a";
+  const COL = { city: V, game: V, book: S, library: S, tales: P, scenes: P, listen: P, chat: M, phrases: M, talk: M, mic: M, words: Y, write: Y, memory: P, target: Y, cando: V, test: V, teacher: Y, detective: S, music: P, park: M, wardrobe: P, masks: V, shop: Y, mybooks: S, dictionary: S, formal: V, "new": P,
+    trash: P, dice: V, moon: V, sun: Y, bolt: Y, check: M, ok: M, wrong: P, live: M, wait: Y, tip: Y, warn: Y, unlock: M,
+    coin: Y, star: Y, fire: O, trophy: Y, crown: Y, medal: Y, rankbook: S, sprout: M, chest: V, gem: V, free: M, spark: P };
+  A.ICON_COL = COL;
+  const ic = (n, cls) => ICO[n] ? `<svg class="lx${cls ? " " + cls : ""}" data-i="${n}"${COL[n] ? ` style="color:${COL[n]}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>` : "";
   A.ICO = ICO; A.ICON_MAP = MAP; A.ic = ic;
 
   /* swap emoji in text nodes */

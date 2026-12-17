@@ -301,6 +301,12 @@
     #view .hub2 > :not(nav) > :first-child, #view .hub2 > :not(nav) > :first-child > :first-child { margin-top: 0 !important; }
     /* main button */
     #view .mh-btn3d { border-radius: var(--m-r-pill) !important; }
+    /* «Моя серія» on #me: Li centred on top, text centred under it (Lana 12-17 06:03) */
+    #view .sb-card { flex-direction: column !important; align-items: center !important; text-align: center; gap: var(--m-s2) !important; margin-top: 68px !important; padding-top: 0 !important; }
+    #view .sb-card .sb-pet { width: 150px !important; height: 158px !important; margin: -60px auto 0 !important; }
+    #view .sb-card .sb-pet > * { margin: 0 auto; }
+    #view .sb-card .sb-t { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    #view .sb-card .sb-t p { max-width: 30ch; } #view .sb-card .sb-miles { width: 100%; }
     #mHome :is(.c-ico, .s-ico) .lxw svg { width: 60%; height: 60%; } #mHome .c-ico .lxw, #mHome .s-ico .lxw { display: grid; place-items: center; width: 100%; height: 100%; }
     /* home: plan and sections each in ONE glass block (Lana 12-17 04:50) */
     #view .mh-box { margin-top: var(--m-s4); padding: var(--m-s4) var(--m-s3) var(--m-s3) !important; }
@@ -554,6 +560,18 @@
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
+  /* ---------- no page zoom on the phone (Lana 12-17 22:08): no pinch, no double-tap, no zoom on input focus.
+     The city game keeps its own pinch zoom (game.js reads pointer events on #city). Desktop is untouched. ---------- */
+  (() => { const touch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window; if (!touch) return;
+    let m = document.querySelector('meta[name="viewport"]'); if (!m) { m = document.createElement("meta"); m.name = "viewport"; document.head.appendChild(m); }
+    m.content = "width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover";
+    const z = document.createElement("style"); z.id = "mNoZoom"; z.textContent = `html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      button, a, [data-go], [role="button"] { touch-action: manipulation; }
+      @media ${PH} { input, select, textarea { font-size: 16px !important; } }`; document.head.appendChild(z);
+    const stop = e => { if (e.target && e.target.closest && e.target.closest("#city")) return; e.preventDefault(); };
+    ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, stop, { passive: false }));
+    document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1 && !(e.target.closest && e.target.closest("#city"))) e.preventDefault(); }, { passive: false });
+  })();
   A.MOBILE = { open, phone };
   if (/^#(me|all)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();
