@@ -12,12 +12,28 @@
   const best = (id, mode) => (st()[id] || {})[mode];
   const sents = s => String(s).match(/[^.!?]+[.!?]+["”]?|\S[^.!?]*$/g) || [s];
   const textHTML = t => `<div class="rd-text">${t.text.split(/\n+/).map(p => `<p>${sents(p).map(x => `<span class="sent" data-s="${esc(x.trim())}">${A.tokenize(x)}</span>`).join("")}</p>`).join("")}</div>`;
-  let saying = 0;
-  function voice(text, slow, btn) {
-    const my = ++saying; document.querySelectorAll(".rd-play.on").forEach(b => b.classList.remove("on")); if (btn) btn.classList.add("on");
-    const v = A.MASCOT ? A.MASCOT.voice() : ["buttery", 1], end = () => { if (my === saying && btn) btn.classList.remove("on"); };
-    const p = slow && A.L && A.L.sayOne ? A.L.sayOne(text, v[0], .75) : A.speak(text, false); Promise.resolve(p).then(end, end);
+  /* Lana 12-17 22:39: read-aloud can be PAUSED and continued, and it stops as soon as you leave the text.
+     The text is spoken in short pieces (~1–3 sentences); pause stops the voice and remembers the piece, ▶ goes on from it. */
+  let saying = 0; const POS = {};
+  const pieces = text => { const out = []; let cur = ""; (String(text).match(/[^.!?]+[.!?]+["”’']?|\S[^.!?]*$/g) || [text]).forEach(x => { if ((cur + x).length > 260 && cur) { out.push(cur.trim()); cur = ""; } cur += x; }); if (cur.trim()) out.push(cur.trim()); return out; };
+  const hush = () => { try { window.hushAll && window.hushAll(); } catch (e) {} };
+  const label = (b, st) => { if (!b) return; if (!b.dataset.l) b.dataset.l = b.innerHTML; b.innerHTML = st === "play" ? "⏸ Пауза" : st === "paused" ? "▶ Продовжити" : b.dataset.l; };
+  function stopVoice() { saying++; hush(); document.querySelectorAll(".rd-play.on").forEach(b => { b.classList.remove("on"); label(b, POS[b.dataset.k] ? "paused" : ""); }); }
+  async function voice(text, slow, btn) {
+    const key = (slow ? "s|" : "n|") + text.length + "|" + text.slice(0, 40);
+    if (btn) btn.dataset.k = key;
+    if (btn && btn.classList.contains("on")) { stopVoice(); return; } // second tap = pause
+    stopVoice(); const my = saying; if (btn) { btn.classList.add("on"); label(btn, "play"); }
+    const v = A.MASCOT ? A.MASCOT.voice() : ["buttery", 1], ps = pieces(text);
+    let i = POS[key] || 0; if (i >= ps.length) i = 0;
+    for (; i < ps.length; i++) {
+      POS[key] = i;
+      try { await (slow && A.L && A.L.sayOne ? A.L.sayOne(ps[i], v[0], .75) : A.speak(ps[i], false)); } catch (e) {}
+      if (my !== saying || !(btn ? btn.isConnected : true)) { if (btn && !btn.isConnected) { delete POS[key]; hush(); } return; }
+    }
+    delete POS[key]; if (btn) { btn.classList.remove("on"); label(btn, ""); }
   }
+  addEventListener("hashchange", () => { if (document.querySelector(".rd-play.on")) stopVoice(); });
 
   /* ---------- book helpers: covers, stickers, pages ---------- */
   const hueOf = id => { let x = 0; for (const c of id) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
@@ -95,32 +111,39 @@
   /* ---------- runner ---------- */
   function run(box, t, mode, opts = {}) {
     let i = 0, right = 0, plays = 0, phase = mode === "read" && !opts.noBook ? "book" : "q"; const res = [];
+    /* Lana 12-17 22:40: tasks keep their place. Leave the text (or the app) and come back: you continue at the same task
+       with the same answers. Saved in S.rdrun["<id>|<mode>"] = { i, right, res, phase }, removed when the result is shown. */
+    const SK = t.id + "|" + mode, RUNS = () => (A.S.rdrun = A.S.rdrun || {});
+    { const sv = RUNS()[SK]; if (sv && sv.i < t.q.length) { i = sv.i; right = sv.right; res.push(...(sv.res || [])); phase = sv.phase || "q"; } }
+    const saving = () => save();
+    const save = () => { RUNS()[SK] = { i, right, res: res.slice(), phase }; try { A.persist(); } catch (e) {} };
     try { A.HIST && A.HIST.touch(`rd:${t.id}:${mode === "listen" ? "listen" : "read"}`); } catch (e) {}
-    box.onclick = null; const gq = box.closest(".gq"); if (gq) gq.classList.add("rd-wide"); if (opts.city) { const n = box.parentElement && box.parentElement.querySelector(".gq-npc"); if (n) n.remove(); }
+    box.onclick = null; box.innerHTML = ""; const gq = box.closest(".gq"); if (gq) gq.classList.add("rd-wide"); if (opts.city) { const n = box.parentElement && box.parentElement.querySelector(".gq-npc"); if (n) n.remove(); }
     const head = () => `<div class="rd-head" style="--c:${LCOL[t.lvl]}"><button class="rd-back" type="button">‹ Усі тексти</button><span class="rd-badge">${t.lvl}</span><b>${t.emo} ${esc(t.title)}</b></div>`;
     const media = () => mode === "read"
       ? `<div class="rd-tools"><button class="rd-play rd-ob" data-a="book">📖 Відкрити книжку</button><button class="rd-play" data-a="all">🔊 Прочитати все</button><button class="rd-play" data-a="slow">🐢 Повільно</button></div><div class="rd-bookbox" hidden></div>`
       : `<div class="rd-radio"><div class="rd-wave">${"<i></i>".repeat(18)}</div><div class="rd-tools"><button class="rd-play big" data-a="all">▶ Слухати</button><button class="rd-play" data-a="slow">🐢 Повільно</button></div><small>Прослухано: <b id="rdPlays">${plays}</b> · текст з'явиться після завдань</small><button class="rd-peek" data-a="peek">👀 Підглянути текст</button><div class="rd-peekbox" hidden>${textHTML(t)}</div></div>`;
     const draw = () => {
       if (phase === "book") { box.innerHTML = head() + `<div class="rd-bookwrap"></div><p class="rd-hint">Прочитай книжку до кінця, а потім будуть 6 завдань. Торкнись слова, щоб побачити переклад, а наліпки вгорі сторінки скажуть слово вголос.</p>`;
-        $(".rd-back", box).onclick = () => { saying++; list(box, mode, opts); };
-        book($(".rd-bookwrap", box), t, () => { phase = "q"; saying++; draw(); const q = box.querySelector(".rd-qbox"); q && q.scrollIntoView && q.scrollIntoView({ block: "start", behavior: "smooth" }); }); return; }
+        $(".rd-back", box).onclick = () => { stopVoice(); list(box, mode, opts); };
+        book($(".rd-bookwrap", box), t, () => { phase = "q"; saving(); saying++; draw(); const q = box.querySelector(".rd-qbox"); q && q.scrollIntoView && q.scrollIntoView({ block: "start", behavior: "smooth" }); }); return; }
       if (i >= t.q.length) return finish();
       const q = t.q[i], opts2 = q[2];
-      box.innerHTML = head() + media() + `<div class="rd-qbox"><div class="rd-dots">${t.q.map((_, k) => `<i class="${k < i ? (res[k] ? "ok" : "no") : k === i ? "cur" : ""}"></i>`).join("")}</div>
+      // the text / book / voice stay as they are between tasks (only the task box changes), so an open book or a playing voice is not cut off
+      let qw = box.querySelector(":scope > .rd-qwrap"); if (!qw) { box.innerHTML = head() + `<div class="rd-mwrap">${media()}</div><div class="rd-qwrap"></div>`; bind(); qw = box.querySelector(":scope > .rd-qwrap"); }
+      qw.innerHTML = `<div class="rd-qbox"><div class="rd-dots">${t.q.map((_, k) => `<i class="${k < i ? (res[k] ? "ok" : "no") : k === i ? "cur" : ""}"></i>`).join("")}</div>
         <span class="rd-kind">${KIND[q[0]] || ""} · ${i + 1}/${t.q.length}</span><div class="rd-q gq-q">${esc(q[1])}</div>
         <div class="rd-opts">${opts2.map((o, j) => `<button class="rd-opt gq-opt" data-j="${j}">${esc(o)}</button>`).join("")}</div><div class="rd-next"></div></div>`;
-      bind();
       const qb = $(".rd-qbox", box); let sel = -1;
       qb.querySelector(".rd-opts").onclick = e => { const b = e.target.closest(".rd-opt"); if (!b || qb.dataset.lock) return; sel = +b.dataset.j; qb.querySelectorAll(".rd-opt").forEach(x => x.classList.toggle("sel", x === b)); { const tx = b.textContent.trim(); if (/[a-z]/i.test(tx) && !/[а-яіїєґ]/i.test(tx)) A.speak(tx, false); }
         qb.querySelector(".rd-next").innerHTML = `<button class="btn accent rd-check">Перевірити</button>`;
-        qb.querySelector(".rd-check").onclick = () => { qb.dataset.lock = 1; const ok = sel === q[3]; if (ok) right++; res.push(ok);
+        qb.querySelector(".rd-check").onclick = () => { qb.dataset.lock = 1; const ok = sel === q[3]; if (ok) right++; res.push(ok); i++; save(); i--;
           qb.querySelectorAll(".rd-opt").forEach((x, j) => { x.classList.remove("sel"); if (j === q[3]) x.classList.add("ok"); else if (j === sel) x.classList.add("no"); });
           qb.querySelector(".rd-next").innerHTML = `<div class="rd-why ${ok ? "ok" : "no"}"><b>${ok ? "Правильно ✓" : "Неправильно"}</b><span>${esc(q[4] || "")}</span></div><button class="btn accent rd-go">${i + 1 < t.q.length ? "Далі →" : "Результат"}</button>`;
-          qb.querySelector(".rd-go").onclick = () => { i++; draw(); qb.scrollIntoView && box.querySelector(".rd-qbox")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }; }; };
+          qb.querySelector(".rd-go").onclick = () => { i++; save(); draw(); qb.scrollIntoView && box.querySelector(".rd-qbox")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }; }; };
     };
     const bind = () => {
-      $(".rd-back", box).onclick = () => { saying++; list(box, mode, opts); };
+      $(".rd-back", box).onclick = () => { stopVoice(); list(box, mode, opts); };
       box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
         const a = b.dataset.a;
         if (a === "all" || a === "slow") { voice(t.text, a === "slow", b); if (mode === "listen") { plays++; const p = $("#rdPlays", box); if (p) p.textContent = plays; } }
@@ -129,6 +152,7 @@
       });
     };
     const finish = () => {
+      delete RUNS()[SK];
       const s = st(), was = (s[t.id] || {})[mode]; s[t.id] = Object.assign({}, s[t.id], { [mode]: Math.max(was || 0, right) });
       const coins = right + (right === t.q.length && (was || 0) < t.q.length ? 3 : 0);
       try { if (A.GAME && A.GAME.addCoins) A.GAME.addCoins(coins); } catch (e) {}

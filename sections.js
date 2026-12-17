@@ -71,7 +71,7 @@
 html #view .ml i, html #mHome .mh-step .s-ico, html #mSheet .ms-grid i { display: grid !important; place-items: center !important; line-height: 0 !important; padding: 0 !important; }
 html #view .ml i .lxw, html #mHome .mh-step .s-ico .lxw, html #mSheet .ms-grid i .lxw { display: block !important; width: 24px !important; height: 24px !important; margin: 0 !important; vertical-align: 0 !important; }
 html #view .ml i .lxw svg, html #mHome .mh-step .s-ico .lxw svg, html #mSheet .ms-grid i .lxw svg { display: block; width: 24px !important; height: 24px !important; }
-html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx { color: #fff !important; }`;
+html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i svg.lx, html #mHome .mh-tile i { color: #fff !important; }`;
   document.head.appendChild(css);
 
 
@@ -86,6 +86,13 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx { color: #fff !important
     const st = document.createElement("style"); st.textContent = HIDE.map(r => `[data-go="${r}"], [data-go^="${r}~"]`).join(", ") + " { display: none !important; }"; document.head.appendChild(st);
   }
   A.PUBLIC_SITE = PUBLIC;
+  /* Home (Lana 12-17 22:42): Lailish is built around the game, so «Розділи» (Грати в місті, Банк слів, Фрази цілком, Слухати)
+     stand ABOVE «Мій план». mobile.js draws the home; this only moves the block once it is there. */
+  const homeOrder = () => { const t = document.querySelector("#mHome .mh-tiles"), box = t && t.closest(".mh-box"), plan = document.querySelector("#mHome .mh-plan"), pbox = plan && plan.closest(".mh-box");
+    if (box && pbox && pbox.parentNode === box.parentNode && box.compareDocumentPosition(pbox) & Node.DOCUMENT_POSITION_PRECEDING) pbox.before(box); };
+  { const v = document.getElementById("view"); if (v) new MutationObserver(homeOrder).observe(v, { childList: true, subtree: true }); setTimeout(homeOrder, 400); }
+  // hush on leave (Lana 22:39): any voice that is still reading stops the moment you open another page
+  addEventListener("hashchange", () => { try { window.hushAll && window.hushAll(); } catch (e) {} }, { capture: true });
 
   /* section page: every title + list pair becomes one glass card, the cards stand in columns */
   function layout(host) {
