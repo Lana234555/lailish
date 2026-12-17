@@ -623,7 +623,7 @@ html.app-paused *, html.app-paused *::before, html.app-paused *::after { animati
         <i class="ico-sep" aria-hidden="true"></i>
         <button id="icoNotes" data-tip="Словник з дошки" aria-label="Словник з дошки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8l4 4-4 4-4-4z"/></svg></button>
         <button id="icoSound" data-tip="Автовимова слів" aria-label="Автовимова в повторенні"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
-        <button id="icoWords" data-tip="Мої слова" aria-label="Мої слова"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8l8-5 8 5-8 5z"/><path d="M4 12l8 5 8-5M4 16l8 5 8-5"/></svg></button>
+        <button id="icoWords" data-tip="Слова на вивчення" aria-label="Слова на вивчення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8l8-5 8 5-8 5z"/><path d="M4 12l8 5 8-5M4 16l8 5 8-5"/></svg></button>
         <button id="icoMore" class="ico-more" type="button" aria-expanded="false" aria-label="Налаштування міста" data-tip="Ще кнопки"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
     </header>
@@ -810,9 +810,11 @@ function hasWord(en) { return !!S.words[wordKey(en)]; }
 function addWord(en, uk, ctx, quiet) {
   en = String(en).trim(); if (!en) return;
   const k = wordKey(en);
-  const own = !quiet || quiet === "own"; // Lana 12-17: «Мої слова» = only words she added herself; the rest stays in hidden review
-  if (S.words[k]) { if (uk && !S.words[k].uk) S.words[k].uk = uk; if (own && !S.words[k].own) { S.words[k].own = 1; refreshChrome(); } persist(); if (!quiet) toast(`«${en}» вже у списку`); return false; }
-  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), at: Date.now(), seen: 0, right: 0 }; if (own) S.words[k].own = 1;
+  // Lana 12-17 23:04: «Слова на вивчення» = one list of every word she CHOSE to learn, from any source.
+  // quiet === "auto": added without her choice (tap for translation, a mistake): it is reviewed in the background, not listed.
+  const auto = quiet === "auto";
+  if (S.words[k]) { if (uk && !S.words[k].uk) S.words[k].uk = uk; if (!auto && S.words[k].auto) { delete S.words[k].auto; refreshChrome(); } persist(); if (!quiet) toast(`«${en}» вже у списку`); return false; }
+  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), at: Date.now(), seen: 0, right: 0 }; if (auto) S.words[k].auto = 1;
   bump("added"); persist(); refreshChrome();
   if (!quiet) toast(uk ? `Додано: ${en} — ${uk}` : `Додано: ${en}. Впиши переклад`);
   document.querySelectorAll(".w").forEach(el => { if (wordKey(el.textContent) === k) el.classList.add("saved"); });
@@ -930,7 +932,7 @@ document.addEventListener("dblclick", e => {
 let route = { view: "home" };
 const EXTRA = {}; // views registered by live.js
 const HUBS = {
-  vocab: [["words", "Мої слова"], ["cards", "Картки"], ["weak", "Підтягнути"], ["recent", "Останні уроки"], ["notes", "Словник з дошки"], ["verbs", "Неправильні дієслова"]],
+  vocab: [["words", "Слова на вивчення"], ["cards", "Картки"], ["weak", "Підтягнути"], ["recent", "Останні уроки"], ["notes", "Словник з дошки"], ["verbs", "Неправильні дієслова"]],
   practice: [["chat", "Чат з AI"], ["speak", "Говоріння"], ["listen", "Аудіювання"], ["reading", "Тексти"], ["songs", "Пісні"], ["games", "Ігри"]]
 };
 const hubOf = v => Object.keys(HUBS).find(k => HUBS[k].some(([id]) => id === v));
@@ -1319,19 +1321,19 @@ function mountTest(host, items, key) {
 /* ---------------- My words ---------------- */
 let wFilter = "all", wQuery = "";
 function viewWords() {
-  return `<div class="unit-head"><div><h1 style="font-size:clamp(24px,3vw,32px);font-weight:500">Мої слова</h1><p class="muted" style="margin:4px 0 0">Тут лише слова, які ти додала сама: кнопкою «＋ Вчити» на слові або в полі нижче. Слова з уроків і міста повторюються самі, окремо від цього списку.</p></div><button class="btn accent" data-go="review">Повторити (${dueWords().length})</button></div>
+  return `<div class="unit-head"><div><h1 style="font-size:clamp(24px,3vw,32px);font-weight:500">Слова на вивчення</h1><p class="muted" style="margin:4px 0 0">Одне місце для всіх слів, які ти хочеш вивчити: з уроків, міста, вчительки, текстів і банку слів. Додавай кнопкою «＋ Вчити» на будь-якому слові або в полі нижче.</p></div><button class="btn accent" data-go="review">Повторити (${dueWords().length})</button></div>
   <form class="add-form" id="addForm" style="margin-top:18px"><input id="newEn" placeholder="English word or phrase" aria-label="Англійське слово" autocomplete="off"><input id="newUk" placeholder="Переклад" aria-label="Переклад" autocomplete="off"><button class="btn">Додати</button></form>
   <div class="toolbar"><input id="wq" placeholder="Пошук…" aria-label="Пошук слів" style="flex:1;min-width:140px"><div class="seg" id="wf"><button data-f="all">Усі</button><button data-f="due">На сьогодні</button><button data-f="learn">Вчу</button><button data-f="done">Вивчені</button><button data-f="notr">Без перекладу</button></div></div>
   <div class="wlist" id="wlist"></div>`;
 }
 function mountWords() {
   const draw = () => {
-    const t = today(); let ws = Object.values(S.words).filter(w => w.own).sort((a, b) => (b.added || "").localeCompare(a.added || "") || a.en.localeCompare(b.en));
+    const t = today(); let ws = Object.values(S.words).filter(w => !w.auto).sort((a, b) => (b.added || "").localeCompare(a.added || "") || a.en.localeCompare(b.en));
     if (wFilter === "due") ws = ws.filter(w => w.due <= t); if (wFilter === "learn") ws = ws.filter(w => w.box < MASTER); if (wFilter === "done") ws = ws.filter(w => w.box >= MASTER); if (wFilter === "notr") ws = ws.filter(w => !w.uk);
     if (wQuery) { const q = norm(wQuery); ws = ws.filter(w => norm(w.en).includes(q) || norm(w.uk).includes(q)); }
     $("#wf").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === wFilter));
     $("#wlist").innerHTML = ws.length ? ws.map(w => { const k = wordKey(w.en); return `<div class="wrow" data-k="${esc(k)}"><span class="en">${esc(w.en)}</span><input value="${esc(w.uk)}" class="${w.uk ? "" : "empty"}" placeholder="додай переклад" aria-label="Переклад ${esc(w.en)}"><span class="boxcell"><span class="boxes" title="Рівень запам'ятовування">${Array.from({ length: MASTER }, (_, i) => `<i class="${w.box >= MASTER ? "gold" : i < w.box ? "on" : ""}"></i>`).join("")}</span><span class="due-lbl">${w.box >= MASTER ? "вивчено" : w.due <= t ? "сьогодні" : "з " + w.due.slice(5).split("-").reverse().join(".")}</span></span><span class="row" style="gap:4px;justify-content:flex-end"><button class="mini" data-say aria-label="Вимова">${ICON.speak}</button><button class="mini" data-del aria-label="Видалити">${ICON.trash}</button></span></div>`; }).join("")
-      : `<div class="empty-state">${fox(130)}<p>${Object.values(S.words).some(w => w.own) ? "Нічого не знайдено за цим фільтром." : "Поки порожньо. Відкрий будь-який текст і двічі клікни на слово, яке хочеш вивчити."}</p>${Object.keys(S.words).length ? "" : `<button class="btn" data-go="${S.lastUnit ? "u-" + S.lastUnit : "A1"}">До текстів</button>`}</div>`;
+      : `<div class="empty-state">${fox(130)}<p>${Object.values(S.words).some(w => !w.auto) ? "Нічого не знайдено за цим фільтром." : "Поки порожньо. Відкрий будь-який текст і двічі клікни на слово, яке хочеш вивчити."}</p>${Object.keys(S.words).length ? "" : `<button class="btn" data-go="${S.lastUnit ? "u-" + S.lastUnit : "A1"}">До текстів</button>`}</div>`;
   };
   draw();
   $("#wf").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { wFilter = b.dataset.f; draw(); } };
@@ -1441,7 +1443,7 @@ function drillVerb() {
     f.b.classList.toggle("good", g1); f.b.classList.toggle("badv", !g1); f.c.classList.toggle("good", g2); f.c.classList.toggle("badv", !g2);
     D.querySelector(".vd-res").innerHTML = `${g1 && g2 ? "Правильно!" : "Правильно так:"} <b>${esc(vKey(v))}</b>`;
     f.dataset.done = 1; f.querySelector("[type=submit]").textContent = "Далі"; speak(vKey(v).replace(/ - /g, ", "));
-    if (!(g1 && g2)) addWord(vKey(v), v[3], "", true);
+    if (!(g1 && g2)) addWord(vKey(v), v[3], "", "auto");
   };
   D.querySelector("#vdSkip").onclick = drillVerb;
 }

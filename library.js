@@ -38,7 +38,7 @@
     if (l.nb[key]) { l.nb[key].n = (l.nb[key].n || 1) + 1; if (ctx && !l.nb[key].ctx) l.nb[key].ctx = ctx; A.persist(); return false; }
     const uk = ukOf(en);
     l.nb[key] = { en: f ? f.base : en, uk, lvl: f ? f.lvl : "", ctx: ctx || "", src: src || "", d: A.today(), n: 1 };
-    try { A.addWord(f ? f.base : en, uk, ctx || "", true); } catch (e) {}
+    try { A.addWord(f ? f.base : en, uk, ctx || "", "auto"); } catch (e) {}
     A.persist(); return true;
   }
   // Every tap on a word inside a book, a library chapter, a reading text or a scene: into the notebook and review.

@@ -160,7 +160,7 @@
       const finish = () => {
         const score = Math.round(right / qs.length * 100); delete b.pos;
         res.forEach(r => { if (!r.good) return; if (r.it.w) b.learned[r.it.w.k] = today(); if (r.it.v) b.verbs[r.it.v[0]] = today(); });
-        res.forEach(r => { if (!r.good && r.it.w && A.addWord) A.addWord(r.it.w.en, r.it.w.uk, "", true); });
+        res.forEach(r => { if (!r.good && r.it.w && A.addWord) A.addWord(r.it.w.en, r.it.w.uk, "", "auto"); });
         const extra = typeof extraBtns === "function" ? extraBtns(score) : ""; persist(); A.refreshChrome && A.refreshChrome();
         host.innerHTML = head + `<div class="dl-done"><div class="dl-big">${score >= 80 ? "🌟" : score >= 50 ? "👍" : "💪"}</div><h2>${right} з ${qs.length} · ${score}%</h2><p class="muted">${score >= 80 ? "Чудово! Ці слова вже твої." : "Непогано! Помилки додано в «Мої слова», вони повернуться на повторенні."}</p>
           ${res.some(r => !r.good) ? `<div class="dl-miss">${res.filter(r => !r.good).map(r => `<div>${esc(r.it.w ? r.it.w.en : r.it.v.slice(0, 3).join(" · "))} <b>${esc(r.it.w ? r.it.w.uk : r.it.v[3])}</b></div>`).join("")}</div>` : ""}

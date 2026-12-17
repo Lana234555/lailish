@@ -87,7 +87,12 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     list.forEach(r => { try { Object.defineProperty(A.EXTRA, r, { get: () => away, set: () => {}, configurable: true }); } catch (e) { A.EXTRA[r] = away; } });
     const st = document.createElement("style"); st.textContent = list.map(r => `[data-go="${r}"], [data-go^="${r}~"]`).join(", ") + " { display: none !important; }"; document.head.appendChild(st);
   };
-  drop(["notebook"], "words");
+  // Lana 23:06: no «Мої слова», no «Мій зошит»: every word, phrase and slang goes to ONE place, «Повторення» (+ «Моя історія»)
+  drop(["notebook", "words"], "review");
+  // Lana 23:04: «Мої слова» — «це які слова мої?»: one clear name for the one list of words she chose to learn
+  try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "review") r[3] = "усі слова, фрази й сленг в одному місці"; }))); } catch (e) {}
+  { const rn = () => { const q = document.querySelector('#mQuick [data-q="icoWords"] span'); if (q && q.firstChild && q.firstChild.nodeType === 3) q.firstChild.textContent = "Повторення"; };
+    let seen = null; new MutationObserver(() => { const m = document.getElementById("mQuick"); rn(); if (m && m !== seen) { seen = m; new MutationObserver(rn).observe(m, { childList: true }); } }).observe(document.body, { childList: true }); }
   if (PUBLIC) drop(HIDE, "practice");
   A.PUBLIC_SITE = PUBLIC;
   /* Home (Lana 12-17 22:42): Lailish is built around the game, so «Розділи» (Грати в місті, Банк слів, Фрази цілком, Слухати)

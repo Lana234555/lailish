@@ -7,7 +7,7 @@
   const plural = (k, a, b, c) => (A.plural ? A.plural(k, a, b, c) : c);
   function page(host) {
     const W = Object.values(S().words || {}), due = n(() => A.dueWords().length), weak = W.filter(w => w.weak).length, known = Object.keys(S().known || {}).length;
-    const bank = n(() => (A.BANK.BANK || []).length) || 10000, mine = W.filter(w => w.own).length;
+    const bank = n(() => (A.BANK.BANK || []).length) || 10000, mine = W.filter(w => !w.auto).length;
     const card = (go, ic, col, t, d, badge) => `<button class="wh-c" data-go="${go}" style="--c:${col}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span>${badge ? `<em>${badge}</em>` : ""}</button>`;
     host.innerHTML = `<div class="wh">
       <div class="wh-head"><h1>Слова й фрази</h1><p>Усе про слова в одному місці. Почни з того, що пора пригадати.</p></div>
@@ -16,7 +16,7 @@
       <h2 class="wh-h">Вчити нове</h2>
       <div class="wh-g">${card("daily", "☀️", "#facc15", "Слова дня", "Кілька нових слів щодня під твій рівень")}${card("phrases", "🧩", "#5eead4", "Фрази цілком", "Живі фрази й сленг, як справді говорять")}${card("bank", "📚", "#a78bfa", "Банк слів", `${bank.toLocaleString("uk-UA")} слів за рівнями й темами`)}${card("notes", "📝", "#fb923c", "З дошки й курсу", "Слова з твоїх уроків з тічером")}</div>
       <h2 class="wh-h">Моє</h2>
-      <div class="wh-g">${card("words", "⭐", "#f472b6", "Мої слова", "Усе, що ти зберегла", mine || "")}${card("weak", "🎯", "#fb7185", "Підтягнути", "Слова, де були помилки", weak || "")}${card("notebook", "✍️", "#7dd3fc", "Мій зошит", "Твої нотатки й речення")}${card("cards", "🃏", "#4ade80", "Картки", "Швидко перегорнути слова")}</div>
+      <div class="wh-g">${card("words", "⭐", "#f472b6", "Слова на вивчення", "Усі слова, які ти вирішила вчити", mine || "")}${card("weak", "🎯", "#fb7185", "Підтягнути", "Слова, де були помилки", weak || "")}${card("notebook", "✍️", "#7dd3fc", "Мій зошит", "Твої нотатки й речення")}${card("cards", "🃏", "#4ade80", "Картки", "Швидко перегорнути слова")}</div>
       <h2 class="wh-h">Довідники</h2>
       <div class="wh-g">${card("verbs", "🔁", "#60a5fa", "Неправильні дієслова", "go – went – gone і всі інші")}${card("recent", "🕘", "#c4b5fd", "Слова з останніх уроків", "Що було на останніх заняттях")}</div></div>`;
   }

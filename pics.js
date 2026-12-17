@@ -65,7 +65,7 @@ Rules: return JSON {"svg":"<svg ...>...</svg>"}. viewBox="0 0 200 200". Flat, fr
     requestAnimationFrame(() => sheet.classList.add("on"));
     const $s = s => sheet.querySelector(s);
     sheet.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const v = b.dataset.v; if (v === "all") L.sayLines(["buttery", "airy", "glassy", "rounded"].map(voice => ({ text: en, voice })), 1); else L.sayOne(en, "buttery", +v, true); });
-    $s("#wsAdd").onclick = () => { A.addWord && A.addWord(en, uk || "", ""); toast("Додано в «Мої слова»"); };
+    $s("#wsAdd").onclick = () => { A.addWord && A.addWord(en, uk || "", ""); toast("Додано на повторення"); };
     const paint = () => draw(en, uk).then(s => { if ($s("#wsPic")) $s("#wsPic").innerHTML = s; document.querySelectorAll(`[data-pic="${CSS.escape(k)}"]`).forEach(x => { x.innerHTML = s; x.classList.add("has"); }); })
       .catch(e => { if ($s("#wsPic")) $s("#wsPic").innerHTML = `<div class="ws-wait">${e && e.code === "unavailable" ? "Картинки малює AI, він працює, коли сторінка відкрита в claude.ai." : "Не вийшло намалювати. Натисни «Намалювати інакше»."}</div>`; });
     if (!PICS[k]) paint();

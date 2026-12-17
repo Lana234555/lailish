@@ -21,7 +21,7 @@
 
   const DECKS = [
     ["due", "🔁", "На сьогодні", "Слова, яким пора повторитися"],
-    ["mine", "⭐", "Мої слова", "Усе, що ти додала"],
+    ["mine", "⭐", "Слова на вивчення", "Усі слова, які ти вирішила вчити"],
     ["weak", "💪", "Підтягнути", "Слова, які часто забуваються"],
     ["recent", "🧑‍🏫", "Останні уроки", "Слова з уроків з тічером"],
     ["verbs", "🔤", "Неправильні дієслова", "go - went - gone"]
@@ -38,7 +38,7 @@
     return W.sort((a, b) => (b.added || "").localeCompare(a.added || "")).map(w => ({ en: w.en, uk: w.uk }));
   }
   const name = src => { const d = DECKS.find(x => x[0] === src); if (d) return d[2]; if (/^r\d+$/.test(src)) return (RECENT()[+src.slice(1)] || {}).title || "Урок";
-    if (/^g\d+$/.test(src)) return ((window.IRREGULAR || [])[+src.slice(1)] || [])[0] || "Дієслова"; return "Мої слова"; };
+    if (/^g\d+$/.test(src)) return ((window.IRREGULAR || [])[+src.slice(1)] || [])[0] || "Дієслова"; return "Слова на вивчення"; };
   // words that need it most come first: due today, then learning, then the rest
   function pickCards(src, n) {
     const t = A.today(), sc = w => { const s = S().words[A.wordKey(w.en)]; return !s ? 1 : s.due <= t ? 0 : s.box < A.MASTER ? 2 : 3; };
@@ -50,7 +50,7 @@
     if (!A.LESSON || !A.LESSON.openSet) { A.toast("Оновлюю сторінку…"); return; }
     const cards = pickCards(src, (opt && opt.n) || 10); if (!cards.length) { A.toast("У цій колоді поки немає слів"); return; }
     const items = cards.map(w => ({ card: true, en: w.en, uk: w.uk, say: w.say || w.en.split(/\s*[—|]\s*/)[0], pic: pic(w.en), ipa: ipa(w.en), ex: ex(w.en),
-      onGrade: ok => { try { const k = A.wordKey(w.en), s = S().words[k]; if (s) A.grade(s, ok ? "good" : "again"); else { if (!ok) A.addWord(w.en, w.uk, "", true); A.bump && A.bump("rev"); } A.persist(); } catch (e) {} } }));
+      onGrade: ok => { try { const k = A.wordKey(w.en), s = S().words[k]; if (s) A.grade(s, ok ? "good" : "again"); else { if (!ok) A.addWord(w.en, w.uk, "", "auto"); A.bump && A.bump("rev"); } A.persist(); } catch (e) {} } }));
     A.LESSON.openSet({ lvl: "A1", col: "#f472b6", title: `Картки · ${name(src)}`, ask: name(src), items, seed: 4,
       again: () => play(src, opt), done: (r, n) => { try { A.refreshChrome(); } catch (e) {} return { msg: r === n ? "Усі картки знаєш!" : `Знаєш ${r} з ${n}. Інші повернуться пізніше` }; },
       next: () => ({ label: "Ще 10 карток", go: () => play(src, opt) }) });
@@ -78,7 +78,7 @@
   /* ---------- «Мої слова» and «Неправильні дієслова»: tidy the existing pages ---------- */
   function tidyWords(v) {
     const f = v.querySelector("#addForm"); if (f && !f.dataset.ws) { f.dataset.ws = 1;
-      f.insertAdjacentHTML("beforebegin", `<button class="ws-start" data-wplay="mine"><span class="wss-e">▶</span><span><b>Вчити мої слова</b><small>По одній картці, як урок. Спершу ті, яким пора повторитися</small></span></button>`);
+      f.insertAdjacentHTML("beforebegin", `<button class="ws-start" data-wplay="mine"><span class="wss-e">▶</span><span><b>Вчити слова зі списку</b><small>По одній картці, як урок. Спершу ті, яким пора повторитися</small></span></button>`);
       f.classList.add("ws-add"); f.insertAdjacentHTML("afterbegin", `<div class="ws-addh"><b>＋ Додати своє слово</b><small>Напиши англійське слово або фразу. Переклад можна не писати: ми підставимо його самі.</small></div>`);
       const en = f.querySelector("#newEn"), uk = f.querySelector("#newUk"), b = f.querySelector("button");
       if (en) en.placeholder = "Англійською, напр. take a break"; if (uk) uk.placeholder = "Переклад (можна пусто)"; if (b) b.textContent = "Додати в мої слова"; }
