@@ -11,6 +11,7 @@
   const M = new WeakMap();
   const css = document.createElement("style");
   css.textContent = `.lz-more{grid-column:1/-1;flex:1 1 100%;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;padding:12px 16px;border-radius:14px;border:1px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+  .lz-end{grid-column:1/-1;flex:1 1 100%;width:100%;text-align:center;margin:14px 0 6px;padding:10px;font-size:13px;color:rgba(255,255,255,.6);border-top:1px solid rgba(255,255,255,.12)}
   .lz-more:hover{background:rgba(255,255,255,.16)}.lz-more i{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:lzspin 1s linear infinite;opacity:.7}
   /* text and cards outside the screen are not drawn at all until you scroll to them */
   .dict-sec,.vgroup,.wrow,.vrow,.bk-card,.lb-nbi,.hc-qa,.cd-list>li,.notes-list>div{content-visibility:auto;contain-intrinsic-size:auto 84px}
@@ -41,7 +42,7 @@
     if (mo) mo.takeRecords();
     batch.forEach(c => { if (c.nodeType === 1) { if (c.matches(SEL)) proc(c); c.querySelectorAll(SEL).forEach(proc); } });
     if (io) io.unobserve(st.sent);
-    if (!st.rest.length) { st.sent.remove(); M.delete(el); }
+    if (!st.rest.length) { st.sent.remove(); M.delete(el); if (!all) { const end = document.createElement("div"); end.className = "lz-end"; end.textContent = `✓ Це все: ${[...el.children].filter(c => !c.classList.contains("lz-end")).length}`; el.appendChild(end); } } // Lana 12-17: a clear end of the list
     else { label(st); if (io && !all) requestAnimationFrame(() => st.sent.isConnected && io.observe(st.sent)); }
     if (mo) mo.takeRecords();
     const P = window.APP && window.APP.PIC; if (P && P.autoFill) setTimeout(() => P.autoFill(), 300);
