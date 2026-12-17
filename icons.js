@@ -1,6 +1,6 @@
 /* icons.js — Lailish's own icon set (Lana 12-17: every icon must be ours, one style).
-   Line icons on a 24 grid, stroke 1.8, round caps, logo gradient (violet → sky → teal),
-   white diamond from the logo as the signature. Gold set for coins.
+   Line icons on a 24 grid, stroke 1.8, round caps, plain colour (currentColor, white in the app).
+   LANA 12-17: NO gradients on icons, just white. Small diamond from the logo as the signature.
    A.ICO = { name: svgInner }, A.ic(name, cls) → inline <svg>.
    A.ICON_MAP = { emoji: name }: interface emoji in the DOM are swapped for our icons
    (text nodes only, never inside inputs, textareas, scripts, svg or [data-raw-emoji]).
@@ -8,7 +8,7 @@
    Loaded last. New UI should call A.ic(name) directly instead of typing an emoji. */
 (() => {
   const A = window.APP || (window.APP = {});
-  const d = (x, y, s, f) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="${(s * .2).toFixed(2)}" transform="rotate(45 ${x} ${y})" fill="${f || "#fff"}" stroke="none"/>`;
+  const d = (x, y, s, f) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="${(s * .2).toFixed(2)}" transform="rotate(45 ${x} ${y})" fill="${f || "currentColor"}" stroke="none"/>`;
   const ICO = {
     /* navigation */
     home: '<path d="M4 11.2 12 4.5l8 6.7V20h-5.2v-5.6H9.2V20H4z"/>' + d(12, 10.6, 3),
@@ -45,7 +45,7 @@
     talk: '<path d="M6 20v-3.5A6.5 6.5 0 1 1 15.5 11l1 2.5-1.6.5v2.5a1.5 1.5 0 0 1-1.5 1.5H12V20"/><path d="M18.6 6.5a5 5 0 0 1 0 6M21 4.5a8 8 0 0 1 0 10"/>' + d(9.5, 10, 2.2),
     mic: '<rect x="8.5" y="3.5" width="7" height="11" rx="3.5"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>' + d(12, 9, 2),
     music: '<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>' + d(14, 7.5, 2.2),
-    tales: '<path d="M4 8.5c2.7-.9 5.3-.5 8 1.3 2.7-1.8 5.3-2.2 8-1.3V20c-2.7-.9-5.3-.5-8 1.3-2.7-1.8-5.3-2.2-8-1.3z"/><path d="M12 9.8v11.5"/><path d="M12 2.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#fff" stroke="none"/>',
+    tales: '<path d="M4 8.5c2.7-.9 5.3-.5 8 1.3 2.7-1.8 5.3-2.2 8-1.3V20c-2.7-.9-5.3-.5-8 1.3-2.7-1.8-5.3-2.2-8-1.3z"/><path d="M12 9.8v11.5"/><path d="M12 2.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" stroke="none"/>',
     page: '<path d="M6 3.5h8l4.5 4.5v12.5H6z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 15.5h4"/>' + d(16, 17, 1.8),
     parent: '<circle cx="9" cy="6.5" r="2.8"/><path d="M3.5 20c.6-4 2.6-7 5.5-7 1.6 0 3 .9 3.9 2.4"/><circle cx="17" cy="11" r="2.2"/><path d="M13.5 20c.4-2.6 1.8-4.5 3.5-4.5s3.1 1.9 3.5 4.5"/>' + d(13, 4, 2),
     park: '<path d="M12 3.5 6.5 11h2.8L5.5 16.5h13L14.7 11h2.8z"/><path d="M12 16.5V21"/>' + d(12, 8.2, 1.8) + d(9.2, 13.6, 1.6) + d(14.8, 13.6, 1.6),
@@ -128,7 +128,7 @@
     '<linearGradient id="lxg" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#7dd3fc"/><stop offset="1" stop-color="#5eead4"/></linearGradient>' +
     '<linearGradient id="lxy" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>' +
     '<linearGradient id="lxf" gradientUnits="userSpaceOnUse" x1="12" y1="3" x2="12" y2="21"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#fb923c"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs></svg>';
-  const ic = (n, cls) => ICO[n] ? `<svg class="lx${cls ? " " + cls : ""}" data-i="${n}" viewBox="0 0 24 24" fill="none" stroke="${CUR.has(n) ? "currentColor" : `url(#${GOLD.has(n) ? "lxy" : WARM.has(n) ? "lxf" : "lxg"})`}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>` : "";
+  const ic = (n, cls) => ICO[n] ? `<svg class="lx${cls ? " " + cls : ""}" data-i="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>` : "";
   A.ICO = ICO; A.ICON_MAP = MAP; A.ic = ic;
 
   /* swap emoji in text nodes */
@@ -165,11 +165,10 @@
   });
   const css = document.createElement("style");
   css.textContent = `.lxw{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;line-height:0}
-.lxw>svg,svg.lx{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 2px rgba(125,211,252,.35))}`;
+.lxw>svg,svg.lx{width:100%;height:100%;display:block;overflow:visible}`;
   const start = () => {
     document.head.appendChild(css);
-    document.body.insertAdjacentHTML("afterbegin", DEFS);
-    scan(document.body);
+        scan(document.body);
     mo.observe(document.body, { childList: true, subtree: true, characterData: true });
   };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
