@@ -181,6 +181,18 @@
      Loaded only on the hero's first line; until it is ready (or if it does not exist) the 4 photo frames move the mouth as before. */
   const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
   const vidMiss = {};
+  const poseMiss = {};
+  function posePic(o, pose, open) {
+    const key = o.id + "-" + pose;
+    if (!pose || poseMiss[key]) { if (o.pz) { o.cv.classList.remove("posed"); o.pz.forEach(i => i.classList.remove("on")); } return false; }
+    if (!o.pz || o.pzKey !== key) {
+      if (o.pz) o.pz.forEach(i => i.remove());
+      o.pzKey = key; o.pz = [0, 1].map(k => { const i = new Image(); i.className = "hp-pose"; i.alt = ""; i.draggable = false; i.onerror = () => { poseMiss[key] = 1; }; i.src = `actions/${key}-${k}.webp`; o.inner.appendChild(i); return i; });
+    }
+    if (!o.pz.every(i => i.complete && i.naturalWidth)) return false;
+    o.cv.classList.add("posed"); o.pz[0].classList.toggle("on", !open); o.pz[1].classList.toggle("on", !!open);
+    return true;
+  }
   function talkVid(o, on) {
     const v = o.vid; if (!v || vidMiss[o.id]) return false;
     if (on && !v.el) {
@@ -223,6 +235,9 @@
     let f = 0;
     if (st.talk) { if (t > st.mNext) { st.f = [2, 3, 2, 0, 3, 2][Math.floor(Math.random() * 6)]; st.mNext = t + .09 + Math.random() * .08; } f = st.f; }
     if (t - st.blinkT < .13) f = 1;
+    // action pose in a scene (data-pose="phone"|"wave" on the actor): the drawn pose replaces frames and clip, mouth = pose frame 0/1
+    const pz = o.vid ? (svg.closest("[data-pose]") || {}).dataset : null, pose = pz && pz.pose;
+    if (o.vid && posePic(o, pose, st.talk && t % .3 < .15)) { talkVid(o, false); return; }
     if (o.vid && talkVid(o, st.talk)) f = 0;
     if (f !== st.shown) { o.imgs.forEach((im, k) => im.classList.toggle("on", k === f)); st.shown = f; }
     // in a scene the hero looks at its partner (data-look on a parent), elsewhere it follows the pointer
@@ -290,7 +305,9 @@
   .h3photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; }
   .h3photo img.on { opacity: 1; }
   .h3photo .hp-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; opacity: 0; transition: opacity .15s; pointer-events: none; }
-  .h3photo.vid .hp-vid { opacity: 1; } .h3photo.vid img { opacity: 0 !important; transition: opacity .15s; }
+  .h3photo.vid .hp-vid { opacity: 1; }
+  .h3photo .hp-pose { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; opacity: 0; pointer-events: none; }
+  .h3photo.posed .hp-pose.on { opacity: 1; } .h3photo.posed img:not(.hp-pose), .h3photo.posed .hp-vid { opacity: 0 !important; } .h3photo.vid img { opacity: 0 !important; transition: opacity .15s; }
   .h3photo .hp-in { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--hc) 45%, #fff), var(--hc)); }
   .h3photo:not(.ready) img { visibility: hidden; }
   .h3photo:not(.ready)::after { opacity: 0; }

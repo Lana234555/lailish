@@ -241,8 +241,10 @@
       const inCall = a[0] === "phone" && i > 0 && (actOf(s.lines[i - 1]) || [])[0] === "phone";
       if (a[0] === "phone" && !inCall) { p.classList.add("ringing"); SND.fx("ring"); await new Promise(r => setTimeout(r, 1500)); if (my !== run) return; p.classList.remove("ringing"); }
       else SND.fx(a[4]);
+      // drawn action poses (phone at the ear, waving) for every hero: hero3d shows actions/<id>-<pose>-0|1.webp instead of the emoji
+      if (a[0] === "phone" || a[0] === "wave") el.dataset.pose = a[0];
       requestAnimationFrame(() => p.classList.add("on")); };
-    const unact = who => { const nx = s.lines[i + 1]; if (nx && (actOf(nx) || [])[0] === "phone" && (actOf(s.lines[i]) || [])[0] === "phone") return; const el = host.querySelector(`.sc-actor[data-a="${who}"]`); if (!el) return; const p = el.querySelector(".sc-prop"); p.classList.remove("on"); delete el.dataset.act; };
+    const unact = who => { const nx = s.lines[i + 1]; if (nx && (actOf(nx) || [])[0] === "phone" && (actOf(s.lines[i]) || [])[0] === "phone") return; const el = host.querySelector(`.sc-actor[data-a="${who}"]`); if (!el) return; const p = el.querySelector(".sc-prop"); p.classList.remove("on"); delete el.dataset.act; delete el.dataset.pose; };
     const amb = () => { if (!SND.started) { SND.started = true; } SND.start(s.place); };
     // the listener reacts after a line: a nod, sometimes a small emoji (question → 🤔, joke/excited → 😄, thanks → 😊, sorry → 😟)
     const react = l => { const other = host.querySelector(`.sc-actor:not([data-a="${l[0]}"])`); if (!other) return;
@@ -381,6 +383,7 @@
   .sc-actor.l .sc-prop.at-ear, .sc-actor.l .sc-prop.at-face { left: 62%; top: 24%; } .sc-actor.r .sc-prop.at-ear, .sc-actor.r .sc-prop.at-face { left: 6%; top: 24%; }
   .sc-actor .sc-prop.ringing { top: 74%; animation: scRing .12s linear infinite; } @keyframes scRing { 50% { transform: rotate(14deg) translateX(2px); } }
   .sc-actor.l .sc-prop.at-wave { left: 70%; top: 34%; } .sc-actor.r .sc-prop.at-wave { left: -2%; top: 34%; } .sc-prop.at-wave.on { animation: scWave .5s ease-in-out 3; transform-origin: 70% 90%; } @keyframes scWave { 50% { transform: rotate(-22deg); } }
+  .sc-actor:has(.h3photo.posed) .sc-prop:not(.ringing) { display: none; }
   .sc-actor[data-act="phone"] .sc-body { transform: translateY(-6px) scale(1.05) rotate(-3deg); }
   .sc-actor[data-act="music"] .sc-body, .sc-actor[data-act="sport"] .sc-body { animation: scBob .45s ease-in-out infinite; } @keyframes scBob { 50% { transform: translateY(-8px) scale(1.04); } }
   .sc-bubble { position: absolute; top: 5%; max-width: 44%; background: #fff; color: #1d1410; border-radius: 18px; padding: 10px 14px; font-weight: 700; font-size: clamp(13px, 1.9vw, 17px); line-height: 1.3; box-shadow: 0 10px 24px -8px #0004; opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .35s, transform .35s, left .5s, right .5s; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; z-index: 3; }

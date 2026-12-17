@@ -7,6 +7,7 @@
   const A = window.APP; if (!A) return;
   const PH = "(max-width: 720px)", phone = () => matchMedia(PH).matches, esc = A.esc;
   const LOGO = '<svg viewBox="0 0 26 26" aria-hidden="true" fill="currentColor"><circle cx="7" cy="7" r="4.4"/><circle cx="19" cy="7" r="4.4"/><circle cx="7" cy="19" r="4.4"/><circle cx="19" cy="19" r="4.4"/><rect x="9" y="9" width="8" height="8" rx="1"/></svg>';
+  const LOGO2 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#16132a"/><circle cx="22.5" cy="22.5" r="8.5" fill="#a78bfa"/><circle cx="41.5" cy="22.5" r="8.5" fill="#7dd3fc"/><circle cx="22.5" cy="41.5" r="8.5" fill="#60a5fa"/><circle cx="41.5" cy="41.5" r="8.5" fill="#5eead4"/><rect x="28" y="28" width="8" height="8" rx="2" transform="rotate(45 32 32)" fill="#fff"/></svg>';
   const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const IC = {
     home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
@@ -44,16 +45,15 @@
 
     /* ---- bottom tab bar: icons, active pill, logo in the middle ---- */
     #mBar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 250; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 70px; padding: 0 6px; border-radius: 26px;
-      background: rgba(20,19,36,.92); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); }
+      background: #141324; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); }
     #mBar > button { justify-self: center; position: relative; width: 64px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; border-radius: 18px; background: none; color: rgba(255,255,255,.6); font: 600 10.5px Inter, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s; }
     #mBar > button svg { width: 22px; height: 22px; flex: none; }
     #mBar > button span { white-space: nowrap; }
     #mBar > button[aria-current="true"] { background: linear-gradient(135deg, rgba(167,139,250,.34), rgba(94,234,212,.22)); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
-    #mBar .mb-logo { width: 64px; height: 70px; }
-    #mBar .mb-logo i { width: 54px; height: 54px; margin-top: -30px; border-radius: 19px; display: grid; place-items: center; color: #17142b;
-      background: linear-gradient(135deg,#a78bfa,#7dd3fc 55%,#5eead4); border: 3px solid rgba(20,19,36,.95); box-shadow: 0 10px 24px rgba(125,211,252,.4); transition: transform .25s; }
-    #mBar .mb-logo i svg { width: 26px; height: 26px; }
-    #mBar .mb-logo[aria-expanded="true"] i { transform: rotate(45deg) scale(.94); }
+    #mBar .mb-logo { width: 64px; height: 64px; }
+    #mBar .mb-logo i { width: 56px; height: 56px; border-radius: 18px; overflow: hidden; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 6px 18px rgba(125,211,252,.35); transition: transform .25s; }
+    #mBar .mb-logo i svg { width: 100%; height: 100%; display: block; }
+    #mBar .mb-logo[aria-expanded="true"] i { transform: rotate(90deg) scale(.92); }
 
     /* ---- logo sheet: every page as an icon ---- */
     #mSheet { display: block; position: fixed; inset: 0; z-index: 240; pointer-events: none; }
@@ -105,7 +105,7 @@
     .mh-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 108px; padding: 14px; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; text-align: left; cursor: pointer; background: var(--tb, rgba(26,24,46,.88)); }
     .mh-tile i { font-style: normal; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: rgba(255,255,255,.18); }
     .mh-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.2; } .mh-tile small { font-size: 11.5px; opacity: .75; margin-top: -6px; }
-    .robot-host.floating { width: 112px !important; top: calc(76px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; }
+    .robot-host.floating { width: 112px !important; top: calc(150px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; }
 
     /* ---- progress (#me) and profile (#all) ---- */
     .mp-title { font: 400 24px Unbounded, Montserrat, sans-serif; margin: 4px 4px 14px; color: #fff; }
@@ -124,6 +124,61 @@
     .mpf { display: flex; align-items: center; gap: 14px; }
     .mpf .mh-ava { width: 60px; height: 60px; font-size: 24px; } .mpf b { display: block; font: 500 19px Unbounded, sans-serif; } .mpf small { font-size: 12.5px; opacity: .7; }
     .mpf-w { display: flex; gap: 8px; margin-top: 14px; } .mpf-w button { flex: 1; padding: 11px; border-radius: 16px; border: 0; background: rgba(255,255,255,.07); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
+
+    /* ---- home status row (like an energy bar) ---- */
+    .mh-stats { position: relative; z-index: 2; display: flex; gap: 6px; padding: 10px 16px 0; }
+    .mh-stats button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(20,19,36,.62); color: #fff; font: 800 14px Inter, system-ui, sans-serif; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; }
+    .mh-stats button i { font-style: normal; font-size: 16px; } .mh-stats .s-fire b { color: #fb923c; } .mh-stats .s-coin b { color: #facc15; } .mh-stats .s-star b { color: #fde68a; }
+    .mh-stats .s-lv { flex: none; padding: 7px 11px; }
+    .mh-energy { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 7px 10px; border-radius: 14px; background: rgba(20,19,36,.62); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font: 700 12px Inter, sans-serif; cursor: pointer; width: calc(100% - 32px); }
+    .mh-energy .e-bar { flex: 1; height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .mh-energy .e-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg,#facc15,#fb923c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15), inset 0 2px 0 rgba(255,255,255,.35); transition: width .6s; }
+    .mh-energy.full .e-bar i { background: linear-gradient(90deg,#34d399,#5eead4); }
+
+    /* ---- continue card v3 ---- */
+    .mh-cont { position: relative; overflow: hidden; padding: 16px; border-radius: 28px; color: #fff; background: linear-gradient(160deg, #262246, #1a182e 70%); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 22px 44px -20px rgba(0,0,0,.8); }
+    .mh-cont::after { content: ""; position: absolute; right: -40px; top: -50px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--lc) 22%, transparent), transparent 70%); pointer-events: none; }
+    .mh-cont .c-row { position: relative; z-index: 1; display: flex; gap: 14px; align-items: center; }
+    .mh-cont .c-ico { flex: none; width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; font-size: 32px; background: color-mix(in srgb, var(--lc) 22%, rgba(255,255,255,.06)); border: 2px solid color-mix(in srgb, var(--lc) 60%, transparent); box-shadow: 0 4px 0 color-mix(in srgb, var(--lc) 40%, #000); }
+    .mh-cont .c-t { flex: 1; min-width: 0; }
+    .mh-cont .c-tag { display: inline-flex; gap: 6px; align-items: center; font: 800 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--lc); }
+    .mh-cont .c-t b { display: block; font: 500 18px/1.25 Unbounded, Montserrat, sans-serif; margin: 4px 0 2px; }
+    .mh-cont .c-t small { display: block; font-size: 13px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mh-cont .c-seg { position: relative; z-index: 1; display: flex; gap: 5px; margin: 14px 0; } .mh-cont .c-seg i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); }
+    .mh-cont .c-seg i.ok { background: #34d399; } .mh-cont .c-seg i.cur { background: linear-gradient(90deg, var(--lc), rgba(255,255,255,.12)); }
+    .mh-btn3d { position: relative; z-index: 1; display: block; width: 100%; padding: 15px; border: 0; border-radius: 18px; background: linear-gradient(180deg,#5eead4,#2dd4bf); color: #053b36; font: 800 16px Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 5px 0 #0f9488; cursor: pointer; transition: transform .08s, box-shadow .08s; }
+    .mh-btn3d:active { transform: translateY(4px); box-shadow: 0 1px 0 #0f9488; }
+
+    /* ---- profile v3 ---- */
+    .pf-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; gap: 10px; padding: 14px 16px 16px; border-radius: 28px; color: #fff; background: linear-gradient(160deg, #2b2554, #1a182e 75%); border: 1px solid rgba(255,255,255,.12); }
+    .pf-hero::before { content: ""; position: absolute; left: -30px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(167,139,250,.45), transparent 70%); }
+    .pf-pet { position: relative; flex: none; width: 128px; height: 150px; cursor: pointer; } .pf-pet svg.robot { width: 128px; height: 150px; position: static !important; }
+    .pf-bub { position: absolute; left: 130px; right: 12px; top: 14px; z-index: 2; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: #fff; color: #1e1b3a; font: 600 12.5px/1.3 Inter, sans-serif; box-shadow: 0 6px 16px rgba(0,0,0,.3); opacity: 0; transform: translateY(6px); transition: .25s; pointer-events: none; }
+    .pf-bub.on { opacity: 1; transform: none; }
+    .pf-id { position: relative; flex: 1; min-width: 0; padding: 70px 0 4px; } .pf-id b { display: block; font: 500 21px Unbounded, Montserrat, sans-serif; } .pf-id small { display: block; font-size: 12.5px; opacity: .72; margin-top: 3px; }
+    .pf-id .mh-lv { display: inline-block; margin-top: 8px; }
+    .pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .pf-stats button { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 18px; border: 2px solid rgba(255,255,255,.08); background: rgba(26,24,46,.88); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+    .pf-stats i { font-style: normal; font-size: 22px; } .pf-stats b { display: block; font: 800 18px Inter, sans-serif; } .pf-stats small { font-size: 11.5px; opacity: .65; }
+    .bd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .bd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 20px; border: 2px solid rgba(255,255,255,.08); background: rgba(26,24,46,.88); color: #fff; font: 600 11.5px/1.2 Inter, sans-serif; text-align: center; cursor: pointer; }
+    .bd .b-medal { position: relative; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: var(--bg); box-shadow: 0 4px 0 var(--sh), inset 0 2px 0 rgba(255,255,255,.4); }
+    .bd .b-medal em { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #fff; color: #1e1b3a; font: 800 11px/22px Inter, sans-serif; font-style: normal; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    .bd.lock .b-medal { background: rgba(255,255,255,.08); box-shadow: 0 4px 0 rgba(0,0,0,.25); } .bd.lock .b-medal span { filter: grayscale(1); opacity: .45; }
+    .bd .b-bar { width: 80%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .bd .b-bar i { display: block; height: 100%; background: linear-gradient(90deg,#facc15,#fb923c); }
+    #bdSheet { position: fixed; inset: 0; z-index: 2147483300; display: flex; align-items: flex-end; background: rgba(8,8,18,.6); }
+    #bdSheet .bs { width: 100%; max-height: 86dvh; overflow: auto; padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px)); border-radius: 30px 30px 0 0; background: #1c1a33; color: #fff; text-align: center; animation: bsUp .3s cubic-bezier(.2,.8,.2,1); }
+    @keyframes bsUp { from { transform: translateY(40px); opacity: 0; } }
+    #bdSheet .b-medal { width: 96px; height: 96px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 48px; background: var(--bg); box-shadow: 0 6px 0 var(--sh), inset 0 3px 0 rgba(255,255,255,.4); }
+    #bdSheet.lock .b-medal { background: rgba(255,255,255,.08); box-shadow: 0 6px 0 rgba(0,0,0,.3); } #bdSheet.lock .b-medal span { filter: grayscale(1); opacity: .5; }
+    #bdSheet h3 { font: 500 20px Unbounded, sans-serif; margin: 16px 0 4px; } #bdSheet p { margin: 0 0 14px; font-size: 14px; opacity: .8; }
+    .bs-tiers { display: flex; flex-direction: column; gap: 8px; text-align: left; margin: 0 0 16px; }
+    .bs-tiers div { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 16px; background: rgba(255,255,255,.05); font-size: 14px; }
+    .bs-tiers div i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); font-size: 13px; flex: none; }
+    .bs-tiers div.ok i { background: #34d399; color: #053b2a; } .bs-tiers div.next { box-shadow: inset 0 0 0 2px #facc15; } .bs-tiers span { flex: 1; } .bs-tiers small { opacity: .65; }
+    .bs-prog { height: 14px; border-radius: 7px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 6px; } .bs-prog i { display: block; height: 100%; background: linear-gradient(90deg,#facc15,#fb923c); border-radius: 7px; }
+    .bs-row { display: flex; gap: 8px; margin-top: 16px; } .bs-row button { flex: 1; }
+    .bs-close { padding: 15px; border-radius: 18px; border: 0; background: rgba(255,255,255,.08); color: #fff; font: 800 15px Inter, sans-serif; cursor: pointer; }
 
     /* ---- character picker: two columns, one group at a time ---- */
     .m-gtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 14px 0 4px; } .m-gtabs::-webkit-scrollbar { display: none; }
@@ -158,7 +213,7 @@
   /* ---------- bottom bar ---------- */
   const bar = document.createElement("nav"); bar.id = "mBar"; bar.setAttribute("aria-label", "Меню");
   bar.innerHTML = `<button data-m="home">${I(IC.home)}<span>Головна</span></button><button data-m="levels">${I(IC.levels)}<span>Уроки</span></button>
-    <button class="mb-logo" data-m="menu" aria-expanded="false" aria-label="Lailish: усі сторінки"><i>${LOGO}</i></button>
+    <button class="mb-logo" data-m="menu" aria-expanded="false" aria-label="Lailish: усі сторінки"><i>${LOGO2}</i></button>
     <button data-m="me">${I(IC.me)}<span>Прогрес</span></button><button data-m="all">${I(IC.all)}<span>Профіль</span></button>`;
   const sheet = document.createElement("div"); sheet.id = "mSheet"; sheet.innerHTML = `<div class="ms-bg"></div><div class="ms-card" role="dialog" aria-label="Усі сторінки"></div>`;
   document.body.append(sheet, bar);
@@ -180,19 +235,21 @@
   function homeApp() {
     const home = document.querySelector("#view .home2"); if (!home || home.querySelector("#mHome")) return; const hp = home.querySelector(":scope > .hp"); if (!hp) return;
     const st = steps(hp), doneN = st.filter(s => s.ok).length, cur = st.find(s => s.cur), w = wallet(), d = due(), lv = lvl(), nm = name(), night = A.City && A.City.isNight && A.City.isNight();
-    const streak = txt("streakTxt").replace(/^Серія:\s*/, "") || "0 днів";
+    const streak = txt("streakTxt").replace(/^Серія:\s*/, "") || "0 днів", sN = parseInt(streak, 10) || 0;
+    const rev = ((S().days || {})[A.today()] || {}).rev || 0, goal = S().goal || 15;
     const tiles = [["play", "🎮", "Грати в місті", "райони A1–C2", "linear-gradient(150deg,#0ea5e9,#6366f1)"], ["teacher", "👩‍🏫", "Уроки з тічером", "наші теми й слова", "linear-gradient(150deg,#f59e0b,#ef4444)"],
       ["phrases", "🧩", "Фрази цілком", "жива розмовна", "linear-gradient(150deg,#10b981,#0d9488)"], ["hear", "🎧", "Слухати", "історії й сцени", "linear-gradient(150deg,#ec4899,#8b5cf6)"]];
     const m = document.createElement("div"); m.id = "mHome";
     m.innerHTML = `<div class="mh-top"><button class="mh-ava" data-go="all" aria-label="Профіль">${esc(nm[0].toUpperCase())}</button>
         <div class="mh-hi"><b>${night ? "Добрий вечір" : "Привіт"}, ${esc(nm)} 👋</b><small>${esc(new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" }))}</small></div>
-        <button class="mh-lv" data-go="me" style="background:${LVC[lv]};color:${LVI[lv]}">${lv}</button><button class="mh-ic" data-go="settings" aria-label="Налаштування">${I(IC.gear)}</button></div>
+        <button class="mh-ic" data-go="settings" aria-label="Налаштування">${I(IC.gear)}</button></div>
+      <div class="mh-stats"><button class="s-lv" data-go="me" style="background:${LVC[lv]};color:${LVI[lv]};border-color:transparent">${lv}</button><button class="s-fire" data-go="me"><i>🔥</i><b>${sN}</b></button><button class="s-coin" data-go="shop"><i>🪙</i><b>${w.coins}</b></button><button class="s-star" data-go="all"><i>⭐</i><b>${w.stars}</b></button></div>
+      <button class="mh-energy ${rev >= goal ? "full" : ""}" data-go="review"><span>⚡</span><span class="e-bar"><i style="width:${Math.max(4, Math.min(100, rev / goal * 100))}%"></i></span><span>${Math.min(rev, goal)}/${goal}</span></button>
       <div class="mh-city" aria-hidden="true"></div>
       <div class="mh-body">
-        ${cur ? `<button class="mh-go" data-go="${esc(cur.go)}"><span class="g-ico">${esc(cur.ico)}</span><span class="g-t"><small>Продовжити · крок ${st.indexOf(cur) + 1} з ${st.length}</small><b>${esc(cur.t)}</b><em>${esc(cur.sub)}</em></span><span class="g-btn">▶</span></button>`
-          : `<button class="mh-go" data-go="play"><span class="g-ico">🎉</span><span class="g-t"><small>План на сьогодні виконано</small><b>Грати в місті</b><em>або відпочити</em></span><span class="g-btn">▶</span></button>`}
-        <div class="mc mh-day">${ring(doneN / Math.max(1, st.length), 84, 9, `${doneN}/${st.length}`)}<div class="d-t"><b>Сьогодні</b><small>${doneN === st.length ? "усе виконано 🎉" : `ще ${st.length - doneN} ${plural(st.length - doneN, "крок", "кроки", "кроків")} до плану`}</small>
-          <div class="mh-chips"><button data-go="review" class="${d ? "hot" : ""}">🔁 ${d ? d + " на повторення" : "повторено ✓"}</button><button data-go="me">🔥 ${esc(streak)}</button><button data-go="shop">🪙 ${w.coins}</button></div></div></div>
+        ${cur ? `<div class="mh-cont" style="--lc:${LVC[lv]}"><div class="c-row"><span class="c-ico">${esc(cur.ico)}</span><span class="c-t"><span class="c-tag">Крок ${st.indexOf(cur) + 1}/${st.length} · ${lv}</span><b>${esc(cur.t)}</b><small>${esc(cur.sub)}</small></span></div>
+            <div class="c-seg">${st.map(x => `<i class="${x.ok ? "ok" : x.cur ? "cur" : ""}"></i>`).join("")}</div><button class="mh-btn3d" data-go="${esc(cur.go)}">${doneN ? "Продовжити" : "Почати"}</button></div>`
+          : `<div class="mh-cont" style="--lc:#34d399"><div class="c-row"><span class="c-ico">🎉</span><span class="c-t"><span class="c-tag">План виконано</span><b>Сьогодні все готово!</b><small>можна пограти в місті або відпочити</small></span></div><div class="c-seg">${st.map(() => `<i class="ok"></i>`).join("")}</div><button class="mh-btn3d" data-go="play">Грати в місті</button></div>`}
         <div class="mc-h"><b>Мій план</b><button data-go="today">Мій день ›</button></div>
         <div class="mh-plan">${st.map((s, i) => `<button class="mh-step ${s.ok ? "ok" : ""} ${s.cur ? "cur" : ""} ${s.lock ? "lock" : ""}" data-go="${esc(s.go)}"><span class="s-ico">${esc(s.ico)}</span><span class="s-t"><b>${esc(s.t)}</b><small>${esc(s.lock ? "після кроку " + i : s.sub)}</small></span><span class="s-st">${s.ok ? "✓" : s.lock ? "🔒" : i + 1}</span></button>`).join("")}</div>
         <div class="mc-h"><b>Розділи</b><button data-m-open>Усе ›</button></div>
@@ -208,8 +265,10 @@
     const units = A.C.levels.flatMap(l => l.units), doneU = units.filter(u => ((s.units[u.id] || {}).best || 0) >= 70).length, pct = Math.round(doneU / Math.max(1, units.length) * 100);
     const dd = (s.days || {})[A.today()] || {}, rev = dd.rev || 0, goal = s.goal || 15, ORD = A.C.levels.map(l => l.id), myI = ORD.indexOf(lv);
     const streak = txt("streakTxt").replace(/^Серія:\s*/, "") || "0 днів";
+    const sN = parseInt(streak, 10) || 0;
     host.innerHTML = `<h1 class="mp-title">Мій прогрес</h1>
-      <div class="mc mp-hero">${ring(Math.min(1, rev / goal), 96, 10, `${rev}/${goal}`)}<div class="h-t"><small>Мета на сьогодні</small><b>${rev >= goal ? "Виконано 🎉" : `ще ${goal - rev} ${plural(goal - rev, "слово", "слова", "слів")}`}</b><small>повтори слова, і кільце заповниться</small></div></div>
+      ${A.BUDDY_STREAK ? A.BUDDY_STREAK.html(sN) : ""}
+      <div class="mc mp-hero" style="margin-top:12px">${ring(Math.min(1, rev / goal), 96, 10, `${rev}/${goal}`)}<div class="h-t"><small>Мета на сьогодні</small><b>${rev >= goal ? "Виконано 🎉" : `ще ${goal - rev} ${plural(goal - rev, "слово", "слова", "слів")}`}</b><small>повтори слова, і кільце заповниться</small></div></div>
       <div class="mc-h"><b>Мій рівень</b><button data-go="placement">Тест рівня ›</button></div>
       <div class="mc"><div class="mp-lv">${ORD.map((id, i) => `<span class="${i < myI ? "done" : i === myI ? "me" : ""}" style="--c:${LVC[id]};--i:${LVI[id]}">${id}</span>`).join("")}</div>
         <div style="display:flex;justify-content:space-between;margin:14px 0 8px;font-size:13px"><span>Курс A1–C2</span><b>${pct}%</b></div><div class="mp-bar"><i style="width:${Math.max(pct, 1)}%"></i></div>
@@ -226,16 +285,65 @@
       <div class="ml"><button data-go="history"><i>🕘</i><span>Моя історія</span><em>›</em></button><button data-go="analysis"><i>📊</i><span>Аналіз знань</span><em>›</em></button><button data-go="cando"><i>🎓</i><span>Я вмію</span><em>›</em></button></div>`;
   };
 
-  /* ---------- #all: profile + every page ---------- */
+  /* ---------- awards: computed only from verified progress ---------- */
+  const cnt = (o, f) => Object.values(o || {}).filter(f).length;
+  const joined = () => { let j = null; try { j = localStorage.getItem("lana-joined"); } catch (e) {}
+    const first = Object.keys(S().days || {}).sort()[0]; if (first && (!j || first < j)) j = first; if (!j) j = A.today();
+    try { localStorage.setItem("lana-joined", j); } catch (e) {} return j; };
+  const streakN = () => parseInt(txt("streakTxt").replace(/^Серія:\s*/, ""), 10) || 0;
+  const bestStreak = () => { let b = 0; try { b = +localStorage.getItem("lana-beststreak") || 0; } catch (e) {} const n = streakN(); if (n > b) { b = n; try { localStorage.setItem("lana-beststreak", n); } catch (e) {} } return b; };
+  const monthsWith = () => { const j = new Date(joined() + "T00:00:00"), n = new Date(); return Math.max(0, (n.getFullYear() - j.getFullYear()) * 12 + n.getMonth() - j.getMonth() - (n.getDate() < j.getDate() ? 1 : 0)); };
+  const W = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
+  const BADGES = [
+    { id: "streak", e: "🔥", t: "Вогник", how: "Займайся щодня без перерви. Рахується твоя найдовша серія.", u: ["день", "дні", "днів"], tiers: [3, 7, 30, 100, 365], v: bestStreak, go: "today", c: ["#fb923c", "#c2410c"] },
+    { id: "months", e: "🗓️", t: "Разом з Lailish", how: "Залишайся з Lailish місяць за місяцем.", u: ["місяць", "місяці", "місяців"], tiers: [1, 3, 6, 12, 24], v: monthsWith, go: "home", c: ["#a78bfa", "#6d28d9"] },
+    { id: "days", e: "☀️", t: "Активні дні", how: "Кожен день, коли ти щось вчиш, додає один день.", u: ["день", "дні", "днів"], tiers: [7, 30, 100, 200, 365], v: () => Object.keys(S().days || {}).length, go: "today", c: ["#facc15", "#a16207"] },
+    { id: "units", e: "📘", t: "Уроки", how: "Пройди урок на 70% або більше.", u: ["урок", "уроки", "уроків"], tiers: [1, 10, 25, 50, 100], v: () => A.C.levels.flatMap(l => l.units).filter(u => ((S().units[u.id] || {}).best || 0) >= 70).length, go: "levels", c: ["#60a5fa", "#1d4ed8"] },
+    { id: "words", e: "📚", t: "Колекція слів", how: "Додавай нові слова в банк: з уроків, текстів і з тічером.", u: ["слово", "слова", "слів"], tiers: [50, 100, 250, 500, 1000], v: () => Object.keys(S().words || {}).length, go: "bank", c: ["#5eead4", "#0f766e"] },
+    { id: "memory", e: "🧠", t: "Залізна пам'ять", how: "Слово стає вивченим назавжди, коли ти пройдеш усі повторення.", u: ["слово", "слова", "слів"], tiers: [10, 50, 150, 300, 600], v: () => cnt(S().words, x => x.box >= (A.MASTER || 5)), go: "review", c: ["#f472b6", "#be185d"] },
+    { id: "phr", e: "🧩", t: "Жива мова", how: "Фраза вивчена після двох правильних відповідей.", u: ["фраза", "фрази", "фраз"], tiers: [5, 25, 75, 150, 300], v: () => cnt(S().phr, x => (x.ok || 0) >= 2), go: "phrases", c: ["#34d399", "#047857"] },
+    { id: "city", e: "🏙️", t: "Зірки міста", how: "Виконуй завдання в «Грати в місті». За кожне до 3 зірок.", u: ["зірка", "зірки", "зірок"], tiers: [10, 50, 150, 300, 600], v: () => Object.values((S().game || {}).stars || {}).reduce((a, x) => a + (+x || 0), 0), go: "play", c: ["#38bdf8", "#0369a1"] },
+    { id: "read", e: "📖", t: "Читачка", how: "Прочитай текст і дай щонайменше 4 правильні відповіді з 6.", u: ["текст", "тексти", "текстів"], tiers: [1, 5, 15, 30, 60], v: () => cnt(S().reading, x => x && (x.read === true || x.read >= 4)), go: "reading", c: ["#fb7185", "#be123c"] },
+    { id: "cases", e: "🕵️", t: "Детективка", how: "Розкрий детективну справу до кінця.", u: ["справа", "справи", "справ"], tiers: [1, 5, 15, 30, 60], v: () => Object.keys(((S().cases || {}).solved) || {}).length, go: "cases", c: ["#94a3b8", "#334155"] },
+    { id: "levels", e: "🎓", t: "Рівні", how: "Склади тест рівня на 70% або більше.", u: ["рівень", "рівні", "рівнів"], tiers: [1, 2, 3, 4, 6], v: () => Object.entries(S().tests || {}).filter(([k, x]) => /^level-/.test(k) && x >= 70).length, go: "levels", c: ["#c084fc", "#7e22ce"] },
+    { id: "teacher", e: "👩‍🏫", t: "Учениця тічера", how: "Додай урок з тічером: фото дошки або текст.", u: ["урок", "уроки", "уроків"], tiers: [1, 5, 10, 25, 50], v: () => (((S().teacher || {}).list) || []).length, go: "teacher", c: ["#fbbf24", "#b45309"] }
+  ];
+  const bdState = b => { let v = 0; try { v = b.v() || 0; } catch (e) {} const lvN = b.tiers.filter(t => v >= t).length, next = b.tiers[lvN]; return { v, lvN, next, prev: b.tiers[lvN - 1] || 0 }; };
+  const medal = (b, st) => `--bg:linear-gradient(145deg,${b.c[0]},${b.c[1]});--sh:${b.c[1]}`;
+  function bdOpen(id) {
+    const b = BADGES.find(x => x.id === id); if (!b) return; const st = bdState(b), pct = st.next ? Math.round((st.v - st.prev) / (st.next - st.prev) * 100) : 100;
+    const el = document.createElement("div"); el.id = "bdSheet"; if (!st.lvN) el.className = "lock";
+    el.innerHTML = `<div class="bs" role="dialog" aria-label="${esc(b.t)}"><div class="b-medal" style="${medal(b, st)}"><span>${b.e}</span></div><h3>${esc(b.t)}</h3><p>${esc(b.how)}</p>
+      ${st.next ? `<div class="bs-prog"><i style="width:${Math.max(3, pct)}%"></i></div><small style="opacity:.75">${st.v} / ${st.next} · ще ${W(st.next - st.v, ...b.u)} до наступного рівня</small>` : `<b>Усі рівні нагороди зібрано 👑</b>`}
+      <div class="bs-tiers" style="margin-top:16px">${b.tiers.map((t, i) => `<div class="${st.v >= t ? "ok" : i === st.lvN ? "next" : ""}"><i>${st.v >= t ? "✓" : i + 1}</i><span>Рівень ${i + 1}</span><small>${W(t, ...b.u)}</small></div>`).join("")}</div>
+      <div class="bs-row"><button class="bs-close" data-x>Закрити</button><button class="mh-btn3d" data-go="${b.go}">Йти</button></div></div>`;
+    el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-x]")) return el.remove(); const g = e.target.closest("[data-go]"); if (g) { el.remove(); A.go(g.dataset.go); } });
+    document.body.appendChild(el);
+  }
+  A.BADGES = { list: BADGES, state: bdState, open: bdOpen };
+
+  /* ---------- #all: profile ---------- */
+  const HELLO = ["Hi Lana! I'm so proud of you!", "Look at all your awards!", "Let's learn something new today!", "You're doing great. Keep going!", "Tap a badge to see how to get it!"];
   A.EXTRA.all = host => {
-    const lv = lvl(), w = wallet(), nm = name();
+    const lv = lvl(), w = wallet(), nm = name(), j = new Date(joined() + "T00:00:00"), sN = streakN(), mn = A.MASCOT ? A.MASCOT.name() : "";
+    const states = BADGES.map(b => [b, bdState(b)]), got = states.reduce((a, [, st]) => a + st.lvN, 0), total = BADGES.reduce((a, b) => a + b.tiers.length, 0);
     const list = (t, rows) => `<div class="mc-h"><b>${t}</b></div><div class="ml">${rows.map(([go, e, l]) => `<button data-go="${go}"><i>${e}</i><span>${l}</span><em>›</em></button>`).join("")}</div>`;
     host.innerHTML = `<h1 class="mp-title">Профіль</h1>
-      <div class="mc"><div class="mpf"><span class="mh-ava">${esc(nm[0].toUpperCase())}</span><div style="flex:1"><b>${esc(nm)}</b><small>Мій рівень зараз</small></div><span class="mh-lv" style="background:${LVC[lv]};color:${LVI[lv]}">${lv}</span></div>
-        <div class="mpf-w"><button data-go="shop">🪙 ${w.coins}</button><button data-go="shop">⭐ ${w.stars}</button><button data-go="mascot">🤖 Персонаж</button></div></div>
+      <div class="pf-hero"><div class="pf-pet" role="button" aria-label="${esc(mn)}: поговорити">${A.MASCOT ? A.MASCOT.svg("robot") : ""}</div><div class="pf-bub"></div>
+        <div class="pf-id"><b>${esc(nm)}</b><small>з Lailish з ${esc(j.toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" }))}</small><small>мій персонаж: ${esc(mn)}</small><span class="mh-lv" style="background:${LVC[lv]};color:${LVI[lv]}">Рівень ${lv}</span></div></div>
+      <div class="pf-stats"><button data-go="me"><i>🔥</i><span><b>${sN}</b><small>днів серія</small></span></button><button data-go="shop"><i>🪙</i><span><b>${w.coins}</b><small>монет</small></span></button>
+        <button data-go="shop"><i>⭐</i><span><b>${w.stars}</b><small>зірок</small></span></button><button data-bd-top><i>🏅</i><span><b>${got}/${total}</b><small>нагород</small></span></button></div>
+      <div class="mc-h"><b>Нагороди</b><button data-go="mascot">Змінити персонажа ›</button></div>
+      <div class="bd-grid">${states.map(([b, st]) => `<button class="bd ${st.lvN ? "" : "lock"}" data-bd="${b.id}"><span class="b-medal" style="${medal(b, st)}"><span>${b.e}</span>${st.lvN ? `<em>${st.lvN}</em>` : ""}</span>${esc(b.t)}<span class="b-bar"><i style="width:${st.next ? Math.round((st.v - st.prev) / (st.next - st.prev) * 100) : 100}%"></i></span></button>`).join("")}</div>
       ${list("Вчитися", [["levels", "📘", "Уроки A1–C2"], ["today", "📅", "Мій день"], ["teacher", "👩‍🏫", "Уроки з тічером"], ["phrases", "🧩", "Фрази цілком"], ["review", "🔁", "Повторення"]])}
       ${list("Грати й практикуватись", [["play", "🎮", "Грати в місті"], ["chat", "💬", "Практика й чат"], ["hear", "🎧", "Слухати"], ["bank", "📚", "Банк слів"]])}
       ${list("Я", [["account", "👤", "Акаунт"], ["settings", "⚙️", "Налаштування"], ["help", "📖", "Довідка"], ["start", "❓", "Як почати"]])}`;
+    let k = 0; const bub = host.querySelector(".pf-bub");
+    const talk = () => { const t = HELLO[k++ % HELLO.length]; bub.textContent = t; bub.classList.add("on"); clearTimeout(talk.t); talk.t = setTimeout(() => bub.classList.remove("on"), 3200);
+      try { if (A.BUDDY && A.BUDDY.say) A.BUDDY.say(t); } catch (e) {} try { A.HERO3D && A.HERO3D.wave && A.HERO3D.wave(); } catch (e) {} };
+    host.onclick = e => { if (e.target.closest(".pf-pet")) return talk(); const bd = e.target.closest("[data-bd]"); if (bd) return bdOpen(bd.dataset.bd);
+      if (e.target.closest("[data-bd-top]")) return host.querySelector(".bd-grid").scrollIntoView({ behavior: "smooth", block: "center" }); };
+    setTimeout(() => { if (host.isConnected && location.hash === "#all") { const t = HELLO[0]; bub.textContent = t; bub.classList.add("on"); setTimeout(() => bub.classList.remove("on"), 3000); } }, 700);
   };
 
   /* ---------- character picker: group tabs ---------- */
