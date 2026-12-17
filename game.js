@@ -170,7 +170,7 @@
     const recommended = (() => { for (const q of allUnitQuests()) if (q.units.some(u => unitStars(u) < 1)) return q; return null; })();
     for (const q of quests) {
       if (q.kind === "unit") { const s = questStars(q), max = q.units.length * 3, done = qDone(q), open = qOpen(q), next = open && !done;
-        q.icon = done ? (s === max ? "★" : "✓") : open ? String(q.n) : "🔒"; const lv = DIST[q.b.blk.join(",")]; q.color = done ? "#fbbf24" : next ? (LCOL[lv] || "#f472b6") : "#6b7280"; q.ink = next ? (LINK[lv] || "#fff") : done ? "#1b1530" : "#e5e7eb"; q.glow = next; q.big = next;
+        q.icon = done ? (s === max ? "★" : "✓") : open ? String(q.n) : "🔒"; const lv = DIST[q.b.blk.join(",")]; q.color = done ? "#fbbf24" : next ? (LCOL[lv] || "#f472b6") : "#6b7280"; q.ink = next ? (LINK[lv] || "#fff") : done ? "#1b1530" : "#e5e7eb"; q.glow = next; q.big = next; { const SU = (A.S && A.S.units) || {}; q.lit = new Set(q.units.filter(t => t.unit && (SU[t.unit.id] || {}).best >= 70).map(t => t.unit.id)).size; } // lesson.js: a passed lesson lights its stage
         q.label = `${q.lvl} · етап ${q.n} · завдання ${q.units[0].n}–${q.units[q.units.length - 1].n}` + ` · ${q.units.filter(u => unitStars(u) >= 1).length}/${q.units.length}` + (done ? " ✓" : open ? "" : " · закрито"); }
       else { q.icon = { review: "↻", wordquiz: "Aa", verbs: "V", cards: "▦", weak: "↑", chat: "💬", listen: "🎧", speak: "🎤", songs: "♪", courses: "📚" }[q.act] || "•"; q.color = LCOL[DIST[q.b.blk.join(",")]]; q.label = q.label0 || (q.label0 = q.label); }
       q.hover = hover === q; out.push(q);
@@ -378,7 +378,7 @@
     const u = nextUnit(q), lvl = q.lvl, name = NAMES[q.b.id % NAMES.length], [en, uk] = GREET[lvl] || GREET.A2;
     const list = q.units.map(x => { const ok = taskOpen(x), dn = unitStars(x) >= 1; return `<button class="gq-unit ${x === u ? "cur" : ""} ${ok ? "" : "lock"} ${dn ? "done" : ""}" data-u="${esc(x.id)}"><i class="gq-n" style="background:${dn ? "#fbbf24" : ok ? LCOL[lvl] : "#4b5563"};color:${dn ? "#1b1530" : ok ? (LINK[lvl] || "#fff") : "#d1d5db"}">${dn ? "✓ " + x.n : x.n}</i><span><small>${esc(x.kind)}</small>${esc(x.title)}</span><b>${ok ? "★".repeat(unitStars(x)) + "☆".repeat(3 - unitStars(x)) : "🔒"}</b></button>`; }).join("");
     showPanel(npcHead(name, en, uk, LCOL[lvl]) + `<div class="gq-tag">${esc(lvl)} · етап ${q.n} · завдання ${q.units[0].n}–${q.units[q.units.length - 1].n} з ${(TASKS[lvl] || []).length}</div><div class="gq-units">${list}</div>
-      <div class="gq-row"><button class="btn accent" id="gPlay">Почати завдання ${u.n}</button><button class="btn ghost" id="gLesson">Відкрити урок</button></div>`);
+      <div class="gq-row"><button class="btn accent" id="gPlay">Почати завдання ${u.n}</button><button class="btn ghost" id="gLesson">💡 Урок цієї теми</button></div>`);
     wantTask = null; setTimeout(() => panel.querySelector(".gq-unit.cur")?.scrollIntoView({ block: "nearest" }), 50);
     let cur = u; panel.querySelectorAll(".gq-unit").forEach(b => b.onclick = () => { const t = q.units.find(x => x.id === b.dataset.u); if (!taskOpen(t)) { toast(`Завдання ${t.n} відкриється, коли пройдеш ${t.n - 1}`); return; } panel.querySelectorAll(".gq-unit").forEach(x => x.classList.remove("cur")); b.classList.add("cur"); cur = q.units.find(x => x.id === b.dataset.u); $("#gPlay", panel).textContent = `Почати завдання ${cur.n}`; $("#gLesson", panel).style.display = cur.unit ? "" : "none"; });
     $("#gLesson", panel).style.display = cur.unit ? "" : "none";

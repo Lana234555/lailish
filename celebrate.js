@@ -22,6 +22,7 @@
     if (s.rank > p.rank && A.ECON) return big("👑", "Новий ранг!", `Тепер ти ${A.ECON.rankName(s.rank)}. Відкрилися нові речі й персонажі.`, ["A new rank! You are amazing!", "Новий ранг! Ти неймовірна!"]);
     if (s.coins - p.coins >= 100 && s.stars > p.stars) return big("🏆", "Рівень пройдено!", "Усі завдання рівня в місті виконано. +100 🪙", ["You finished the whole level! Incredible!", "Ти пройшла цілий рівень!"]);
     if (s.tests > p.tests) return big("🎓", "Тест пройдено!", "Ти добре склала тест рівня. Так тримати!", ["You passed the test! I'm so proud of you!", "Тест складено!"]);
+    if (s.units > p.units && document.body.classList.contains("lsn-open")) return; // lesson.js shows its own result screen
     if (s.units > p.units) return big("📘", "Урок пройдено!", "Урок зараховано в прогрес курсу.", ["Lesson complete! Great work!", "Урок пройдено! Чудова робота!"]);
     if (s.goal && !p.goal) return big("🎯", "Мету на день виконано!", "Ти повторила всі слова на сьогодні.", ["Daily goal done! Fantastic!", "Мету на день виконано!"]);
     if (s.stars > p.stars) small(s.stars - p.stars);

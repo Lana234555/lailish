@@ -490,12 +490,14 @@ window.makeCity = function (cv) {
       const bob = Math.sin(t * 3 + (m.x + m.y)) * 3, y = p[1] - 6 + bob, r = m.big ? 15 : 12;
       cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(p[0], p[1] + 2, r * .7, r * .25, 0, 0, 7); cx.fill();
       cx.strokeStyle = "rgba(255,255,255,.5)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(p[0], y); cx.stroke();
+      if (m.lit) { const lg = cx.createRadialGradient(p[0], p[1] + 18, 3, p[0], p[1] + 18, 74); lg.addColorStop(0, "rgba(255,214,130,.55)"); lg.addColorStop(.45, "rgba(255,190,90,.22)"); lg.addColorStop(1, "rgba(255,180,80,0)"); cx.fillStyle = lg; cx.beginPath(); cx.arc(p[0], p[1] + 18, 74, 0, 7); cx.fill(); } // lesson.js: passed lessons light their stage
       if (m.glow) { cx.shadowColor = m.color; cx.shadowBlur = 16; }
       cx.fillStyle = m.color; cx.beginPath(); cx.arc(p[0], y - r, r, 0, 7); cx.fill(); cx.shadowBlur = 0;
       cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 2; cx.stroke();
       cx.fillStyle = m.ink || "#1b1530"; cx.font = `700 ${r * 1.15}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.icon, p[0], y - r + 1);
       if (m.label && (m.hover || cam.z > 1.7)) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
         cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(20,18,36,.78)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
+      if (m.lit) { const bx = p[0] + r * .95, by = y - r * 1.75; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
       m.sx = p[0]; m.sy = y - r;
     }
     function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }

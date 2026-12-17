@@ -1,0 +1,432 @@
+/* lesson.js — step-by-step lessons in Lailish's own look (Lana 12-17: as clear as the big apps, but NOT copied).
+   Idea: every lesson is a house on the level's night street. Answer right and its windows light up.
+   1) Level street (phone level page): districts = grammar groups (neon number sign), houses on both sides of a dashed
+      street, lit windows = done, the character stands at «ти тут». Tap a house → glass card → «Засвітити будинок».
+   2) Player (everywhere): street lamps light up as progress, the character asks every task in a speech bubble and answers
+      it (voice), glass pill answers with gradient/neon glow, own soft e-piano sounds, mistakes come back once at the end.
+      Result = the house lights up window by window. Score = first-try answers, so a unit is «пройдено» (best ≥ 70) only by real work.
+   A.LESSON = { open(unitId), steps(unit), house() } · [data-lesson="unit-id"] buttons open the player. */
+(() => {
+  const A = window.APP; if (!A) return;
+  const esc = A.esc, PH = "(max-width: 720px)", phone = () => matchMedia(PH).matches;
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const norm = s => (A.norm ? A.norm(s) : String(s).toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim());
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const LVC = { A1: "#facc15", A2: "#fb923c", B1: "#ef4444", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
+  const LVI = { A1: "#3a2c00", A2: "#3b1600", B1: "#fff", B2: "#fff", C1: "#fff", C2: "#fff" };
+  const S = () => A.S;
+  const best = id => ((S().units || {})[id] || {}).best;
+  const done = id => (best(id) || 0) >= 70;
+  const say = t => { try { if (!(window.isMuted && window.isMuted())) A.speak(t); } catch (e) {} };
+
+  /* ---------- own UI sounds (Web Audio, nothing copied) ---------- */
+  let ac = null;
+  const sndOn = () => { try { return localStorage.getItem("lana-lsnd") !== "0" && !(window.isMuted && window.isMuted()); } catch (e) { return true; } };
+  const ctx = () => { if (!sndOn()) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch (e) { return null; } };
+  function tone(f, t0, dur, vol, type = "sine", to) {
+    const c = ctx(); if (!c) return; const t = c.currentTime + t0, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur * .8);
+    lp.type = "lowpass"; lp.frequency.value = 5200; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  const SND = {
+    tap: () => tone(1320, 0, .06, .05, "triangle"),
+    ok: () => { [659.25, 987.77].forEach((f, k) => { tone(f, k * .08, .5, .09, "sine"); tone(f * 2.003, k * .08, .25, .025, "triangle"); }); tone(1975.5, .16, .4, .02, "sine"); },
+    no: () => { tone(392, 0, .22, .07, "triangle", 370); tone(311.1, .14, .4, .07, "triangle", 294); },
+    pair: () => tone(1046.5 + Math.random() * 200, 0, .14, .07, "triangle"),
+    combo: () => [659.25, 783.99, 987.77, 1318.5].forEach((f, k) => { tone(f, k * .07, .45, .07, "sine"); tone(f * 2, k * .07, .2, .02, "triangle"); }),
+    done: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => tone(f, k * .11, .35, .1, "triangle")); [523.25, 659.25, 783.99].forEach(f => tone(f, .5, 1.1, .05, "sine")); tone(2093, .55, .6, .02, "sine"); }
+  };
+
+  /* ---------- steps from a unit ---------- */
+  function wordSteps(unit) {
+    const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,]/)[0].trim()]);
+    const isKnown = en => { try { return window.isKnown ? window.isKnown(en) : false; } catch (e) { return false; } };
+    const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
+    const pickW = shuffle(pool).slice(0, 3), out = [];
+    pickW.forEach(([en, uk], i) => {
+      const others = shuffle(all.filter(w => w[0] !== en)).slice(0, 2);
+      if (others.length < 2) return;
+      if (i < 2) out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
+      else out.push({ k: "wordrev", en, uk, o: shuffle([en, ...others.map(w => w[0])]), a: en, say: en });
+    });
+    return out;
+  }
+  const morph = w => { if (/\s/.test(w) || w.length < 2) return []; const v = /s$/.test(w) ? [w.replace(/e?s$/, "")] : [w + (/(sh|ch|x|o)$/.test(w) ? "es" : "s")]; if (/^[a-z]+$/.test(w) && !/(ed|ing|s)$/.test(w) && w.length > 2) v.push(w.replace(/e$/, "") + "ing"); if (w === "do") v.push("does", "did"); if (w === "does") v.push("do", "did"); if (/^(is|are|am)$/.test(w)) v.push("is", "are", "am", "be"); if (/^(was|were)$/.test(w)) v.push("was", "were"); return v; };
+  function gapSteps(x) {
+    const listed = ((x.q || "").match(/\((?:слова|words?)\s*:\s*([^)]*)\)/i) || [])[1], given = listed ? listed.split(",").map(w => w.trim()).filter(Boolean) : [];
+    const label = listed ? (x.q || "").replace(/\s*\([^)]*\)\s*\.?$/, "").trim() || "Заповни пропуски" : x.q;
+    const items = (x.items || []).slice(0, 4), allAns = (x.items || []).flatMap(s => (s.match(/\{([^}]*)\}/g) || []).map(m => m.slice(1, -1).split("/")[0]));
+    return items.map(s => {
+      const blanks = (s.match(/\{([^}]*)\}/g) || []).map(m => m.slice(1, -1).split("/"));
+      if (!blanks.length) return null;
+      const right = blanks.map(b => b[0]), lowR = new Set(blanks.flat().map(w => w.toLowerCase()));
+      const dis = shuffle([...new Set([...given, ...allAns, ...right.flatMap(morph)])].filter(w => w && !lowR.has(w.toLowerCase()) && !/\s/.test(w) === !/\s/.test(right[0]))).slice(0, Math.max(2, 5 - right.length));
+      return { k: "gap", q: label, s, blanks, bank: shuffle([...right, ...dis]), say: s.replace(/\{([^}]*)\}/g, (m, a) => a.split("/")[0]).replace(/\s*\([^)]*\)\s*$/, "") };
+    }).filter(Boolean);
+  }
+  function build(unit) {
+    const ex = unit.ex || [], steps = [];
+    steps.push(...wordSteps(unit));
+    const m = ex.find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) steps.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5) });
+    ex.filter(x => x.t === "gap").forEach(x => steps.push(...gapSteps(x)));
+    ex.filter(x => x.t === "choice").forEach(x => (x.items || []).slice(0, 3).forEach(([q, o, a]) => steps.push({ k: "choice", q: q || x.q, h: x.q, o, a: o[a], say: q && q.includes("_") ? q.replace(/_{2,}/, o[a]) : "" })));
+    ex.filter(x => x.t === "order").forEach(x => (x.items || []).filter(([sc]) => sc.includes(" / ")).slice(0, 2).forEach(([sc, ans]) => steps.push({ k: "order", tiles: shuffle(sc.split(" / ")), a: ans, say: ans })));
+    (unit.test || []).forEach(([q, o, a]) => steps.push({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
+    return steps.slice(0, 18);
+  }
+
+  /* ---------- Lailish look: night houses that light up ---------- */
+  // isometric house: lit = 0..1 share of windows on, state: done / cur / next
+  function house(seed, state, lit, big) {
+    const h = 44 + (seed * 37 % 4) * 9, roof = seed % 3, cols = 2, rows = Math.max(2, Math.floor((h - 12) / 15));
+    const W = [], L = big ? 1 : 0; let n = 0, tot = cols * rows * 2;
+    const win = (pts, k) => { const on = n++ < Math.round(tot * lit); return `<polygon class="hw${on ? " on" : ""}" style="--d:${(k * .13).toFixed(2)}s" points="${pts}"/>`; };
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = 30 + c * 13, y = 102 + (x - 24) * .5 - h + 9 + r * 15; W.push(win(`${x},${y} ${x + 8},${y + 4} ${x + 8},${y + 12} ${x},${y + 8}`, r * 4 + c)); }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = 66 + c * 13, y = 120 - (x - 60) * .5 - h + 9 + r * 15; W.push(win(`${x},${y} ${x + 8},${y - 4} ${x + 8},${y + 4} ${x},${y + 8}`, r * 4 + c + 2)); }
+    const t = 102 - h, top = roof === 0 ? `<polygon class="hr" points="24,${t} 60,${t - 18} 96,${t} 60,${t + 18}"/><rect class="hr2" x="52" y="${t - 16}" width="16" height="10" rx="2"/>`
+      : roof === 1 ? `<polygon class="hr" points="24,${t} 60,${t + 18} 60,${t - 14} 42,${t - 23}"/><polygon class="hr2" points="60,${t + 18} 96,${t} 78,${t - 23} 60,${t - 14}"/>`
+      : `<polygon class="hr" points="24,${t} 60,${t - 18} 96,${t} 60,${t + 18}"/><line class="ha" x1="70" y1="${t - 4}" x2="70" y2="${t - 26}"/><circle class="hb" cx="70" cy="${t - 27}" r="2.6"/>`;
+    return `<svg class="hs ${state}" viewBox="0 ${t - 32} 120 ${158 - t}" aria-hidden="true"><ellipse class="hg" cx="60" cy="121" rx="46" ry="12"/>
+      <polygon class="hl" points="24,${t} 60,${t + 18} 60,120 24,102"/><polygon class="hrt" points="60,${t + 18} 96,${t} 96,102 60,120"/>${top}${W.join("")}
+      <polygon class="hdoor" points="64,118 72,114 72,101 64,105"/></svg>`;
+  }
+  const LAMP = on => `<i class="lm${on ? " on" : ""}"><b></b></i>`;
+  const ASK = { word: ["What does it mean?", "Що означає?"], wordrev: ["How do you say it?", "Як сказати англійською?"], choice: ["Pick the right one!", "Обери відповідь"], gap: ["Fill the gaps!", "Заповни пропуски"], order: ["Build the sentence!", "Склади речення"], match: ["Find the pairs!", "Знайди пари"] };
+  const HAPPY = [["Nice one!", "Влучно!"], ["Yes! The window is lit!", "Так! Вікно засвітилось!"], ["Great job!", "Чудово!"], ["You got it!", "Саме так!"], ["Perfect!", "Ідеально!"]];
+  const OOPS = [["Almost! Look:", "Майже! Дивись:"], ["Not this time. Here it is:", "Цього разу ні. Ось як:"]];
+
+  /* ---------- player ---------- */
+  let L = null;
+  function open(id) {
+    const f = A.findUnit(id); if (!f) return;
+    const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; }
+    L = { f, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: f.idx + 3 };
+    let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
+    o.style.setProperty("--lc", LVC[f.level.id] || "#a78bfa"); o.style.setProperty("--li", LVI[f.level.id] || "#fff");
+    document.body.classList.add("lsn-open"); o.className = "on";
+    S().units[id] = S().units[id] || {}; S().lastUnit = id; A.persist();
+    draw();
+  }
+  function close() { const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
+  // the city: every course unit has buildings (stages) in its level's district
+  function cityTask(uid, lvl) { const T = (A.GAME && A.GAME.tasks && A.GAME.tasks()) || {}; const ts = T[lvl] || []; return uid ? ts.find(t => t.unit && t.unit.id === uid) : (ts.find(t => A.GAME.unitStars(t) < 1) || ts[0]); }
+  function toCity(uid, lvl) { const t = cityTask(uid, lvl); const go = () => { try { if (t) A.GAME.openTask(t.id); } catch (e) {} }; if (L) close(); if ((A.route() || {}).view === "play") go(); else { A.go("play"); setTimeout(go, 700); } }
+  const cur = () => L.steps[L.queue[L.i]];
+  const mas = cls => A.MASCOT ? A.MASCOT.svg("robot " + (cls || "")) : "";
+  const skyline = () => `<div class="ls-sky" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="--h:${30 + (k * 53 % 70)}px;--w:${22 + (k * 31 % 26)}px"></i>`).join("")}</div>`;
+  function lamps() { return L.steps.map((_, k) => LAMP(L.solved[k])).join(""); }
+  function bubble(en, uk, mood) { return `<div class="ls-who ${mood || ""}"><div class="ls-av">${mas()}</div><div class="ls-bub"><b>${esc(en)}</b><span class="tuk">${esc(uk)}</span></div></div>`; }
+  function draw() {
+    const o = document.getElementById("lsn"), s = cur(); L.sel = null; L.locked = false;
+    const blank = q => esc(q).replace(/_{2,}/g, '<span class="ls-blank"></span>');
+    let body = "", label = "";
+    if (s.k === "word") body = `<div class="ls-card"><button class="ls-hear" data-say="${esc(s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div></div>${opts(s.o)}`;
+    if (s.k === "wordrev") body = `<div class="ls-card"><div class="ls-big uk">${esc(s.uk)}</div></div>${opts(s.o)}`;
+    if (s.k === "choice") { if (!s.test && s.h) label = s.h; body = `<div class="ls-card ls-q">${s.q && /[A-Za-z]/.test(s.q) ? `<button class="ls-hear sm" data-say="${esc(s.say || s.q.replace(/_{2,}/g, "…"))}" aria-label="Послухати">${spk()}</button>` : ""}<span>${blank(s.q)}</span></div>${opts(s.o)}`; }
+    if (s.k === "gap") { label = s.q; L.fill = s.blanks.map(() => null); body = `<div class="ls-card ls-gapq">${gapHtml(s)}</div><div class="ls-bank">${s.bank.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
+    if (s.k === "order") { L.line = []; body = `<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
+    if (s.k === "match") { L.m = { l: null, r: null, ok: 0 }; const R = shuffle(s.pairs.map((p, j) => [p[1], j]));
+      body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
+    const again = L.i >= L.steps.length, ask = ASK[s.k] || ASK.choice;
+    o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span><button class="ls-snd" data-lsnd aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔈"}</button></div>
+      <div class="ls-body">${bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
+      <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
+    if (s.k === "word") setTimeout(() => say(s.en), 250);
+    if (s.k === "match") o.querySelector(".ls-foot").innerHTML = `<p class="ls-tip">Торкнись слова, потім його пару</p>`;
+  }
+  const spk = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+  const opts = o => `<div class="ls-opts">${o.map((t, j) => `<button class="ls-opt" data-o="${j}"><span>${esc(t)}</span><i class="ls-mark"></i></button>`).join("")}</div>`;
+  function gapHtml(s) { let b = -1; return s.s.split(/(\{[^}]*\})/).map(p => p.startsWith("{") ? (b++, `<button class="ls-slot${L.fill[b] != null ? " full" : ""}" data-slot="${b}">${L.fill[b] != null ? esc(s.bank[L.fill[b]]) : "&nbsp;"}</button>`) : esc(p)).join(""); }
+  function ready(v) { const b = document.querySelector("#lsn [data-lcheck]"); if (b) b.disabled = !v; }
+
+  function bind(o) {
+    o.addEventListener("click", e => {
+      const t = e.target;
+      if (t.closest("[data-lx]")) { if (!L || L.i === 0 || confirm("Вийти з уроку? Прогрес цього уроку не збережеться.")) close(); return; }
+      if (t.closest("[data-lsnd]")) { const on = !sndOn(); try { localStorage.setItem("lana-lsnd", on ? "1" : "0"); } catch (er) {} t.closest("[data-lsnd]").textContent = on ? "🔊" : "🔈"; if (on) SND.tap(); return; }
+      const h = t.closest("[data-say]"); if (h) { say(h.dataset.say); h.classList.add("pulse"); setTimeout(() => h.classList.remove("pulse"), 900); return; }
+      if (t.closest("[data-lnext]")) { next(); return; }
+      if (t.closest("[data-lfin]")) { const lv = L && L.f.level.id; close(); if (lv) A.go(lv); return; }
+      if (t.closest("[data-lredo]")) { open(L.f.unit.id); return; }
+      if (!L || L.locked) return; const s = cur();
+      const op = t.closest(".ls-opt"); if (op) { o.querySelectorAll(".ls-opt").forEach(x => x.classList.toggle("sel", x === op)); L.sel = +op.dataset.o; SND.tap(); ready(true); return; }
+      const tile = t.closest(".ls-tile");
+      if (tile && tile.closest(".ls-bank") && !tile.classList.contains("used")) { const j = +tile.dataset.t;
+        if (s.k === "gap") { const e2 = L.fill.indexOf(null); if (e2 < 0) return; L.fill[e2] = j; }
+        if (s.k === "order") L.line.push(j);
+        tile.classList.add("used"); SND.tap(); redrawLine(); return; }
+      const slot = t.closest(".ls-slot"); if (slot && s.k === "gap") { const k = +slot.dataset.slot; if (L.fill[k] == null) return; o.querySelector(`.ls-bank .ls-tile[data-t="${L.fill[k]}"]`).classList.remove("used"); L.fill[k] = null; redrawLine(); return; }
+      if (tile && s.k === "order") { const j = +tile.dataset.t; L.line = L.line.filter(x => x !== j); o.querySelector(`.ls-bank .ls-tile[data-t="${j}"]`).classList.remove("used"); redrawLine(); return; }
+      const mt = t.closest(".ls-mt"); if (mt && s.k === "match" && !mt.classList.contains("gone")) matchTap(mt);
+      if (t.closest("[data-lcheck]")) check();
+    });
+    document.addEventListener("keydown", e => {
+      if (!L || !document.body.classList.contains("lsn-open")) return;
+      const o2 = document.getElementById("lsn");
+      if (e.key === "Enter") { const b = o2.querySelector("[data-lnext], [data-lfin]") || o2.querySelector("[data-lcheck]:not([disabled])"); if (b) { e.preventDefault(); b.click(); } }
+      if (/^[1-6]$/.test(e.key)) { const b = o2.querySelectorAll(".ls-opt")[+e.key - 1]; if (b) b.click(); }
+      if (e.key === "Escape") o2.querySelector("[data-lx]").click();
+    });
+  }
+  function redrawLine() {
+    const o = document.getElementById("lsn"), s = cur();
+    if (s.k === "gap") { o.querySelector(".ls-gapq").innerHTML = gapHtml(s); ready(L.fill.every(v => v != null)); }
+    if (s.k === "order") { o.querySelector(".ls-line").innerHTML = L.line.map(j => `<button class="ls-tile" data-t="${j}">${esc(s.tiles[j])}</button>`).join(""); ready(L.line.length === s.tiles.length); }
+  }
+  function matchTap(b) {
+    const o = document.getElementById("lsn"), s = cur(), side = b.dataset.ml != null ? "l" : "r";
+    o.querySelectorAll(`[data-m${side}]`).forEach(x => x.classList.toggle("sel", x === b)); L.m[side] = b; SND.tap();
+    if (L.m.l && L.m.r) {
+      const a = L.m.l, c = L.m.r; L.m.l = L.m.r = null;
+      if (a.dataset.ml === c.dataset.mr) { [a, c].forEach(x => { x.classList.remove("sel"); x.classList.add("ok"); setTimeout(() => x.classList.add("gone"), 420); }); SND.pair(); say(s.pairs[+a.dataset.ml][0] + " " + s.pairs[+a.dataset.ml][1]); L.m.ok++;
+        if (L.m.ok === s.pairs.length) setTimeout(() => result(!L.m.miss, true), 500); }
+      else { L.m.miss = 1; [a, c].forEach(x => { x.classList.remove("sel"); x.classList.add("no"); setTimeout(() => x.classList.remove("no"), 550); }); SND.no(); }
+    }
+  }
+  function check() {
+    const s = cur(); let ok = false;
+    if (s.k === "word" || s.k === "wordrev" || s.k === "choice") ok = s.o[L.sel] === s.a;
+    if (s.k === "gap") ok = L.fill.every((j, k) => s.blanks[k].some(a => norm(a) === norm(s.bank[j])));
+    if (s.k === "order") ok = norm(L.line.map(j => s.tiles[j]).join(" ")) === norm(s.a);
+    result(ok);
+  }
+  function result(ok, matchDone) {
+    const o = document.getElementById("lsn"), s = cur(), qi = L.queue[L.i]; L.locked = true;
+    if (L.first[qi] === undefined) { L.first[qi] = ok; if (ok) L.right++; }
+    if (ok) { L.solved[qi] = 1; L.combo++; } else { L.combo = 0; L.req = L.req || {}; if (!L.req[qi]) { L.req[qi] = 1; L.queue.push(qi); } else L.solved[qi] = 1; }
+    if (s.k === "word" || s.k === "wordrev" || s.k === "choice") o.querySelectorAll(".ls-opt").forEach((x, j) => { x.classList.remove("sel"); if (s.o[j] === s.a) x.classList.add("ok"); else if (j === L.sel) x.classList.add("no"); });
+    if (s.k === "gap") o.querySelectorAll(".ls-slot").forEach((x, k) => x.classList.add(s.blanks[k].some(a => norm(a) === norm(s.bank[L.fill[k]])) ? "ok" : "no"));
+    if (s.k === "order") o.querySelector(".ls-line").classList.add(ok ? "ok" : "no");
+    o.querySelector(".ls-lamps").innerHTML = lamps(); if (ok) { const lm = o.querySelectorAll(".ls-lamps .lm")[qi]; if (lm) lm.classList.add("lmx"); }
+    const cb = o.querySelector(".ls-combo"); cb.textContent = "×" + L.combo; cb.classList.toggle("on", L.combo >= 3);
+    const right = s.k === "gap" ? s.say : s.k === "match" ? "" : s.a;
+    const [en, uk] = ok ? (L.combo >= 3 ? [`${L.combo} in a row!`, `${L.combo} поспіль!`] : pick(HAPPY)) : matchDone ? ["Pairs found!", "Пари знайдено, одну переплутала"] : pick(OOPS);
+    const who = o.querySelector(".ls-who"); who.outerHTML = bubble(en, uk, ok ? "good" : "bad");
+    if (ok) { (L.combo >= 3 && L.combo % 3 === 0 ? SND.combo : SND.ok)(); setTimeout(() => say(s.k !== "match" && s.say ? s.say : en), 200); }
+    else { SND.no(); o.querySelector(".ls-body").classList.add("shake"); setTimeout(() => say(right || en), 350); }
+    const ans = !ok && right ? `<div class="ls-ans on bad"><span>Правильно</span><b>${esc(right)}</b>${L.req[qi] && !L.solved[qi] ? `<small>повернеться в кінці уроку</small>` : ""}</div>` : ok && s.k === "word" ? `<div class="ls-ans on good"><span>${esc(s.en)}</span><b class="tuk">${esc(s.uk)}</b></div>` : `<div class="ls-ans"></div>`;
+    o.querySelector(".ls-foot").innerHTML = `${ans}<button class="ls-check ls-next ${ok ? "good" : "bad"}" data-lnext><span>${ok ? "Далі" : "Зрозуміло, далі"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
+    if (s.k === "word" && ok) try { if (A.addWord && !(window.isKnown && window.isKnown(s.en))) A.addWord(s.en, s.uk, "", true); } catch (e) {}
+  }
+  function next() { L.i++; if (L.i >= L.queue.length) finish(); else draw(); }
+  function finish() {
+    const o = document.getElementById("lsn"), n = L.steps.length, p = Math.round(L.right / n * 100), id = L.f.unit.id, U = S().units[id] = S().units[id] || {}, was = done(id);
+    const sec = Math.round((Date.now() - L.t0) / 1000), mm = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n };
+    if (p >= 70) { const d = A.today(); S().days[d] = S().days[d] || {}; S().days[d].lesson = 1; }
+    try { A.bump("test"); A.bump("ex"); if (A.ANALYSIS) A.ANALYSIS.skill("grammar", L.right, n); } catch (e) {}
+    A.persist(); try { A.refreshChrome(); } catch (e) {}
+    SND.done(); const nu = L.f.level.units[L.f.idx + 1], pass = p >= 70;
+    o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
+      <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm">${mas()}</div></div>
+      <div class="ls-sign">${pass ? "Будинок засвічено!" : "Ще кілька вікон"}</div><p class="ls-endp">${pass ? (was ? "Ти пройшла тему ще раз, і вона краще запам'яталась." : "Тема зарахована в прогрес курсу. На вулиці стало світліше.") : "Щоб засвітити будинок, потрібно 70% правильних відповідей з першої спроби."}</p>
+      <div class="ls-stats"><div style="--c:#5eead4"><b>${p}%</b><span>з першої спроби</span></div><div style="--c:#facc15"><b>${L.right}/${n}</b><span>вікон світиться</span></div><div style="--c:#f472b6"><b>${mm}</b><span>час</span></div></div>
+      <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}<button class="ls-ghost" data-city="${esc(id)}" data-lvl="${esc(L.f.level.id)}">${pass ? "🏙 Подивитись у місті" : "🏙 Пограти в місті на цю тему"}</button><button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
+    setTimeout(() => say(pass ? pick(["You lit up the house! Great work!", "Lesson complete! The street is brighter now!"]) : "Good try! Let's light it up next time."), 500);
+  }
+
+  /* ---------- level street (phone level page) ---------- */
+  function pathHtml(id) {
+    const l = A.C.levels.find(x => x.id === id); if (!l) return "";
+    const us = l.units, dn = us.filter(u => done(u.id)).length, curU = us.find(u => !done(u.id));
+    const gr = [...document.querySelectorAll("#view .ggroup")].map(g => ({ name: g.querySelector("h2").textContent, desc: (g.querySelector(".gd") || {}).textContent || "", ids: [...g.querySelectorAll(".unit-card")].map(c => c.dataset.go.slice(2)) }));
+    let k = 0;
+    return `<div class="lp" style="--lc:${LVC[id]};--li:${LVI[id]}">
+      <div class="lp-head"><div><span class="lp-chip">${id}</span><h1>${esc(l.title)}</h1></div><button class="lp-test" data-city="" data-lvl="${id}">🏙 Район у місті</button></div>
+      <div class="lp-sum"><div class="lp-win">${us.map(u => `<i class="${done(u.id) ? "on" : ""}"></i>`).join("")}</div><span><b>${dn}</b> з ${us.length} будинків світиться</span></div>
+      ${gr.map((g, gi) => `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div><button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
+        <div class="lp-road">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid);
+          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", d ? 1 : isC ? .35 : (b || 0) / 100)}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b></span>${isC ? `<span class="lp-mas">${mas()}</span>` : ""}</button>`; }).join("")}</div></section>`).join("")}
+      <div class="lp-trophy"><span>🎓</span><b>Кінець вулиці ${id}</b><small>Тест рівня відкриє наступний район</small><button class="ls-check" data-go="test-${id}"><span>Пройти тест</span></button></div></div>`;
+  }
+  function nodeSheet(uid) {
+    const f = A.findUnit(uid); if (!f) return; const u = f.unit, b = best(uid), n = build(u).length, d = done(uid);
+    let m = document.getElementById("lpSheet"); if (!m) { m = document.createElement("div"); m.id = "lpSheet"; document.body.appendChild(m); m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-lpx]")) m.className = ""; if (e.target.closest("[data-go], [data-lesson]")) m.className = ""; if (e.target.closest("[data-go]")) A.go(e.target.closest("[data-go]").dataset.go); }); }
+    m.style.setProperty("--lc", LVC[f.level.id]); m.style.setProperty("--li", LVI[f.level.id]);
+    m.innerHTML = `<div class="lps"><button class="lps-x" data-lpx aria-label="Закрити">✕</button><div class="lps-top"><div class="lps-h">${house(f.idx + 3, d ? "done" : "cur", d ? 1 : (b || 0) / 100 || .2, 1)}</div><div><span class="lp-chip">${f.level.id} · будинок ${f.idx + 1}</span><h2>${esc(u.title)}</h2><p class="tuk">${esc(u.uk || "")}</p></div></div>
+      <div class="lps-meta"><span>🪟 ${n} вікон-завдань</span><span>⏱ ~${Math.max(3, Math.round(n * .3))} хв</span>${b != null ? `<span>${d ? "💡" : "🌙"} ${b}%</span>` : ""}</div>
+      <button class="ls-check" data-lesson="${esc(uid)}"><span>${d ? "Зайти ще раз" : b != null ? "Засвітити до кінця" : "Засвітити будинок"}</span></button>
+      <button class="lps-city" data-city="${esc(uid)}" data-lvl="${f.level.id}"><span>🏙</span><span><b>Цей будинок у місті</b><small>${d ? "Він уже світиться в районі " + f.level.id : "Засвітиться, коли пройдеш урок"} · ігри на цю тему</small></span></button>
+      <div class="lps-more"><button data-go="u-${esc(uid)}--text">📖 Текст</button><button data-go="u-${esc(uid)}--vocab">🔤 Слова</button><button data-go="u-${esc(uid)}--grammar">📘 Правило</button></div></div>`;
+    requestAnimationFrame(() => m.className = "on");
+  }
+
+  /* ---------- hooks: replace phone level page, add start buttons ---------- */
+  const view = document.getElementById("view");
+  function enhance() {
+    const r = A.route ? A.route() : {};
+    if (r.view === "level" && phone() && view && !view.querySelector(".lp") && view.querySelector(".ggroup")) {
+      const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); }
+    }
+    if (r.view === "unit" && view && !view.querySelector(".ls-startcard") && view.querySelector(".unit-head")) {
+      const f = A.findUnit(r.id); if (!f) return; const b = best(r.id);
+      view.querySelector(".unit-head").insertAdjacentHTML("afterend", `<button class="ls-startcard" data-lesson="${esc(r.id)}" style="--lc:${LVC[f.level.id]};--li:${LVI[f.level.id]}"><span class="i">${house(f.idx + 3, b >= 70 ? "done" : "cur", b >= 70 ? 1 : (b || 0) / 100 || .3)}</span><span><b>${b >= 70 ? "Зайти в урок ще раз" : "Засвітити будинок уроку"}</b><small>${build(f.unit).length} завдань по одному${b != null ? ` · найкраще ${b}%` : ""}</small></span></button>`);
+    }
+  }
+  if (view) new MutationObserver(() => enhance()).observe(view, { childList: true });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-lesson]"); if (b) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; open(b.dataset.lesson); return; }
+    const n = e.target.closest("[data-lp]"); if (n) { SND.tap(); nodeSheet(n.dataset.lp); }
+    const c = e.target.closest("[data-city]"); if (c) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; toCity(c.dataset.city, c.dataset.lvl); }
+    const gl = e.target.closest("#gLesson"); if (gl) { const cu = document.querySelector(".gq-unit.cur"), uid = cu && cu.dataset.u.split(":")[0]; if (uid && A.findUnit(uid)) { e.preventDefault(); e.stopPropagation(); open(uid); } }
+  }, true);
+  matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => { try { if ((A.route() || {}).view === "level") A.render(); } catch (e) {} });
+  enhance();
+
+  /* ---------- styles ---------- */
+  const css = document.createElement("style"); css.id = "lessonCss"; css.textContent = `
+  #lsn { display: none; }
+  #lsn.on { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 400; color: #fff; font-family: var(--f-ui, system-ui); overflow: hidden;
+    background: radial-gradient(90% 50% at 85% 0%, rgba(167,139,250,.28), transparent 60%), radial-gradient(70% 40% at 0% 30%, rgba(94,234,212,.12), transparent 60%), linear-gradient(180deg, #141230, #0d0c1f 75%); animation: lsIn .3s ease; }
+  @keyframes lsIn { from { opacity: 0; transform: scale(.98); } }
+  body.lsn-open { overflow: hidden; } body.lsn-open #mBar { display: none !important; }
+  .ls-sky { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; display: flex; align-items: flex-end; gap: 4px; padding: 0 6px; opacity: .55; pointer-events: none; z-index: 0; }
+  .ls-sky i { flex: none; width: var(--w); height: var(--h); background: #1b1838; border-radius: 3px 3px 0 0; background-image: radial-gradient(circle, rgba(255,210,122,.9) 1.2px, transparent 1.8px); background-size: 8px 10px; background-position: 2px 4px; }
+  #lsn > *:not(.ls-sky) { position: relative; z-index: 1; }
+  .ls-top { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 4px; max-width: 680px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  .ls-x, .ls-snd { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); font-size: 15px; cursor: pointer; backdrop-filter: blur(10px); }
+  .ls-lamps { flex: 1; display: flex; align-items: flex-end; gap: 3px; height: 30px; padding: 0 4px; border-bottom: 2px solid rgba(255,255,255,.12); }
+  .lm { flex: 1; height: 100%; position: relative; display: flex; justify-content: center; }
+  .lm::before { content: ""; position: absolute; bottom: 0; width: 2px; height: 70%; background: rgba(255,255,255,.18); border-radius: 2px; }
+  .lm b { position: absolute; top: 2px; width: 9px; height: 9px; border-radius: 50%; background: #26234a; border: 1px solid rgba(255,255,255,.2); transition: .3s; }
+  .lm.on b { background: #ffd27a; border-color: #ffe7b0; box-shadow: 0 0 8px 2px rgba(255,210,122,.8), 0 0 18px 6px rgba(255,210,122,.25); }
+  .lm.lmx b { animation: lmFlash .7s; } @keyframes lmFlash { 0% { transform: scale(.4); } 50% { transform: scale(1.5); } }
+  .ls-combo { flex: none; font-family: var(--f-head, inherit); font-weight: 700; font-size: 15px; color: #f9a8d4; text-shadow: 0 0 6px #f472b6, 0 0 16px rgba(244,114,182,.7); opacity: 0; width: 0; overflow: hidden; transition: .3s; }
+  .ls-combo.on { opacity: 1; width: auto; animation: neonOn .6s; } @keyframes neonOn { 0%, 30%, 60% { opacity: .2; } 15%, 45%, 100% { opacity: 1; } }
+  .ls-body { flex: 1; overflow-y: auto; padding: 12px 18px 16px; max-width: 620px; width: 100%; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+  .ls-body.shake { animation: lsShake .4s; } @keyframes lsShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  .ls-who { display: flex; align-items: flex-end; gap: 8px; }
+  .ls-av { flex: none; width: 62px; height: 62px; } .ls-av svg { width: 100%; height: 100%; }
+  .ls-who.good .ls-av { animation: lsHop .6s; } .ls-who.bad .ls-av { animation: lsTilt .6s; }
+  @keyframes lsHop { 40% { transform: translateY(-12px) rotate(-5deg); } } @keyframes lsTilt { 30% { transform: rotate(-8deg); } 60% { transform: rotate(6deg); } }
+  .ls-bub { position: relative; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 2px; animation: bubIn .35s cubic-bezier(.3,1.4,.5,1); transform-origin: bottom left; }
+  @keyframes bubIn { from { transform: scale(.7); opacity: 0; } }
+  .ls-bub b { font-family: var(--f-head, inherit); font-weight: 600; font-size: 17px; } .ls-bub span { font-size: 13px; color: rgba(255,255,255,.7); }
+  .ls-who.good .ls-bub { border-color: rgba(94,234,212,.6); box-shadow: 0 0 18px rgba(94,234,212,.25); } .ls-who.good .ls-bub b { color: #5eead4; }
+  .ls-who.bad .ls-bub { border-color: rgba(251,146,60,.6); box-shadow: 0 0 18px rgba(251,146,60,.2); } .ls-who.bad .ls-bub b { color: #fdba74; }
+  .ls-card { position: relative; padding: 20px 18px; border-radius: 26px; background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 20px 40px rgba(0,0,0,.25); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .ls-card::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--lc), transparent); }
+  .ls-big { font-family: var(--f-head, inherit); font-size: 30px; font-weight: 500; text-align: center; line-height: 1.2; } .ls-big.uk { font-size: 24px; }
+  .ls-hear { position: relative; width: 70px; height: 70px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #17142b; background: linear-gradient(135deg, #a78bfa, #7dd3fc 55%, #5eead4); box-shadow: 0 8px 24px rgba(125,211,252,.35); flex: none; }
+  .ls-hear svg { width: 30px; height: 30px; }
+  .ls-hear::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(125,211,252,.5); opacity: 0; }
+  .ls-hear.pulse::after { animation: ring .9s ease-out; } @keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+  .ls-hear.sm { width: 42px; height: 42px; } .ls-hear.sm svg { width: 19px; height: 19px; }
+  .ls-q { flex-direction: row; align-items: center; gap: 12px; font-size: 20px; line-height: 1.45; }
+  .ls-q span { flex: 1; }
+  .ls-blank { display: inline-block; width: 54px; height: 1em; border-bottom: 2px dashed var(--lc); margin: 0 4px; vertical-align: -3px; }
+  .ls-opts { display: flex; flex-direction: column; gap: 10px; }
+  .ls-opt, .ls-tile, .ls-mt { font: inherit; color: #fff; cursor: pointer; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); backdrop-filter: blur(10px); transition: transform .12s, background .2s, border-color .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+  .ls-opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px 10px 20px; border-radius: 999px; font-size: 17px; text-align: left; }
+  .ls-opt span { flex: 1; } .ls-opt:active, .ls-tile:active, .ls-mt:active { transform: scale(.97); }
+  .ls-mark { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; }
+  .ls-opt.sel, .ls-mt.sel, .ls-tile.sel { border-color: transparent; background: linear-gradient(#1c1a38, #1c1a38) padding-box, linear-gradient(135deg, #a78bfa, #7dd3fc, #5eead4) border-box; border: 1.5px solid transparent; box-shadow: 0 0 20px rgba(125,211,252,.25); }
+  .ls-opt.sel .ls-mark { border: 0; background: linear-gradient(135deg, #a78bfa, #5eead4); }
+  .ls-opt.ok, .ls-mt.ok { border-color: #5eead4; background: rgba(94,234,212,.14); box-shadow: 0 0 0 1px #5eead4, 0 0 22px rgba(94,234,212,.45); }
+  .ls-opt.ok .ls-mark { border: 0; background: #5eead4; color: #062a24; } .ls-opt.ok .ls-mark::before { content: "✓"; }
+  .ls-opt.no, .ls-mt.no { border-color: #fb923c; background: rgba(251,146,60,.12); box-shadow: 0 0 0 1px #fb923c, 0 0 18px rgba(251,146,60,.3); }
+  .ls-opt.no .ls-mark { border: 0; background: #fb923c; color: #2a1200; } .ls-opt.no .ls-mark::before { content: "✕"; }
+  .ls-mt.no { animation: lsShake .35s; }
+  .ls-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: auto; padding: 18px 0 6px; }
+  .ls-tile { padding: 9px 16px; border-radius: 14px; font-size: 17px; min-height: 44px; }
+  .ls-bank .ls-tile.used { color: transparent; background: rgba(255,255,255,.03); border-style: dashed; pointer-events: none; box-shadow: none; }
+  .ls-line { flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px; min-height: 110px; justify-content: flex-start; }
+  .ls-line:empty::after { content: "Торкайся слів унизу, щоб скласти речення"; color: rgba(255,255,255,.4); font-size: 14px; }
+  .ls-line.ok { box-shadow: 0 0 0 1px #5eead4, 0 0 24px rgba(94,234,212,.35); } .ls-line.no { box-shadow: 0 0 0 1px #fb923c; }
+  .ls-gapq { display: block; font-size: 19px; line-height: 2.4; align-items: stretch; }
+  .ls-slot { font: inherit; font-size: 17px; color: #fff; min-width: 66px; height: 38px; padding: 0 12px; margin: 0 3px; border-radius: 12px; cursor: pointer; vertical-align: middle;
+    border: 1.5px dashed color-mix(in srgb, var(--lc) 80%, #fff); background: color-mix(in srgb, var(--lc) 10%, transparent); }
+  .ls-slot.full { border-style: solid; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.1); }
+  .ls-slot.ok { border-color: #5eead4; background: rgba(94,234,212,.16); box-shadow: 0 0 14px rgba(94,234,212,.4); } .ls-slot.no { border-color: #fb923c; background: rgba(251,146,60,.14); }
+  .ls-match { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ls-match > div { display: flex; flex-direction: column; gap: 10px; }
+  .ls-mt { min-height: 54px; padding: 8px 12px; border-radius: 18px; font-size: 15.5px; }
+  .ls-mt.gone { opacity: .2; pointer-events: none; transition: opacity .4s; box-shadow: none; }
+  .ls-foot { padding: 10px 18px calc(16px + env(safe-area-inset-bottom, 0px)); max-width: 620px; width: 100%; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
+  .ls-ans { display: none; } .ls-ans.on { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border-radius: 18px; background: rgba(13,12,31,.75); backdrop-filter: blur(14px); animation: bubIn .3s; }
+  .ls-ans span { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); } .ls-ans b { font-size: 17px; } .ls-ans small { color: rgba(255,255,255,.5); font-size: 12px; }
+  .ls-ans.bad { border: 1px solid rgba(251,146,60,.5); } .ls-ans.bad b { color: #fdba74; } .ls-ans.good { border: 1px solid rgba(94,234,212,.5); } .ls-ans.good b { color: #5eead4; }
+  .ls-tip { margin: 4px 0; text-align: center; color: rgba(255,255,255,.55); font-size: 14px; }
+  .ls-check { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: 16.5px; font-weight: 700; color: #17142b;
+    background: linear-gradient(135deg, #a78bfa, #7dd3fc 55%, #5eead4); box-shadow: 0 10px 28px rgba(125,211,252,.3), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .12s, filter .2s, opacity .2s; position: relative; overflow: hidden; }
+  .ls-check::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); animation: shine 3.2s ease-in-out infinite; }
+  @keyframes shine { 60%, 100% { left: 120%; } }
+  .ls-check:active:not([disabled]) { transform: scale(.98); }
+  .ls-check[disabled] { opacity: .35; filter: saturate(.4); cursor: default; box-shadow: none; } .ls-check[disabled]::after { display: none; }
+  .ls-check.good { background: linear-gradient(135deg, #5eead4, #7dd3fc); } .ls-check.bad { background: linear-gradient(135deg, #fdba74, #f9a8d4); }
+  .ls-end { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 20px 22px calc(22px + env(safe-area-inset-bottom, 0px)); max-width: 500px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+  .ls-flies { position: absolute; inset: 0; pointer-events: none; } .ls-flies i { position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 8px 2px rgba(255,210,122,.7); animation: fly 3.4s var(--d) ease-in-out infinite; opacity: 0; }
+  @keyframes fly { 30%, 70% { opacity: 1; } 50% { transform: translate(10px, -16px); } }
+  .ls-endh { position: relative; width: 200px; height: 210px; } .ls-endh .hs { width: 100%; height: 100%; }
+  .ls-endm { position: absolute; right: -54px; bottom: 6px; width: 86px; height: 86px; animation: lsHop 1s .9s 2; } .ls-endm svg { width: 100%; height: 100%; }
+  .ls-sign { font-family: var(--f-head, inherit); font-size: 26px; font-weight: 600; color: #fff3d0; text-shadow: 0 0 6px rgba(255,210,122,.9), 0 0 22px rgba(255,170,60,.6); animation: neonOn 1s .6s both; }
+  .ls-endp { margin: 0 0 8px; color: rgba(255,255,255,.72); font-size: 14.5px; max-width: 34ch; }
+  .ls-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-bottom: 14px; }
+  .ls-stats div { padding: 12px 6px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 2px; }
+  .ls-stats b { font-family: var(--f-head, inherit); font-size: 22px; font-weight: 600; color: var(--c); text-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); } .ls-stats span { font-size: 11.5px; color: rgba(255,255,255,.6); }
+  .ls-endb { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .ls-ghost { min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.04); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .ls-startcard { display: flex; align-items: center; gap: 14px; width: 100%; margin: 14px 0 4px; padding: 12px 16px 12px 12px; border-radius: 24px; cursor: pointer; text-align: left; font: inherit; color: #fff;
+    border: 1px solid rgba(255,255,255,.16); background: linear-gradient(135deg, color-mix(in srgb, var(--lc) 22%, rgba(255,255,255,.06)), rgba(255,255,255,.04)); backdrop-filter: blur(14px); }
+  .ls-startcard .i { flex: none; width: 64px; height: 64px; } .ls-startcard .i svg { width: 100%; height: 100%; }
+  .ls-startcard b { display: block; font-size: 16.5px; } .ls-startcard small { color: rgba(255,255,255,.7); font-size: 12.5px; }
+
+  /* houses */
+  .hs { overflow: visible; } .hs .hg { fill: rgba(0,0,0,.35); }
+  .hs .hl { fill: #2b2754; } .hs .hrt { fill: #1f1c40; } .hs .hr { fill: color-mix(in srgb, var(--lc) 75%, #2b2754); } .hs .hr2 { fill: color-mix(in srgb, var(--lc) 45%, #1f1c40); } .hs .ha { stroke: rgba(255,255,255,.4); stroke-width: 1.5; } .hs .hb { fill: #f472b6; }
+  .hs .hw { fill: #15132c; stroke: rgba(255,255,255,.08); stroke-width: .6; } .hs .hdoor { fill: #15132c; }
+  .hs .hw.on { fill: #ffd27a; filter: drop-shadow(0 0 3px rgba(255,200,100,.9)); }
+  .hs.done .hdoor { fill: #ffb44d; }
+  .hs.next { opacity: .78; } .hs.next .hl { fill: #221f44; } .hs.next .hrt { fill: #1a1836; } .hs.next .hr { fill: color-mix(in srgb, var(--lc) 35%, #221f44); }
+  .hs.cur .hw.on { animation: twk 2.4s var(--d) ease-in-out infinite; } @keyframes twk { 50% { fill: #ffe9b8; } }
+  .hs.lighting .hw.on { animation: lightUp .4s calc(var(--d) * 2 + .3s) both; } @keyframes lightUp { from { fill: #15132c; filter: none; } }
+
+  /* level street */
+  .lp { padding-bottom: 30px; }
+  .lp-head { display: flex; align-items: flex-end; gap: 12px; } .lp-head h1 { font-size: 26px; font-weight: 500; margin: 6px 0 0; } .lp-head > div { flex: 1; }
+  .lp-chip { display: inline-block; padding: 3px 11px; border-radius: 99px; background: var(--lc); color: var(--li); font-weight: 800; font-size: 12px; letter-spacing: .04em; }
+  .lp-test { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); }
+  .lp-sum { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: rgba(255,255,255,.75); font-size: 13px; }
+  .lp-sum b { color: #ffd27a; } .lp-sum > span { flex: none; }
+  .lp-win { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; } .lp-win i { height: 7px; border-radius: 2px; background: #26234a; } .lp-win i.on { background: #ffd27a; box-shadow: 0 0 6px rgba(255,210,122,.7); }
+  .lp-sec { margin-top: 22px; }
+  .lp-ban { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-radius: 20px; background: rgba(20,18,42,.86); backdrop-filter: blur(16px); border: 1px solid color-mix(in srgb, var(--lc) 45%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--lc) 18%, transparent); }
+  .lp-no { flex: none; font-family: var(--f-head, inherit); font-size: 22px; font-weight: 600; color: var(--lc); text-shadow: 0 0 10px color-mix(in srgb, var(--lc) 70%, transparent); width: 38px; text-align: center; }
+  .lp-ban > div { flex: 1; display: flex; flex-direction: column; } .lp-ban b { font-size: 15.5px; line-height: 1.25; } .lp-ban div span { font-size: 12px; color: rgba(255,255,255,.6); }
+  .lp-ban button { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); font-size: 17px; cursor: pointer; }
+  .lp-road { position: relative; display: flex; flex-direction: column; padding: 14px 0 0; }
+  .lp-road::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 20px; width: 4px; margin-left: -2px; border-radius: 4px; background: repeating-linear-gradient(180deg, rgba(255,255,255,.2) 0 10px, transparent 10px 20px); }
+  .lp-st { position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-height: 128px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lp-st.r { flex-direction: row-reverse; text-align: right; }
+  .lp-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #26234a; border: 2px solid rgba(255,255,255,.3); z-index: 1; }
+  .lp-st.done .lp-dot { background: #ffd27a; border-color: #fff3d0; box-shadow: 0 0 10px rgba(255,210,122,.9); }
+  .lp-st.cur .lp-dot { background: #5eead4; border-color: #fff; box-shadow: 0 0 0 6px rgba(94,234,212,.2), 0 0 14px #5eead4; }
+  .lp-h { flex: none; width: 46%; display: flex; justify-content: center; } .lp-h .hs { width: 112px; height: 124px; transition: transform .15s; }
+  .lp-st:active .lp-h .hs { transform: scale(.95); }
+  .lp-st.done .lp-h .hs { filter: drop-shadow(0 0 16px rgba(255,200,100,.25)); }
+  .lp-t { width: 46%; margin-left: auto; display: flex; flex-direction: column; gap: 2px; padding: 0 6px; } .lp-st.r .lp-t { margin-left: 0; margin-right: auto; }
+  .lp-t small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.5); } .lp-t b { font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+  .lp-st.done .lp-t small { color: #ffd27a; } .lp-st.cur .lp-t small { color: #5eead4; }
+  .lp-st.cur .lp-t b { font-size: 16px; }
+  .lp-mas { position: absolute; bottom: 4px; width: 58px; height: 58px; pointer-events: none; animation: lsHop 2.6s ease-in-out infinite; }
+  .lp-st.l .lp-mas { left: 38%; } .lp-st.r .lp-mas { right: 38%; } .lp-mas svg { width: 100%; height: 100%; }
+  .lp-trophy { margin: 26px auto 0; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px; border-radius: 26px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+  .lp-trophy > span { font-size: 34px; } .lp-trophy b { font-size: 16px; } .lp-trophy small { color: rgba(255,255,255,.6); margin-bottom: 8px; }
+  #lpSheet { position: fixed; inset: 0; z-index: 390; pointer-events: none; }
+  #lpSheet::before { content: ""; position: absolute; inset: 0; background: rgba(8,8,18,.6); backdrop-filter: blur(3px); opacity: 0; transition: opacity .25s; }
+  #lpSheet.on { pointer-events: auto; } #lpSheet.on::before { opacity: 1; }
+  .lps { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateY(120%); transition: transform .32s cubic-bezier(.3,1.2,.5,1); padding: 16px 16px 16px; border-radius: 30px; color: #fff;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--lc) 16%, #201d3d), #171530 70%); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 24px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 12px; max-width: 520px; margin: 0 auto; }
+  #lpSheet.on .lps { transform: none; }
+  .lps-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
+  .lps-top { display: flex; gap: 12px; align-items: center; } .lps-h { flex: none; width: 84px; height: 92px; } .lps-h .hs { width: 100%; height: 100%; }
+  .lps h2 { font-size: 21px; font-weight: 500; margin: 6px 0 2px; } .lps p { margin: 0; color: rgba(255,255,255,.7); font-size: 13px; }
+  .lps-meta { display: flex; gap: 6px; flex-wrap: wrap; } .lps-meta span { padding: 6px 11px; border-radius: 99px; background: rgba(255,255,255,.07); font-size: 12.5px; }
+  .lps-city { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; border: 1px solid rgba(255,210,122,.35); background: linear-gradient(135deg, rgba(255,210,122,.12), rgba(255,255,255,.03)); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .lps-city > span:first-child { font-size: 24px; } .lps-city b { display: block; font-size: 14.5px; } .lps-city small { color: rgba(255,255,255,.65); font-size: 12px; }
+  .lps-more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .lps-more button { min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { #lsn *, .lp *, #lpSheet * { animation: none !important; } }
+  `;
+  document.head.appendChild(css);
+  A.LESSON = { open, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
+})();
