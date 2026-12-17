@@ -77,11 +77,13 @@
     .home.home2.m-app { display: block !important; padding: 0 !important; min-height: 0; }
     .home2.m-app > :not(#mHome) { display: none !important; }
     #mHome { display: block; color: #fff; }
-    .mh-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0; }
-    .mh-ava { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 18px Unbounded, sans-serif; color: #17142b; background: linear-gradient(135deg,#a78bfa,#7dd3fc 55%,#5eead4); border: 2px solid rgba(255,255,255,.7); cursor: pointer; }
-    .mh-hi { flex: 1; min-width: 0; text-shadow: 0 2px 10px rgba(0,0,0,.6); } .mh-hi b { display: block; font: 500 17px Unbounded, Montserrat, sans-serif; } .mh-hi small { font-size: 12.5px; opacity: .85; }
+    .mh-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; margin: calc(10px + env(safe-area-inset-top, 0px)) 12px 0; padding: 10px 10px 10px 10px; border-radius: 24px 24px 8px 8px; }
+    .mh-glass { background: rgba(24,21,46,.5); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+    .mh-ava { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 17px Unbounded, sans-serif; color: #17142b; background: linear-gradient(135deg,#c4b5fd,#a5d8f5 55%,#a7ecdf); border: 2px solid rgba(255,255,255,.6); cursor: pointer; }
+    .mh-ava em { position: absolute; right: -6px; bottom: -4px; padding: 1px 5px; border-radius: 8px; font: 800 9.5px/1.4 Inter, sans-serif; font-style: normal; border: 1.5px solid #17142b; }
+    .mh-hi { flex: 1; min-width: 0; } .mh-hi b { display: block; font: 500 15px Unbounded, Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mh-hi small { font-size: 12px; opacity: .75; }
     .mh-lv { flex: none; padding: 5px 11px; border-radius: 999px; font: 700 13px Inter, sans-serif; border: 0; cursor: pointer; }
-    .mh-ic { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.25); background: rgba(20,19,36,.55); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; } .mh-ic svg { width: 20px; height: 20px; }
+    .mh-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; } .mh-ic svg { width: 19px; height: 19px; }
     .mh-city { height: 30vh; min-height: 200px; }
     .mh-body { position: relative; padding: 0 14px 18px; }
     .mh-body::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 60px; bottom: -200px; background: linear-gradient(180deg, rgba(14,13,26,0), rgba(14,13,26,.92) 90px, #0e0d1a 220px); pointer-events: none; }
@@ -106,7 +108,11 @@
     .mh-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 108px; padding: 14px; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; text-align: left; cursor: pointer; background: var(--tb, rgba(26,24,46,.88)); }
     .mh-tile i { font-style: normal; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: rgba(255,255,255,.18); }
     .mh-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.2; } .mh-tile small { font-size: 11.5px; opacity: .75; margin-top: -6px; }
-    .robot-host.floating { width: 112px !important; top: calc(150px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; }
+    .robot-host.floating { width: 112px !important; }
+    .robot-host.floating:not(.moved):not(.dragging) { top: calc(150px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; bottom: auto !important; }
+    .robot-host.floating svg.robot { animation: mFloat 4.2s ease-in-out infinite; touch-action: none; }
+    .robot-host.floating.dragging svg.robot { animation: none; scale: 1.06; }
+    @keyframes mFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 30% { translate: 0 -7px; rotate: -2deg; } 65% { translate: 0 -3px; rotate: 1.5deg; } }
 
     /* ---- progress (#me) and profile (#all) ---- */
     .mp-title { font: 400 24px Unbounded, Montserrat, sans-serif; margin: 4px 4px 14px; color: #fff; }
@@ -127,8 +133,10 @@
     .mpf-w { display: flex; gap: 8px; margin-top: 14px; } .mpf-w button { flex: 1; padding: 11px; border-radius: 16px; border: 0; background: rgba(255,255,255,.07); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
 
     /* ---- home status row (like an energy bar) ---- */
-    .mh-stats { position: relative; z-index: 2; display: flex; gap: 6px; padding: 10px 16px 0; }
-    .mh-stats button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(20,19,36,.62); color: #fff; font: 800 14px Inter, system-ui, sans-serif; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; }
+    .mh-stats { position: relative; z-index: 2; display: flex; gap: 6px; margin: 4px 12px 0; padding: 8px; border-radius: 8px 8px 24px 24px; }
+    .mh-stats button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 4px; border-radius: 14px; border: 0; background: rgba(255,255,255,.07); color: #fff; font: 800 14px Inter, system-ui, sans-serif; cursor: pointer; }
+    .mh-stats .e-mini { flex: 1.6; gap: 6px; } .mh-stats .e-mini .e-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } .mh-stats .e-mini .e-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg,#c4b5fd,#a5d8f5,#a7ecdf); }
+    .mh-stats .e-mini small { font: 700 11px Inter, sans-serif; opacity: .8; }
     .mh-stats button i { font-style: normal; font-size: 16px; } .mh-stats .s-fire b { color: #fb923c; } .mh-stats .s-coin b { color: #facc15; } .mh-stats .s-star b { color: #fde68a; }
     .mh-stats .s-lv { flex: none; padding: 7px 11px; }
     .mh-energy { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 7px 10px; border-radius: 14px; background: rgba(20,19,36,.62); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font: 700 12px Inter, sans-serif; cursor: pointer; width: calc(100% - 32px); }
@@ -182,6 +190,31 @@
     .bs-prog { height: 14px; border-radius: 7px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 6px; } .bs-prog i { display: block; height: 100%; background: linear-gradient(90deg,#facc15,#fb923c); border-radius: 7px; }
     .bs-row { display: flex; gap: 8px; margin-top: 16px; } .bs-row button { flex: 1; }
     .bs-close { padding: 15px; border-radius: 18px; border: 0; background: rgba(255,255,255,.08); color: #fff; font: 800 15px Inter, sans-serif; cursor: pointer; }
+
+    /* ---- glass everywhere on the phone: see-through with a light frost, text stays readable ---- */
+    :root { --grad: linear-gradient(100deg, #bcaef5, #a9cdef 55%, #a3e2d6) !important; }
+    .stage-x { display: none !important; }
+    .mc, .ml, .mp-stat, .pf-stats button, .bd, .mh-step, .mh-cont, .pf-hero, .sb-card, #mSheet .ms-card {
+      background: rgba(26,23,50,.58) !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
+    .pf-hero { background: linear-gradient(160deg, rgba(167,139,250,.28), rgba(26,23,50,.4) 70%) !important; }
+    .sb-card { background: linear-gradient(140deg, color-mix(in srgb, var(--sb) 26%, transparent), rgba(26,23,50,.42) 70%) !important; }
+    .mh-cont { background: linear-gradient(160deg, rgba(60,50,110,.62), rgba(26,23,50,.62) 70%) !important; }
+    .mh-step.cur { background: linear-gradient(135deg, rgba(250,204,21,.16), rgba(26,23,50,.42)) !important; border-color: rgba(250,204,21,.45) !important; }
+    .mh-btn3d { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4) !important; color: #1c1838 !important; border-color: rgba(255,255,255,.55) !important; box-shadow: 0 10px 26px -12px rgba(167,139,250,.9), inset 0 1px 0 rgba(255,255,255,.6) !important; }
+    .mh-tile { background: linear-gradient(150deg, color-mix(in srgb, var(--t1) 42%, transparent), color-mix(in srgb, var(--t2) 22%, rgba(26,23,50,.4))) !important; border: 1px solid color-mix(in srgb, var(--t1) 40%, rgba(255,255,255,.12)) !important; backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); }
+    .mh-tile i { background: color-mix(in srgb, var(--t1) 45%, rgba(255,255,255,.1)) !important; }
+    .pv-card, .pv-promise, .rp-card, .sc-card, .cd-list > li, .cd-list li { background: rgba(26,23,50,.46) !important; color: #f4f2ff !important; border: 1px solid rgba(255,255,255,.14) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: none !important; }
+    .pv-card :is(p, li, h2, h3, b, strong, span, small, div), .rp-card :is(b, strong, h3, div, span:not([class*="new"])), .sc-card :is(b, strong, h3, div), .cd-list li :is(b, strong, div, span) { color: inherit !important; }
+    .pv-card small, .rp-card small, .sc-card small, .cd-list li small { color: rgba(244,242,255,.7) !important; }
+    .pv-promise { background: rgba(52,211,153,.16) !important; border-color: rgba(52,211,153,.4) !important; }
+    /* hub tabs: one scrollable row with soft edges, current tab centred */
+    .subnav.side { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent); }
+    /* Уроки з тічером */
+    .tc-kpi { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px !important; } .tc-kpi div { padding: 8px 4px !important; text-align: center; min-width: 0; } .tc-kpi b { font-size: 18px !important; } .tc-kpi small { display: block; font-size: 10.5px !important; line-height: 1.2; }
+    .tc-chips { display: flex !important; flex-direction: column; gap: 6px !important; }
+    .tc-chip { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center !important; width: 100%; padding: 9px 8px 9px 14px !important; border-radius: 16px !important; box-sizing: border-box; }
+    .tc-chip > b { grid-column: 1; font-size: 14px; } .tc-chip > .tuk { grid-column: 1; font-size: 12.5px; } .tc-chip > small { grid-column: 1; font-size: 11px; opacity: .65; }
+    .tc-chip > button { grid-column: 2; grid-row: 1 / span 3; }
 
     /* ---- character picker: two columns, one group at a time ---- */
     .m-gtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 14px 0 4px; } .m-gtabs::-webkit-scrollbar { display: none; }
@@ -240,14 +273,14 @@
     const st = steps(hp), doneN = st.filter(s => s.ok).length, cur = st.find(s => s.cur), w = wallet(), d = due(), lv = lvl(), nm = name(), night = A.City && A.City.isNight && A.City.isNight();
     const streak = txt("streakTxt").replace(/^Серія:\s*/, "") || "0 днів", sN = parseInt(streak, 10) || 0;
     const rev = ((S().days || {})[A.today()] || {}).rev || 0, goal = S().goal || 15;
-    const tiles = [["play", "🎮", "Грати в місті", "райони A1–C2", "linear-gradient(150deg,#0ea5e9,#6366f1)"], ["teacher", "👩‍🏫", "Уроки з тічером", "наші теми й слова", "linear-gradient(150deg,#f59e0b,#ef4444)"],
-      ["phrases", "🧩", "Фрази цілком", "жива розмовна", "linear-gradient(150deg,#10b981,#0d9488)"], ["hear", "🎧", "Слухати", "історії й сцени", "linear-gradient(150deg,#ec4899,#8b5cf6)"]];
+    const tiles = [["play", "🎮", "Грати в місті", "райони A1–C2", "#38bdf8|#818cf8"], ["teacher", "👩‍🏫", "Уроки з тічером", "наші теми й слова", "#fbbf24|#fb7185"],
+      ["phrases", "🧩", "Фрази цілком", "жива розмовна", "#34d399|#2dd4bf"], ["hear", "🎧", "Слухати", "історії й сцени", "#f472b6|#a78bfa"]];
     const m = document.createElement("div"); m.id = "mHome";
-    m.innerHTML = `<div class="mh-top"><button class="mh-ava" data-go="all" aria-label="Профіль">${esc(nm[0].toUpperCase())}</button>
+    m.innerHTML = `<div class="mh-top mh-glass"><button class="mh-ava" data-go="all" aria-label="Профіль">${esc(nm[0].toUpperCase())}<em style="background:${LVC[lv]};color:${LVI[lv]}">${lv}</em></button>
         <div class="mh-hi"><b>${night ? "Добрий вечір" : "Привіт"}, ${esc(nm)} 👋</b><small>${esc(new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" }))}</small></div>
         <button class="mh-ic" data-go="settings" aria-label="Налаштування">${I(IC.gear)}</button></div>
-      <div class="mh-stats"><button class="s-lv" data-go="me" style="background:${LVC[lv]};color:${LVI[lv]};border-color:transparent">${lv}</button><button class="s-fire" data-go="me"><i>🔥</i><b>${sN}</b></button><button class="s-coin" data-go="shop"><i>🪙</i><b>${w.coins}</b></button><button class="s-star" data-go="all"><i>⭐</i><b>${w.stars}</b></button></div>
-      <button class="mh-energy ${rev >= goal ? "full" : ""}" data-go="review"><span>⚡</span><span class="e-bar"><i style="width:${Math.max(4, Math.min(100, rev / goal * 100))}%"></i></span><span>${Math.min(rev, goal)}/${goal}</span></button>
+      <div class="mh-stats mh-glass"><button class="s-fire" data-go="me" aria-label="Серія"><i>🔥</i><b>${sN}</b></button><button class="s-coin" data-go="shop" aria-label="Монети"><i>🪙</i><b>${w.coins}</b></button><button class="s-star" data-go="all" aria-label="Зірки"><i>⭐</i><b>${w.stars}</b></button>
+        <button class="e-mini" data-go="review" aria-label="Мета дня"><i>⚡</i><span class="e-bar"><i style="width:${Math.max(4, Math.min(100, rev / goal * 100))}%"></i></span><small>${Math.min(rev, goal)}/${goal}</small></button></div>
       <div class="mh-city" aria-hidden="true"></div>
       <div class="mh-body">
         ${cur ? `<div class="mh-cont" style="--lc:${LVC[lv]}"><div class="c-row"><span class="c-ico">${esc(cur.ico)}</span><span class="c-t"><span class="c-tag">Крок ${st.indexOf(cur) + 1}/${st.length} · ${lv}</span><b>${esc(cur.t)}</b><small>${esc(cur.sub)}</small></span></div>
@@ -256,7 +289,7 @@
         <div class="mc-h"><b>Мій план</b><button data-go="today">Мій день ›</button></div>
         <div class="mh-plan">${st.map((s, i) => `<button class="mh-step ${s.ok ? "ok" : ""} ${s.cur ? "cur" : ""} ${s.lock ? "lock" : ""}" data-go="${esc(s.go)}"><span class="s-ico">${esc(s.ico)}</span><span class="s-t"><b>${esc(s.t)}</b><small>${esc(s.lock ? "після кроку " + i : s.sub)}</small></span><span class="s-st">${s.ok ? "✓" : s.lock ? "🔒" : i + 1}</span></button>`).join("")}</div>
         <div class="mc-h"><b>Розділи</b><button data-m-open>Усе ›</button></div>
-        <div class="mh-tiles">${tiles.map(([go, e, t, s, bg]) => `<button class="mh-tile" data-go="${go}" style="--tb:${bg}"><i>${e}</i><b>${t}</b><small>${s}</small></button>`).join("")}</div>
+        <div class="mh-tiles">${tiles.map(([go, e, t, s, bg]) => `<button class="mh-tile" data-go="${go}" style="--t1:${bg.split("|")[0]};--t2:${bg.split("|")[1]}"><i>${e}</i><b>${t}</b><small>${s}</small></button>`).join("")}</div>
       </div>`;
     home.classList.add("m-app"); home.prepend(m);
     m.addEventListener("click", e => { if (e.target.closest("[data-m-open]")) { open(true); return; } const g = e.target.closest("[data-go]"); if (g) { e.stopPropagation(); A.go(g.dataset.go); } });
@@ -361,7 +394,10 @@
     show(Math.max(0, groups.findIndex(els => els.some(e => e.querySelector && e.querySelector(".m-card.on")))));
   }
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); } }); };
+  /* hub tabs: keep the current tab in view */
+  const centerTab = () => { const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (b && phone()) try { b.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} };
+
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); centerTab(); } }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
