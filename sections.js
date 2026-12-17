@@ -98,7 +98,11 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   /* Home (Lana 12-17 22:42): Lailish is built around the game, so «Розділи» (Грати в місті, Банк слів, Фрази цілком, Слухати)
      stand ABOVE «Мій план». mobile.js draws the home; this only moves the block once it is there. */
   const homeOrder = () => { const t = document.querySelector("#mHome .mh-tiles"), box = t && t.closest(".mh-box"), plan = document.querySelector("#mHome .mh-plan"), pbox = plan && plan.closest(".mh-box");
-    if (box && pbox && pbox.parentNode === box.parentNode && box.compareDocumentPosition(pbox) & Node.DOCUMENT_POSITION_PRECEDING) pbox.before(box); };
+    if (box && pbox && pbox.parentNode === box.parentNode && box.compareDocumentPosition(pbox) & Node.DOCUMENT_POSITION_PRECEDING) pbox.before(box);
+    // Lana 23:57: Home = «Уроки з тічером», «Грати в місті» and «Мій план» only (words, phrases, listening live in Вчитися/Практика)
+    if (t && !t.dataset.slim) { t.dataset.slim = 1; [...t.children].forEach(c => { if (!["teacher", "play"].includes(c.dataset.go)) c.remove(); });
+      const tc = t.querySelector('[data-go="teacher"]'); if (tc) t.prepend(tc); if (t.children.length === 1) t.classList.add("one");
+      const h = box.querySelector(".mc-h b"); if (h) h.textContent = "Головне"; } };
   { const v = document.getElementById("view"); if (v) new MutationObserver(homeOrder).observe(v, { childList: true, subtree: true }); setTimeout(homeOrder, 400); }
   // hush on leave (Lana 22:39): any voice that is still reading stops the moment you open another page
   // phone: «Звук» opens as its own bottom sheet (Lana 12-17: it opened on top of «Швидкі налаштування» and looked broken)
@@ -115,6 +119,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   #sndPanel .sp-l { margin: 16px 4px 8px; }
   #sndPanel .sp-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #sndPanel .sp-tracks button { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
+  #mHome .mh-tiles.one { grid-template-columns: 1fr; } #mHome .mh-tiles.one .mh-tile { min-height: 92px; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
   .m-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .m-grid > .m-card { min-width: 0; max-width: 100%; }
