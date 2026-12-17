@@ -4,8 +4,11 @@
   const { esc, lookup, wordKey } = A;
   let TR = {}; try { TR = JSON.parse(localStorage.getItem("lana-tr") || "{}"); } catch (e) {}
   const saveTR = () => { try { localStorage.setItem("lana-tr", JSON.stringify(TR)); } catch (e) { TR = {}; } };
+  // ready translations (tr-pack.js), loaded on the first tap: they work on github.io too, where there is no AI
+  let packP = null; const pack = () => packP || (packP = window.TR_PACK ? Promise.resolve() : new Promise(ok => { const sc = document.createElement("script"); sc.src = "tr-pack.js"; sc.onload = sc.onerror = () => ok(); document.head.appendChild(sc); }));
   async function translate(en) {
     if (TR[en]) return TR[en];
+    await pack(); const P = window.TR_PACK || {}; if (P[en]) return P[en];
     const s = await A.getSample(); if (!s) throw { code: "unavailable" };
     const r = await s(`Translate this English sentence into natural Ukrainian. Answer with only the translation.\n\n${en}`, { modelTier: "quick" });
     const t = String(r.text || "").trim().replace(/^["«]|["»]$/g, ""); if (!t) throw 0; TR[en] = t; saveTR(); return t;
@@ -26,7 +29,7 @@
     if (!sp.classList.contains("blur")) { sp.classList.add("blur"); return; }
     if (TR[b.dataset.en]) { sp.textContent = TR[b.dataset.en]; sp.classList.remove("blur"); return; }
     sp.classList.remove("blur"); sp.textContent = "Перекладаю…";
-    try { sp.textContent = await translate(b.dataset.en); } catch (er) { sp.textContent = er && er.code === "unavailable" ? "Переклад працює, коли сторінка відкрита в claude.ai" : "Не вийшло, натисни ще раз"; sp.classList.add("blur"); }
+    try { sp.textContent = await translate(b.dataset.en); } catch (er) { if (er && er.code === "unavailable") { sp.textContent = "Для цього речення перекладу ще немає"; } else { sp.textContent = "Не вийшло, натисни ще раз"; sp.classList.add("blur"); } }
   });
   // LANA (12-16): every translation is hidden until tapped. Mark it with class "tuk"; [data-tuk-all] shows/hides all on the page.
   document.addEventListener("click", e => {
