@@ -5,7 +5,7 @@
    Cards and text sections off screen use content-visibility:auto, so the browser skips drawing them. */
 (function () {
   const STEP = 20, SLACK = 4;
-  const SEL = [".bk-grid", ".bk-topics", ".wlist", ".lb-nb", ".lb-shelf", ".rd-shelf", ".sc-grid", ".rp-grid", ".tc-grid", ".cs-list", ".fl-grid",
+  const SEL = [".bk-grid", ".bk-topics", ".wlist", ".lb-nb", ".lb-shelf", ".rd-shelf", ".sc-grid", ".rp-grid", ".tc-grid", ".cs-list", ".fl-grid", ".ph-grid",
     ".sl-grid", ".notebook", ".vocab", ".vtable", ".tk-grid", ".m-grid", ".notes-list", ".hw-list", ".cd-list", ".lv-list", ".hgrid", ".lb-hwl", ".chiplist", ".hs-grid"].join(",");
   const KEEP = ".next,.cur,.on,[aria-current=true],[aria-pressed=true]";
   const M = new WeakMap();

@@ -10,7 +10,15 @@
   const LV = ["A1", "A2", "B1", "B2", "C1", "C2"];
   const COL = { A1: "#facc15", A2: "#fb923c", B1: "#f87171", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
   const DATA = {};
-  LV.forEach(l => DATA[l] = (window.PHRASES[l] || []).map((s, i) => { const [en, uk, lit, ex, exuk, when] = s.split("|"); return { id: l + "-" + i, lv: l, en, uk, lit: lit || "", ex, exuk, when }; }));
+  // register: 💬 talk = everyday spoken (the main focus, Lana 12-17), 🔥 slang, 🎩 book = formal / written
+  const BOOK = new Set(["By and large", "by and large", "To cut a long story short,", "Bear in mind that…", "As a matter of fact,", "Be that as it may,", "Needless to say,", "all things considered", "Far be it from me to…", "to all intents and purposes", "by the same token", "lo and behold", "The writing is on the wall.", "Mind you,", "It goes without saying.", "When it comes to…"]);
+  const REG = { talk: ["💬", "Розмовні"], slang: ["🔥", "Сленг"], book: ["🎩", "Книжні"] };
+  const parse = (l, s, i, reg0) => { const [en, uk, lit, ex, exuk, when] = s.split("|"); return { id: l + (reg0 ? "-s" : "-") + i, lv: l, en, uk, lit: lit || "", ex, exuk, when, reg: reg0 || (BOOK.has(en) ? "book" : "talk") }; };
+  const seenK = new Set(), uniq = p => { const k = p.en.toLowerCase().replace(/[^a-z ]/g, "").trim(); if (seenK.has(k)) return false; seenK.add(k); return true; };
+  const get = (o, l) => ((window[o] || {})[l] || []);
+  LV.forEach(l => { const main = get("PHRASES", l).map((s, i) => parse(l, s, i)).concat(get("PHRASES_TALK2", l).map((s, i) => Object.assign(parse(l, s, i), { id: l + "-t" + i }))),
+      sl = get("PHRASES_SLANG", l).map((s, i) => parse(l, s, i, "slang")).concat(get("PHRASES_SLANG2", l).map((s, i) => Object.assign(parse(l, s, i, "slang"), { id: l + "-z" + i })));
+    DATA[l] = main.filter(p => p.reg === "talk").concat(sl, main.filter(p => p.reg === "book")).filter(uniq); });
   const ALL = LV.flatMap(l => DATA[l]);
   const P = () => { const S = A.S; S.phr = S.phr || {}; return S.phr; };
   const learned = p => ((P()[p.en] || {}).ok || 0) >= 2;
@@ -34,9 +42,9 @@
     return `<button role="tab" aria-selected="${l === lv}" style="--c:${COL[l]}" data-go="phrases~${l}${mode ? "~" + mode : ""}"><b>${l}</b><small>${d}/${n}</small></button>`; }).join("")}</div>`;
 
   const card = p => `<div class="ph-card${learned(p) ? " done" : ""}" style="--c:${COL[p.lv]}">
-    <div class="ph-top"><button class="ph-en" data-say="${esc(p.en)}">${esc(p.en)}</button>${learned(p) ? `<span class="ph-ok" title="Засвоєно: 2 правильні відповіді">✓</span>` : ""}</div>
+    <div class="ph-top"><button class="ph-en" data-say="${esc(p.en)}">${esc(p.en)}</button><span class="ph-reg r-${p.reg}" title="${REG[p.reg][1]}">${REG[p.reg][0]} ${REG[p.reg][1]}</span>${learned(p) ? `<span class="ph-ok" title="Засвоєно: 2 правильні відповіді">✓</span>` : ""}</div>
     <div class="ph-row"><button class="ph-ic" data-say="${esc(p.en)}" title="Послухати">🔊</button><button class="ph-ic" data-slow="${esc(p.en)}" title="Повільно">🐢</button><small>${esc(p.when)}</small></div>
-    ${p.lit ? `<div class="ph-lit"><b>❌ Дослівно:</b> <span class="tuk">${esc(p.lit)}</span></div>` : `<div class="ph-lit"><b>💡</b> Тут дослівно майже збігається, але кажуть саме так, цілком.</div>`}
+    ${p.lit ? `<div class="ph-lit"><b>❌ Дослівно:</b> <span class="tuk">${esc(p.lit)}</span></div>` : p.reg === "slang" ? `<div class="ph-lit"><b>🔥</b> Сленг: так говорять у житті, у підручниках цього майже немає.</div>` : `<div class="ph-lit"><b>💡</b> Тут дослівно майже збігається, але кажуть саме так, цілком.</div>`}
     <div class="ph-mean"><b>✅ Насправді:</b> <span class="tuk">${esc(p.uk)}</span></div>
     <div class="ph-ex"><button class="ph-ic" data-say="${esc(p.ex)}" title="Послухати приклад">🔊</button><span>${A.tokenize ? A.tokenize(p.ex) : esc(p.ex)}</span></div>
     <div class="ph-exuk tuk">${esc(p.exuk)}</div>
@@ -105,37 +113,39 @@
     draw();
   }
 
-  const pickFor = (lv, n) => { const L = DATA[lv], notYet = shuffle(L.filter(p => !learned(p))), yes = shuffle(L.filter(learned)); return notYet.concat(yes).slice(0, n); };
+  const pickFor = (L, n) => { const notYet = shuffle(L.filter(p => !learned(p))), yes = shuffle(L.filter(learned)); return notYet.concat(yes).slice(0, n); };
 
   /* ---------- page ---------- */
   EXTRA.phrases = (host, arg) => {
-    const parts = String(arg || "").split("~"), lv = LV.includes(parts[0]) ? parts[0] : myLv(), mode = parts.includes("train") ? "train" : "";
-    const L = DATA[lv], d = L.filter(learned).length;
-    host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">🧩 Фрази цілком</h1><p class="lead">Готові фрази, які англійці кажуть щодня. Вчи їх цілком, як одне слово: так швидше розумієш живу мову й говориш природно.</p></div></div>
-      ${mode ? "" : IDEA}${lvChips(lv, mode)}
+    const parts = String(arg || "").split("~"), lv = LV.includes(parts[0]) ? parts[0] : myLv(), mode = parts.includes("train") ? "train" : "", f = Object.keys(REG).find(k => parts.includes(k)) || "";
+    const L = DATA[lv].filter(p => !f || p.reg === f), d = L.filter(learned).length, sfx = (f ? "~" + f : "");
+    host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">🧩 Фрази цілком</h1><p class="lead">Жива англійська, як говорять у житті: розмовні фрази, сленг і трохи книжної мови. Вчи кожну фразу цілком, як одне слово: так швидше розумієш людей і говориш природно.</p></div></div>
+      ${mode ? "" : IDEA}${lvChips(lv, [mode, f].filter(Boolean).join("~"))}
+      <div class="ph-regs"><button data-go="phrases~${lv}${mode ? "~train" : ""}" aria-pressed="${!f}">Усі</button>${Object.entries(REG).filter(([k]) => DATA[lv].some(p => p.reg === k)).map(([k, [e, t]]) => `<button data-go="phrases~${lv}${mode ? "~train" : ""}~${k}" aria-pressed="${f === k}">${e} ${t} <small>${DATA[lv].filter(p => p.reg === k).length}</small></button>`).join("")}</div>
       <div class="ph-bar"><div class="ph-prog" title="Засвоєна фраза = 2 правильні відповіді в тренуванні"><i style="width:${Math.round(d / L.length * 100)}%;background:${COL[lv]}"></i></div><span>Засвоєно ${d}/${L.length}</span>
         <button class="btn small ghost" data-tuk-all>👁 Показати переклад</button></div>
-      <div class="bk-tabs"><button data-go="phrases~${lv}" aria-pressed="${!mode}">📜 Фрази ${lv}</button><button data-go="phrases~${lv}~train" aria-pressed="${!!mode}">🎯 Тренування</button></div>
+      <div class="bk-tabs"><button data-go="phrases~${lv}${sfx}" aria-pressed="${!mode}">📜 Фрази ${lv}</button><button data-go="phrases~${lv}~train${sfx}" aria-pressed="${!!mode}">🎯 Тренування${f ? " · " + REG[f][1].toLowerCase() : ""}</button></div>
       <div id="phB" style="margin-top:12px"></div>`;
     bindCards(host);
     const B = $("#phB", host);
     if (!mode) { B.innerHTML = `<div class="ph-grid">${L.map(card).join("")}</div>`; return; }
-    quiz(B, pickFor(lv, 10).map(p => makeQ(p, L)), (r, n) => {
-      const now = DATA[lv].filter(learned).length;
+    quiz(B, pickFor(L, 10).map(p => makeQ(p, L)), (r, n) => {
+      const now = L.filter(learned).length;
       B.innerHTML = `<div class="ph-quiz ph-end"><div class="ph-endb">🧩</div><h2>${r} / ${n}</h2><p>Засвоєно фраз ${lv}: <b>${now}/${L.length}</b>${r ? ` · +${r} 🪙` : ""}</p>
         <p class="muted">Фраза засвоєна після 2 правильних відповідей. Ті, що ще ні, прийдуть у наступному тренуванні першими.</p>
-        <div class="ph-act"><button class="btn accent" data-go="phrases~${lv}~train">Ще 10 фраз</button><button class="btn ghost" data-go="phrases~${lv}">📜 До карток</button></div></div>`;
+        <div class="ph-act"><button class="btn accent" data-go="phrases~${lv}~train${sfx}">Ще 10 фраз</button><button class="btn ghost" data-go="phrases~${lv}${sfx}">📜 До карток</button></div></div>`;
       try { A.refreshChrome && A.refreshChrome(); } catch (e) {}
     });
   };
 
   /* ---------- lesson tab: 4 phrases of the unit's level ---------- */
-  const unitPick = (unit, level) => { const lv = LV.includes(level && level.id) ? level.id : "A1", L = DATA[lv], idx = Math.max(0, (level.units || []).indexOf(unit)), out = [];
-    for (let k = 0; k < Math.min(4, L.length); k++) out.push(L[(idx * 4 + k) % L.length]); return { lv, list: out }; };
+  const unitPick = (unit, level) => { const lv = LV.includes(level && level.id) ? level.id : "A1", idx = Math.max(0, (level.units || []).indexOf(unit)), out = [];
+    const M = DATA[lv].filter(p => p.reg !== "slang"), SL = DATA[lv].filter(p => p.reg === "slang");
+    for (let k = 0; k < Math.min(3, M.length); k++) out.push(M[(idx * 3 + k) % M.length]); if (SL.length) out.push(SL[idx % SL.length]); return { lv, list: out }; };
   A.UNIT_TABS.phrases = (Pn, unit, level) => {
     const { lv, list } = unitPick(unit, level);
     Pn.innerHTML = `<h2 style="font-size:20px;font-weight:500;margin:0 0 6px">🧩 Фрази цілком</h2>
-      <p class="muted" style="margin:0 0 10px">Не перекладай кожне слово: ці фрази запам'ятовуються цілком. Послухай, повтори вголос, потім перевір себе.</p>
+      <p class="muted" style="margin:0 0 10px">Не перекладай кожне слово: ці фрази запам'ятовуються цілком. Остання це сленг, як говорять у житті. Послухай, повтори вголос, потім перевір себе.</p>
       <div class="ph-grid">${list.map(card).join("")}</div>
       <div class="ph-act" style="margin-top:12px"><button class="btn accent" id="phUnitGo">🎯 Перевірити ці 4 фрази</button><button class="btn ghost" data-go="phrases~${lv}">Усі фрази ${lv} →</button></div><div id="phUnitQ"></div>`;
     bindCards(Pn);
@@ -156,6 +166,8 @@
   .ph-lvs button { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 7px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: inherit; font: inherit; cursor: pointer; }
   .ph-lvs button b { color: var(--c); font-size: 15px; } .ph-lvs button small { font-size: 11px; opacity: .75; }
   .ph-lvs button[aria-selected="true"] { background: var(--c); color: #1b1530; } .ph-lvs button[aria-selected="true"] b { color: #1b1530; }
+  .ph-regs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; } .ph-regs button { padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; } .ph-regs button[aria-pressed="true"] { background: #fff; color: #1b1530; } .ph-regs small { opacity: .65; }
+  .ph-reg { flex: none; font-size: 11px; padding: 3px 8px; border-radius: 99px; white-space: nowrap; } .r-talk { background: rgba(94,234,212,.16); color: #5eead4; } .r-slang { background: rgba(251,146,60,.18); color: #fdba74; } .r-book { background: rgba(167,139,250,.18); color: #c4b5fd; }
   .ph-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; font-size: 13px; }
   .ph-prog { flex: 1; min-width: 120px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; } .ph-prog i { display: block; height: 100%; border-radius: 99px; }
   .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
