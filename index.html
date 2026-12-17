@@ -1,4 +1,4 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151325"><title>Lailish</title><meta name="description" content="Lailish: англійська від A1 до C2 — уроки, слова, історії, місто-гра і персонаж, що говорить."></head><body>
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151325"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Lailish"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Lailish</title><meta name="description" content="Lailish: англійська від A1 до C2 — уроки, слова, історії, місто-гра і персонаж, що говорить."></head><body>
 <title>Lailish</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -926,6 +926,16 @@ const hubOf = v => Object.keys(HUBS).find(k => HUBS[k].some(([id]) => id === v))
 function subnav(v) { const k = hubOf(v); if (!k) return ""; const full = route.arg ? v + "~" + route.arg.split("~")[0] : v, cur = HUBS[k].some(([id]) => id === full) ? full : v; return `<nav class="subnav side" aria-label="Підрозділи">${HUBS[k].map(([id, t]) => `<button data-go="${id}" aria-current="${id === cur}">${t}${id === "weak" && weakCount() ? ` <span class="count">${weakCount()}</span>` : ""}</button>`).join("")}</nav>`; }
 function hubWrap(v, inner) { return hubOf(v) && v !== "help" ? `<div class="hub2">${subnav(v)}<div id="xv0">${inner}</div></div>` : inner; }
 function weakCount() { return Object.values(S.words).filter(w => w.weak).length; }
+/* Lana 12-17: «Продовжити» everywhere = exactly where she stopped. A lesson opened without a tab opens the tab she left it on (until its test is passed). */
+function resumeTab(id) { try { const u = S.units[id]; return u && u.tab && !unitDone(id) && TABS.some(([k]) => k === u.tab) ? u.tab : "text"; } catch (e) { return "text"; } }
+/* the lesson to continue: the one she was last in (her level or below, not finished), otherwise the first unfinished lesson of HER level */
+function resumeLesson() {
+  let my = "A1"; try { my = (window.APP && APP.gLevel && APP.gLevel()) || "A1"; } catch (e) {}
+  const ORD = C.levels.map(l => l.id), mi = Math.max(0, ORD.indexOf(my)), lu = S.lastUnit && findUnit(S.lastUnit);
+  if (lu && !unitDone(lu.unit.id) && ORD.indexOf(lu.level.id) <= mi) return { l: lu.level, u: lu.unit, tab: resumeTab(lu.unit.id) };
+  const ls = C.levels; for (const l of ls.slice(mi).concat(ls.slice(0, mi))) for (const u of l.units) if (!unitDone(u.id)) return { l, u, tab: resumeTab(u.id) };
+  return null;
+}
 function parseHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h || h === "home") return { view: "home" };
@@ -935,7 +945,7 @@ function parseHash() {
   if (h === "review") return { view: "review" };
   if (h === "notes") return { view: "notes" };
   if (h === "verbs") return { view: "verbs" };
-  const m = h.match(/^u-(.+?)(?:--(\w+))?$/); if (m) return { view: "unit", id: m[1], tab: m[2] || "text" };
+  const m = h.match(/^u-(.+?)(?:--(\w+))?$/); if (m) return { view: "unit", id: m[1], tab: m[2] || resumeTab(m[1]) };
   const t = h.match(/^test-(\w+)$/); if (t && C.levels.some(l => l.id === t[1])) return { view: "leveltest", id: t[1] };
   return { view: "home" };
 }
@@ -973,6 +983,7 @@ function refreshChrome() {
   const st = streak(); $("#streakTxt").textContent = `Серія: ${st} ${(st % 10 === 1 && st % 100 !== 11 ? "день" : st % 10 >= 2 && st % 10 <= 4 && (st % 100 < 12 || st % 100 > 14) ? "дні" : "днів")}`; $("#mastTxt").textContent = `${mastered} вивчено`;
   const cur = route.view === "level" || route.view === "leveltest" ? route.id : route.view === "unit" ? (findUnit(route.id)?.level.id) : route.view;
   let myLv = "A1"; try { myLv = (window.APP && APP.gLevel && APP.gLevel()) || JSON.parse(localStorage.getItem("lana-glevel") || '"A1"') || "A1"; } catch (e) {}
+  { let seen = null; try { seen = localStorage.getItem("lana-lvseen"); localStorage.setItem("lana-lvseen", myLv); } catch (e) {} if (seen && seen !== myLv && window.APP && APP.levelWhy) setTimeout(() => APP.levelWhy(seen, myLv), 500); }
   const LVC = { A1: "#facc15", A2: "#fb923c", B1: "#ef4444", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
   const ORD = C.levels.map(l => l.id), myI = ORD.indexOf(myLv);
   const passed = l => ORD.indexOf(l.id) < myI || (l.units.length && l.units.every(u => ((S.units[u.id] || {}).best || 0) >= 70));
@@ -1048,11 +1059,11 @@ $("#view").addEventListener("click", e => { const b = e.target.closest("[data-go
 
 function nextUnit() { for (const l of C.levels) for (const u of l.units) if (!unitDone(u.id)) return { l, u }; return null; }
 function viewHome() {
-  const due = dueWords().length, n = nextUnit(), wk = weakCount(), dd = S.days[today()] || {};
+  const due = dueWords().length, n = resumeLesson(), wk = weakCount(), dd = S.days[today()] || {};
   return `<div class="home">
     <div><span class="tag-pill" style="display:inline-block;margin-bottom:14px">${City.isNight() ? "Добрий вечір, Лано" : "Привіт, Лано"} · ${new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" })}</span>
     <h1>Smart English for a Digital Life</h1>
-    <div class="row" style="margin-top:22px;gap:10px">${n ? `<button class="out-btn" style="margin:0" data-go="u-${n.u.id}"><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span>Продовжити: ${esc(n.u.title)}</button>` : ""}
+    <div class="row" style="margin-top:22px;gap:10px">${n ? `<button class="out-btn" style="margin:0" data-go="u-${n.u.id}--${n.tab}"><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span>Продовжити: ${esc(n.u.title)}</button>` : ""}
     <button class="out-btn" style="margin:0" data-go="today"><span class="arr" style="background:var(--grad);color:var(--acc-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>${dd.daily ? "Завдання дня виконано" : "Граматика дня"}</button></div></div>
     <button class="play-btn" data-go="play"><span class="pb-ico">▶</span><span><b>Грати в місті</b><small>Райони A1–C2, жителі з завданнями, зірки й монети</small></span></button>
     <div id="robotHost" class="robot-host"></div>
@@ -1133,7 +1144,7 @@ function viewUnit({ level, unit, idx }, tab) {
 function tokenize(s) { return String(s).split(/([A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*)/).map((p, i) => i % 2 ? `<span class="w${hasWord(p) ? " saved" : ""}">${esc(p)}</span>` : esc(p)).join(""); }
 function mountUnit({ level, unit }, tab) {
   const P = $("#unitPanel");
-  S.units[unit.id] = S.units[unit.id] || {}; S.lastUnit = unit.id;
+  S.units[unit.id] = S.units[unit.id] || {}; if (S.units[unit.id].tab !== tab || S.lastUnit !== unit.id) { S.units[unit.id].tab = tab; S.lastUnit = unit.id; persist(); } // remember the exact tab for «Продовжити»
   if (tab === "text") {
     P.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="font-size:20px;font-weight:500">${esc(unit.text.title)}</h2><div class="row"><button class="btn small ghost" id="sayAll">${ICON.speak.replace("<svg", '<svg width="15" height="15"')} Прослухати</button><button class="btn small ghost" id="trAll" aria-pressed="false">Показати весь переклад</button></div></div>
     <p class="hint"><span><span class="kbd">клік</span> переклад слова</span><span><span class="kbd">2× клік</span> додати до вивчення</span><span>${ICON.eye.replace("<svg", '<svg width="15" height="15"')} переклад речення</span></p>
@@ -1184,8 +1195,8 @@ function unitFoot({ level, unit, idx }, tab) {
   };
 }
 /* ---------------- exercises remember answers ---------------- */
-function exKeep(host, uid, i) {
-  const U = S.units[uid] = S.units[uid] || {}; U.exs = U.exs || {}; const st = U.exs[i];
+function exKeep(host, uid, i, box) {
+  const U = box || (S.units[uid] = S.units[uid] || {}); U.exs = U.exs || {}; const st = U.exs[i];
   let t; const save = () => { clearTimeout(t); t = setTimeout(() => {
     U.exs[i] = { v: [...host.querySelectorAll("input, select")].map(x => x.value), sel: [...host.querySelectorAll(".q")].map(q => { const b = q.querySelector(".opt.picked") || q.querySelector(".opt.sel"); return b ? +b.dataset.j : -1; }),
       ch: [...host.querySelectorAll(".ord")].map(o => [...o.querySelectorAll(".answer-line .chip[data-j]")].map(c => +c.dataset.j)), done: host.dataset.done ? 1 : 0 };
@@ -1266,7 +1277,7 @@ function mountTest(host, items, key) {
   const draw = () => {
     if (i >= order.length) {
       const pct = Math.round(right / order.length * 100);
-      if (key.startsWith("level-")) S.tests[key] = Math.max(S.tests[key] || 0, pct); else { S.units[key] = S.units[key] || {}; S.units[key].best = Math.max(S.units[key].best || 0, pct); } if (window.APP && APP.ANALYSIS) { APP.ANALYSIS.skill("grammar", right, order.length); if (!key.startsWith("level-")) APP.ANALYSIS.gramLearned(key, pct); }
+      if (key.startsWith("level-")) S.tests[key] = Math.max(S.tests[key] || 0, pct); else { S.units[key] = S.units[key] || {}; S.units[key].best = Math.max(S.units[key].best || 0, pct); if (pct >= 70) { const d = today(); S.days[d] = S.days[d] || {}; S.days[d].lesson = 1; } } if (window.APP && APP.ANALYSIS) { APP.ANALYSIS.skill("grammar", right, order.length); if (!key.startsWith("level-")) APP.ANALYSIS.gramLearned(key, pct); }
       bump("test"); persist(); refreshChrome();
       host.innerHTML = `<div class="result">${pct >= 70 ? fox(140) : bear(140)}<div class="big-num">${pct}%</div><p class="muted">${right} з ${order.length} правильно. ${pct >= 70 ? "Тему пройдено, так тримати!" : "Повтори слова й граматику та спробуй ще раз. Для проходження потрібно 70%."}</p>
       <div class="row" style="justify-content:center">${(() => { if (key.startsWith("level-") || pct < 70) return ""; const f = findUnit(key); const nu = f && f.level.units[f.idx + 1]; return nu ? `<button class="btn accent" data-go="u-${nu.id}">Наступна тема: ${esc(nu.title)} →</button>` : ""; })()}<button class="btn" id="again">Пройти ще раз</button>${key.startsWith("level-") ? "" : `<button class="btn ghost" data-go="u-${key}--vocab">До слів теми</button>`}</div>
@@ -1435,7 +1446,7 @@ $("#view").addEventListener("click", e => {
 
 addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(refreshChrome, 200); });
 window.isKnown = isKnown; window.setKnown = setKnown; /* teacher.js and add-ons use these */
-window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, dayAdd, persist, bump, addWord, hasWord, wordKey, lookup, speak, toast, plural, ICON, getSample, go, render, refreshChrome, dueWords, grade, isKnown, setKnown, tokenize, mountEx, mountTest, findUnit, City, EXTRA, UNIT_TABS, HUBS, weakCount, MASTER, route: () => route,
+window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, dayAdd, persist, bump, addWord, hasWord, wordKey, lookup, speak, toast, plural, ICON, getSample, go, render, refreshChrome, dueWords, grade, isKnown, setKnown, tokenize, mountEx, mountTest, findUnit, exKeep, resumeLesson, resumeTab, City, EXTRA, UNIT_TABS, HUBS, weakCount, MASTER, route: () => route,
   reroute() { route = parseHash(); render(); } };
 route = parseHash(); City.start(); render();
 })();
@@ -1486,5 +1497,6 @@ route = parseHash(); City.start(); render();
 <script src="recall.js"></script>
 <script src="lazy.js"></script>
 <script src="loader.js"></script>
+<script src="mobile.js"></script>
 
 </body></html>

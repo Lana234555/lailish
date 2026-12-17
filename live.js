@@ -205,7 +205,18 @@ function gLevel() {
   C.levels.forEach((lv, i) => { const n = lv.units.length, d = lv.units.filter(u => ((S.units[u.id] || {}).best || 0) >= 70).length; if (n && d / n >= .8 && i + 1 > bi) bi = Math.min(LVLS.length - 1, i + 1); });
   return LVLS[bi];
 }
-const dayLv = () => { const v = load("lana-dlv", null); return v && v.d === today() && LVLS.includes(v.lv) ? v.lv : gLevel(); };
+/* Lana 12-17: another level in «Граматика дня» is only a look for this visit. It is NOT saved (it used to stay for the whole day and synced),
+   so the app never "switches" her to C1 by itself. Leaving the page returns to her own level. */
+let dayPick = null; try { localStorage.removeItem("lana-dlv"); } catch (e) {}
+addEventListener("hashchange", () => { if (!/^#today/.test(location.hash)) dayPick = null; });
+const dayLv = () => LVLS.includes(dayPick) ? dayPick : gLevel();
+/* her level changed: say why (only the level test, her own choice in Settings, or 80% of a level's lessons passed can change it) */
+A.levelWhy = (from, to) => {
+  const S = A.S, pl = S.placement, up = LVLS.indexOf(to) > LVLS.indexOf(from);
+  const fin = C.levels.find(l => { const n = l.units.length, d = l.units.filter(u => ((S.units[u.id] || {}).best || 0) >= 70).length; return n && d / n >= .8 && LVLS.indexOf(l.id) + 1 === LVLS.indexOf(to); });
+  const why = pl && pl.level === to && pl.date === today() ? (pl.manual ? "ти обрала його в Налаштуваннях" : "так показав тест рівня") : up && fin ? `ти пройшла 80% уроків ${fin.id} з тестом від 70%` : "так збережено на іншому твоєму пристрої";
+  toast(`Твій рівень тепер ${to} (був ${from}): ${why}. Змінити можна в Налаштуваннях → Мій рівень.`);
+};
 function topicPool(lv) { const l = C.levels.find(x => x.id === lv) || C.levels[0]; return l.units.filter(u => (u.ex || []).some(x => x.t === "gap" || x.t === "choice")).map(u => ({ l, u })); }
 A.gLevel = gLevel;
 EXTRA.today = host => {
@@ -219,7 +230,7 @@ EXTRA.today = host => {
   let k = 0;
   host.innerHTML = `<div class="unit-head"><div><span class="badge">${new Date().toLocaleDateString("uk-UA", { day: "numeric", month: "long" })} · рівень ${lv}</span><h1 class="page-h" style="margin-top:10px">Граматика дня</h1>
   <p class="lead">Короткі вправи з твого рівня, щоранку нові. Відповіді перевіряються одразу. Рівень вправ на сьогодні (твій рівень від цього не зміниться):</p>
-  <div class="lv-pick" id="gLv">${LVLS.map(x => `<button data-lv="${x}" class="lvc-${x}" aria-pressed="${x === lv}">${x}</button>`).join("")}</div></div>
+  <div class="lv-pick" id="gLv">${LVLS.map(x => `<button data-lv="${x}" class="lvc-${x}" aria-pressed="${x === lv}">${x}</button>`).join("")}</div>${lv !== gLevel() ? `<button class="btn small ghost" id="gLvBack">↩ Повернутися до мого рівня ${gLevel()}</button> <small class="muted">Інший рівень тут лише для перегляду, він не зберігається.</small>` : ""}</div>
   <div class="row">${dd.daily ? `<span class="badge done">Сьогодні виконано ✓</span>` : `<button class="btn accent" id="dDone">Готово на сьогодні</button>`}</div></div>
   <h2 class="sec-h">${++k} · ${esc(pick.u.gram || pick.u.title)} <small>${lv} · ${esc(pick.u.title)}</small></h2>
   <div class="row" style="margin-bottom:8px"><button class="btn small ghost" data-go="u-${pick.u.id}--grammar">📘 Правило цієї теми</button></div>
@@ -230,13 +241,17 @@ EXTRA.today = host => {
   <div class="ex" id="dx1"></div><div class="ex" id="dx2"></div>` : ""}
   <h2 class="sec-h">${++k} · Ще 8 свіжих речень від AI <small>рівень ${lv}</small></h2>
   <div class="row"><button class="btn ghost" id="dAi">Згенерувати</button></div><div id="dx4" style="margin-top:10px"></div>`;
-  $("#gLv").onclick = e => { const b = e.target.closest("[data-lv]"); if (!b) return; save("lana-dlv", { d: today(), lv: b.dataset.lv }); EXTRA.today(host); };
-  A.mountEx($("#dx3"), { t: ex.t, q: ex.q, items: ex.items.slice(0, 6), unitId: pick.u.id }, 2);
-  if ($("#dx6") && ex2) A.mountEx($("#dx6"), { t: ex2.t, q: ex2.q, items: ex2.items.slice(0, 6), unitId: pick2.u.id }, 4);
-  if (withComp) { A.mountEx($("#dx1"), { t: "gap", q: "Впиши правильну форму (слово в дужках)", items: comp }, 0); A.mountEx($("#dx2"), { t: "choice", q: "Обери правильний варіант", items: ch }, 1); }
+  $("#gLv").onclick = e => { const b = e.target.closest("[data-lv]"); if (!b) return; dayPick = b.dataset.lv; EXTRA.today(host); };
+  { const bk = $("#gLvBack"); if (bk) bk.onclick = () => { dayPick = null; EXTRA.today(host); }; }
+  const dk = (S => { const d = today(); S.days[d] = S.days[d] || {}; const dd = S.days[d]; dd.gx = dd.gx || {}; dd.gx[lv] = dd.gx[lv] || {}; return dd.gx[lv]; })(A.S); // answers of today's grammar are kept (per level) until she comes back
+  A.mountEx($("#dx3"), { t: ex.t, q: ex.q, items: ex.items.slice(0, 6), unitId: pick.u.id }, 2); A.exKeep && A.exKeep($("#dx3"), "", "dx3", dk);
+  if ($("#dx6") && ex2) { A.mountEx($("#dx6"), { t: ex2.t, q: ex2.q, items: ex2.items.slice(0, 6), unitId: pick2.u.id }, 4); A.exKeep && A.exKeep($("#dx6"), "", "dx6", dk); }
+  if (withComp) { A.mountEx($("#dx1"), { t: "gap", q: "Впиши правильну форму (слово в дужках)", items: comp }, 0); A.mountEx($("#dx2"), { t: "choice", q: "Обери правильний варіант", items: ch }, 1); A.exKeep && (A.exKeep($("#dx1"), "", "dx1", dk), A.exKeep($("#dx2"), "", "dx2", dk)); }
   const markDone = () => { const d = today(); A.S.days[d] = A.S.days[d] || {}; if (!A.S.days[d].daily) { A.S.days[d].daily = 1; persist(); A.refreshChrome(); } };
-  host.addEventListener("click", e => { if (e.target.closest("[data-check]") || e.target.closest(".opt")) markDone(); });
-  const db = $("#dDone"); if (db) db.onclick = () => { markDone(); toast("Супер! Граматику на сьогодні зроблено"); EXTRA.today(host); };
+  const allChecked = () => { const xs = [...host.querySelectorAll(".ex")]; return xs.length && xs.every(x => (x.querySelector("[data-score]") || {}).textContent); };
+  host.addEventListener("click", e => { if (e.target.closest("[data-check], [data-ccheck], #checkAllEx")) setTimeout(() => { if (allChecked() && lv === gLevel()) markDone(); }, 80); });
+  const db = $("#dDone"); if (db) db.onclick = () => { if (!allChecked()) { toast("Спершу натисни «Перевірити» в кожній вправі: день зараховується лише за перевірену роботу"); return; } if (lv !== gLevel()) { toast(`Зараз відкрито ${lv}. День зараховується за вправи твого рівня ${gLevel()}`); return; } markDone(); toast("Супер! Граматику на сьогодні зроблено"); EXTRA.today(host); };
+  setTimeout(() => { if (allChecked() && lv === gLevel()) markDone(); }, 400);
   $("#dAi").onclick = async e => {
     const b = e.currentTarget, out = $("#dx4"); b.disabled = true; b.textContent = "Генерую…";
     try {

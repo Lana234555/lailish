@@ -16,7 +16,9 @@
       <section class="ac-card"><h3>👤 Профіль</h3>
         <div class="ac-set"><span>Ім'я<small>Так тебе вітатиме додаток.</small></span><input class="st-in" id="stName" maxlength="24" value="${esc(prof.name || "Лана")}"></div>
         <div class="ac-set"><span>Мета на день<small>Скільки слів повторювати щодня.</small></span><input class="st-in st-num" id="stGoal" type="number" min="5" max="200" value="${S.goal}"></div>
-        <div class="ac-set"><span>Мій рівень<small>Зараз ${esc(A.gLevel ? A.gLevel() : "A1")}. Тест знайде справжній рівень.</small></span><button class="btn ghost small" data-go="placement">🧭 Тест рівня</button></div>
+        <div class="ac-set"><span>Мій рівень<small>Зараз ${esc(A.gLevel ? A.gLevel() : "A1")}. Змінюється тільки тут, після тесту рівня (з твоїм «Так») або коли ти пройдеш 80% уроків рівня з тестом від 70%.</small></span><button class="btn ghost small" data-go="placement">🧭 Тест рівня</button></div>
+        <div class="ac-set st-lv"><span>Обрати рівень самій<small>Натисни рівень і підтвердь.</small></span><div class="st-lvrow" id="stLv">${["A1", "A2", "B1", "B2", "C1", "C2"].map(l => `<button class="lvt lvc-${l} ${l === (A.gLevel ? A.gLevel() : "A1") ? "on" : ""}" data-lv="${l}">${l}</button>`).join("")}</div></div>
+        <div id="stLvAsk" class="st-lvask" hidden></div>
         <div class="row" style="gap:8px;margin-top:6px"><button class="btn accent small" data-go="account">Мій акаунт: зірки, монети, медалі ›</button></div></section>
       <section class="ac-card"><h3>🏙️ Місто</h3>
         <div class="ac-set"><span>Якість міста<small>«Авто» саме полегшує місто на слабкому телефоні.</small></span>${seg("q", q.mode || "auto", [["auto", "Авто"], ["high", "Висока"], ["low", "Економна"]])}</div>
@@ -45,6 +47,11 @@
       const b = $("#stSyncNow", host); if (b) b.hidden = i.mode !== "cloud"; };
     syncTx(); const onSync = () => { if (!host.isConnected) { document.removeEventListener("lailish-sync", onSync); return; } syncTx(); }; document.addEventListener("lailish-sync", onSync);
     { const b = $("#stSyncNow", host); if (b) b.onclick = async () => { b.disabled = true; await A.SYNC.now(); b.disabled = false; syncTx(); toast("Синхронізовано ✓"); }; }
+    { const row = $("#stLv", host), ask = $("#stLvAsk", host); if (row) row.onclick = e => { const b = e.target.closest("[data-lv]"); if (!b) return; const to = b.dataset.lv, cur = A.gLevel ? A.gLevel() : "A1";
+        if (to === cur) { ask.hidden = false; ask.innerHTML = `Твій рівень і так ${cur} ✓`; return; }
+        ask.hidden = false; ask.innerHTML = `Зробити <b>${to}</b> твоїм рівнем замість ${cur}? <button class="btn accent small" id="stLvY">✓ Так</button> <button class="btn ghost small" id="stLvN">Ні</button>`;
+        $("#stLvN", ask).onclick = () => { ask.hidden = true; };
+        $("#stLvY", ask).onclick = () => { put("lana-glevel", JSON.stringify(to)); A.S.placement = { level: to, date: A.today(), manual: 1, detail: [] }; persist(); A.refreshChrome && A.refreshChrome(); EXTRA.settings(host); }; }; }
     const XB = $("#stXfer", host);
     $("#stExp", host).onclick = () => { const ls = {}; try { Object.keys(localStorage).filter(k => /^lana/.test(k) && k !== "lana-english-v1" && k !== "lana-out").forEach(k => { const v = localStorage.getItem(k); if (v && v.length < 200000) ls[k] = v; }); } catch (e) {}
       const code = "LANA1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ S: A.S, ls }))));
@@ -119,6 +126,8 @@
   css.textContent = `
   .st-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; max-width: 1100px; } .st-wrap .ac-card { min-width: 0; } .st-wrap .ac-set > span { flex: 1 1 200px; min-width: 0; }
   .st-wrap .ac-set { flex-wrap: wrap; }
+  .st-lvrow { display: flex; flex-wrap: wrap; gap: 6px; } .st-lvrow button { border: 2px solid transparent; cursor: pointer; padding: 5px 12px; border-radius: 999px; font: 700 13px Inter, sans-serif; } .st-lvrow button.on { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  .st-lvask { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .st-in { min-width: 0; width: 170px; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: inherit; font: inherit; font-size: 16px; } .st-in.st-num { width: 90px; font-size: 16px; line-height: 1.2; height: auto; letter-spacing: 0; }
   .st-out { border-color: rgba(248,113,113,.5) !important; color: #fecaca !important; }
   .me-tile { padding: 14px 16px; } .me-grid { display: flex; justify-content: space-between; gap: 6px; }

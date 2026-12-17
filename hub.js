@@ -22,9 +22,10 @@
 
   /* ---------- home ---------- */
   function homeHTML() {
-    const n = nextUnit(), st = state(), lv = A.gLevel ? A.gLevel() : (n ? n.l.id : "A1"), tc = A.FUN && A.FUN.todayCase();
+    const n = (A.resumeLesson && A.resumeLesson()) || nextUnit(), st = state(), lv = A.gLevel ? A.gLevel() : (n ? n.l.id : "A1"), tc = A.FUN && A.FUN.todayCase();
     const steps = [
-      [n ? `u-${n.u.id}` : "levels", "📖", "Урок", n ? `${n.l.id} · ${n.u.title}` : "Усі уроки пройдено 🎉", !n || ((A.S.days[today()] || {}).test || 0) > 0],
+      // Lana 12-17: the lesson step opens the lesson exactly where she stopped, and counts only after a lesson test passed today (≥70%)
+      [n ? `u-${n.u.id}--${n.tab || "text"}` : "levels", "📖", "Урок", n ? `${n.l.id} · ${n.u.title}${n.tab && n.tab !== "text" ? ` · далі: ${({ vocab: "слова", phrases: "фрази", grammar: "граматика", ex: "вправи", games: "ігри", speak: "вимова", test: "тест" })[n.tab] || n.tab}` : ""}` : "Усі уроки пройдено 🎉", !n || !!(A.S.days[today()] || {}).lesson],
       ["today", "✍️", "Граматика дня", `рівень ${lv} · 5 хвилин`, st.gram],
       ["daily", "🔤", "Слова дня", "10 слів з картинками + 5 дієслів", st.words],
       (() => { const gd = A.ANALYSIS ? A.ANALYSIS.gramDue().length : 0, sub = [st.due ? `${st.due} ${plural(st.due, "слово", "слова", "слів")}` : "", gd ? `${gd} ${plural(gd, "тема", "теми", "тем")} граматики` : ""].filter(Boolean).join(" + "); return [st.due || !gd ? "review" : "gramrev", "🔁", "Повторення", sub ? sub + " чекають" : "на сьогодні все", !st.due && !gd]; })(),

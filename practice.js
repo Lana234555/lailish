@@ -7,8 +7,11 @@ const { ai, aiErr, sayOne, sayLines, stopVoice, bindMic, hasMic, MIC, load, save
 const STOP = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
 const SEND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2-7z"/></svg>`;
 const lvlPick = (id, cur) => `<div class="seg" id="${id}">${["A2", "B1", "B2", "C1"].map(l => `<button data-l="${l}" aria-pressed="${l === cur}">${l}</button>`).join("")}</div>`;
-let LV = load("lana-lvl", "B1");
-const bindLvl = (el, cb) => { el.onclick = e => { const b = e.target.closest("[data-l]"); if (!b) return; LV = b.dataset.l; save("lana-lvl", LV); el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); cb && cb(); }; };
+/* Lana 12-17: practice follows HER level (A2–C1 here). Another level picked here is only for this visit: not saved, so nothing jumps to C1 later. */
+const myPLv = () => { let g = "A2"; try { g = (A.gLevel && A.gLevel()) || "A2"; } catch (e) {} return g === "A1" ? "A2" : g === "C2" ? "C1" : g; };
+let LV = myPLv(), lvPicked = false;
+addEventListener("hashchange", () => { if (!lvPicked) LV = myPLv(); });
+const bindLvl = (el, cb) => { el.onclick = e => { const b = e.target.closest("[data-l]"); if (!b) return; LV = b.dataset.l; lvPicked = LV !== myPLv(); el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); cb && cb(); }; };
 
 /* ================= AI chat ================= */
 const PERSONAS = {

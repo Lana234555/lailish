@@ -589,7 +589,7 @@
   function enter() {
     if (G) return; const g = st(); const p = g.pos || startPos(); player.x = p[0]; player.y = p[1]; path = null; follow = true; zoom = innerWidth < 700 ? 1.8 : 2.3;
     if (!hud) buildHud(); hud.hidden = false; document.body.classList.add("playing"); curBlock = null;
-    applyLook(); G = { player, markers: [], labels: [], focus: [player.x, player.y], zoom }; City.setGame(G); if (!st().legend) setTimeout(() => { if (G && !panel.classList.contains("on")) legend(); }, 1200); sync(); hudStats();
+    applyLook(); G = { player, markers: [], labels: [], focus: [player.x, player.y], zoom }; City.setGame(G); if (!st().legend && innerWidth > 720) setTimeout(() => { if (G && !panel.classList.contains("on")) legend(); }, 1200); sync(); hudStats();
     addEventListener("pointerdown", onDown); addEventListener("pointermove", onMove); addEventListener("pointerup", onUp); addEventListener("wheel", onWheel, { passive: false }); addEventListener("keydown", onKey); addEventListener("keyup", onKeyUp); addEventListener("blur", () => keys.clear());
     last = performance.now(); raf = requestAnimationFrame(loop);
   }

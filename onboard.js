@@ -21,11 +21,18 @@
     const finish = () => {
       // level = first level not passed (or C2 if everything passed)
       const passed = hist.filter(h => h.ok).map(h => h.lv), lvl = hist.length && !hist[hist.length - 1].ok ? hist[hist.length - 1].lv : (LV[li] || "C2");
-      put("lana-glevel", JSON.stringify(lvl)); A.S.placement = { level: lvl, date: today(), detail: hist }; persist(); A.refreshChrome && A.refreshChrome();
-      host.innerHTML = `<div class="pl-box"><div class="pl-big">🎉</div><h1 class="page-h">Твій рівень: <span class="lvt lvc-${lvl}" style="font-size:.8em;padding:4px 14px">${lvl}</span></h1>
+      // Lana 12-17: the test only SUGGESTS a level. It becomes hers only when she taps «Так» (no silent level changes).
+      let had = null; try { had = (A.S.placement && A.S.placement.level) || JSON.parse(get("lana-glevel") || "null"); } catch (e) {}
+      const keep = () => { put("lana-glevel", JSON.stringify(lvl)); A.S.placement = { level: lvl, date: today(), detail: hist }; persist(); A.refreshChrome && A.refreshChrome(); };
+      if (!had) keep();
+      host.innerHTML = `<div class="pl-box"><div class="pl-big">🎉</div><h1 class="page-h">${had && had !== lvl ? "Тест показав рівень" : "Твій рівень"}: <span class="lvt lvc-${lvl}" style="font-size:.8em;padding:4px 14px">${lvl}</span></h1>
+        ${had && had !== lvl ? `<div class="pl-ask"><p class="lead">Зараз твій рівень <b>${had}</b>. Зробити <b>${lvl}</b> твоїм рівнем? Без твого «Так» нічого не зміниться.</p><div class="row" style="justify-content:center;gap:10px"><button class="btn accent" id="plYes">✓ Так, мій рівень ${lvl}</button><button class="btn ghost" id="plNo">Залишити ${had}</button></div></div>` : ""}
         <div class="pl-res">${hist.map(h => `<div><span class="lvt lvc-${h.lv}">${h.lv}</span> ${h.r} з ${per} ${h.ok ? "✓ пройдено" : "← тут продовжимо"}</div>`).join("")}</div>
         <p class="lead">${passed.length ? `Рівні ${passed.join(", ")} ти вже знаєш добре. ` : ""}Навчання почнеться з рівня ${lvl}: план на головній, граматика дня і слова дня тепер саме для нього. Тест можна пройти знову будь-коли в «Як почати».</p>
         <div class="row" style="justify-content:center;gap:10px"><button class="btn accent" data-go="home">До мого плану →</button><button class="btn ghost" data-go="${lvl}">Уроки рівня ${lvl}</button></div></div>`;
+      const y = $("#plYes"), n = $("#plNo");
+      if (y) y.onclick = () => { keep(); y.closest(".pl-ask").innerHTML = `<p class="lead">Готово: твій рівень тепер <b>${lvl}</b> ✓</p>`; };
+      if (n) n.onclick = () => { n.closest(".pl-ask").innerHTML = `<p class="lead">Залишаємо твій рівень <b>${had}</b>. Нічого не змінено ✓</p>`; };
     };
     const draw = () => {
       if (i >= qs.length) { const ok = right >= need || (qs.length < per && right >= qs.length - 1 && qs.length > 0); hist.push({ lv: LV[li], r: right, ok }); if (ok && li < LV.length - 1) { li++; i = 0; right = 0; qs = pool(LV[li]); if (!qs.length) return finish(); toast(`Чудово! Переходимо до ${LV[li]}`); } else { if (ok) li++; return finish(); } }

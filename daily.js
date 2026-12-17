@@ -106,11 +106,14 @@
 
   /* ---------- learn + check session (used by the daily task and by "learn this topic") ---------- */
   function runSession(host, head, words, verbs, extraBtns) {
-    const b = B(); learn();
+    // Lana 12-17: «Продовжити» = the same card / question where she stopped (saved after every step, also after closing the app)
+    const b = B(), sid = words.map(w => w.k).concat(verbs.map(v => v[0])).join("|"), pos = b.pos && b.pos.id === sid ? b.pos : null;
+    const keepPos = o => { b.pos = Object.assign({ id: sid, at: Date.now() }, o); persist(); };
+    if (pos && pos.ph === "check" && pos.qs) check(); else learn();
     function learn() {
-      const deck = [...words.map(w => ({ t: "w", w })), ...verbs.map(v => ({ t: "v", v }))]; let i = 0;
+      const deck = [...words.map(w => ({ t: "w", w })), ...verbs.map(v => ({ t: "v", v }))]; let i = pos && pos.ph === "learn" ? Math.max(0, Math.min(deck.length - 1, pos.i | 0)) : 0;
       const draw = () => {
-        const it = deck[i];
+        const it = deck[i]; keepPos({ ph: "learn", i });
         const body = it.t === "w" ? (() => { const w = it.w, ex = EXP[P() ? P().key(w.en) : w.k]; return `<div class="dl-card">${tile(w, 170)}<div class="dl-en">${esc(w.en)}</div>${ex && ex.ipa ? `<div class="dl-ipa">${esc(ex.ipa)}</div>` : ""}<div class="dl-uk tuk">${esc(w.uk)}</div>
             <div class="dl-ex" id="dlEx">${ex ? `<p>${esc(ex.meaning_uk || "")}</p><p class="dl-s">${esc(ex.example || "")}</p><p class="muted">${esc(ex.example_uk || "")}</p>${ex.tip_uk ? `<p class="dl-tip">💡 ${esc(ex.tip_uk)}</p>` : ""}` : `<span class="muted">Пояснення готується…</span>`}</div>
             <div class="row" style="justify-content:center;gap:8px"><button class="btn small ghost" data-say="${esc(w.en)}">🔊 Вимова</button><button class="btn small ghost" data-sheet="${esc(w.en)}" data-uk="${esc(w.uk)}">🎬 Більше й сцена з кіно</button></div><span class="muted" style="font-size:12px">${esc((w.sec && w.sec.title) || "")}</span></div>`; })()
@@ -128,12 +131,19 @@
       draw();
     }
     function check() {
-      const pool = BANK.filter(w => !words.includes(w)), qs = [];
-      words.forEach((w, k) => { if (k % 2 === 0) { const wrong = shuffle(pool.slice(0, 600)).slice(0, 3).map(x => x.uk); qs.push({ kind: "pick", w, q: w.en, opts: shuffle([w.uk, ...wrong]), a: w.uk }); } else qs.push({ kind: "type", w, q: w.uk, a: w.en }); });
-      verbs.forEach(v => qs.push({ kind: "verb", v, q: `${v[0]} — ${v[3]}`, a: [v[1], v[2]] }));
-      let i = 0, right = 0; const res = [];
+      const pool = BANK.filter(w => !words.includes(w)); let qs = [];
+      const saved = b.pos && b.pos.id === sid && b.pos.ph === "check" && b.pos.qs ? b.pos : null;
+      if (saved) qs = saved.qs.map(s => { if (s.kind === "verb") { const v = verbs.find(x => x[0] === s.v); return v && { kind: "verb", v, q: `${v[0]} — ${v[3]}`, a: [v[1], v[2]] }; } const w = words.find(x => x.k === s.k); return w && (s.kind === "pick" ? { kind: "pick", w, q: w.en, opts: s.opts, a: w.uk } : { kind: "type", w, q: w.uk, a: w.en }); });
+      if (!saved || qs.some(x => !x)) { qs = [];
+        words.forEach((w, k) => { if (k % 2 === 0) { const wrong = shuffle(pool.slice(0, 600)).slice(0, 3).map(x => x.uk); qs.push({ kind: "pick", w, q: w.en, opts: shuffle([w.uk, ...wrong]), a: w.uk }); } else qs.push({ kind: "type", w, q: w.uk, a: w.en }); });
+        verbs.forEach(v => qs.push({ kind: "verb", v, q: `${v[0]} — ${v[3]}`, a: [v[1], v[2]] })); }
+      const qsSave = qs.map(q => q.kind === "verb" ? { kind: "verb", v: q.v[0] } : { kind: q.kind, k: q.w.k, opts: q.opts });
+      const res = []; let i = 0, right = 0;
+      if (saved) (saved.good || []).slice(0, qs.length).forEach((g, k) => { res.push({ it: qs[k], good: !!g }); if (g) right++; i = k + 1; });
+      const saveCheck = () => keepPos({ ph: "check", qs: qsSave, good: res.map(r => r.good ? 1 : 0) });
+      saveCheck();
       const ok = (given, ans) => { const g = norm(given).replace(/^to /, ""); return ans.split(/\s*\/\s*|\s*,\s*/).some(x => norm(x).replace(/^to /, "").replace(/\s*\(.*?\)\s*/g, "").trim() === g.replace(/\s*\(.*?\)\s*/g, "").trim()) || norm(ans).replace(/^to /, "") === g; };
-      const next = (good, rightAns) => { res.push({ it: qs[i], good }); if (good) right++; const fb = $("#dlFb"); fb.innerHTML = good ? `<span class="good">Правильно! ✓</span>` : `<span class="bad">Правильно: <b>${esc(rightAns)}</b></span>`; host.querySelectorAll(".dl-q input, .dl-q button").forEach(x => x.disabled = true); $("#dlGo").hidden = false; $("#dlGo").disabled = false; $("#dlGo").focus(); };
+      const next = (good, rightAns) => { res.push({ it: qs[i], good }); if (good) right++; saveCheck(); const fb = $("#dlFb"); fb.innerHTML = good ? `<span class="good">Правильно! ✓</span>` : `<span class="bad">Правильно: <b>${esc(rightAns)}</b></span>`; host.querySelectorAll(".dl-q input, .dl-q button").forEach(x => x.disabled = true); $("#dlGo").hidden = false; $("#dlGo").disabled = false; $("#dlGo").focus(); };
       const draw = () => {
         if (i >= qs.length) return finish();
         const it = qs[i];
@@ -148,7 +158,7 @@
           f.onsubmit = e => { e.preventDefault(); if (it.kind === "type") { const good = ok($("#dlIn").value, it.a); speak(it.w.en); next(good, it.a); } else { const g2 = ok($("#dlV2").value, it.v[1]), g3 = ok($("#dlV3").value, it.v[2]); speak(`${it.v[0]}, ${it.v[1]}, ${it.v[2]}`); next(g2 && g3, `${it.v[1]} · ${it.v[2]}`); } }; }
       };
       const finish = () => {
-        const score = Math.round(right / qs.length * 100);
+        const score = Math.round(right / qs.length * 100); delete b.pos;
         res.forEach(r => { if (!r.good) return; if (r.it.w) b.learned[r.it.w.k] = today(); if (r.it.v) b.verbs[r.it.v[0]] = today(); });
         res.forEach(r => { if (!r.good && r.it.w && A.addWord) A.addWord(r.it.w.en, r.it.w.uk, "", true); });
         const extra = typeof extraBtns === "function" ? extraBtns(score) : ""; persist(); A.refreshChrome && A.refreshChrome();
