@@ -43,6 +43,14 @@
   const EXP = new Proxy({}, { get: (o, k) => P() && P().EXP[k] });
   const explain = w => P().explain(w.en, w.uk);
   const tile = (w, size = 64) => P() ? P().tile(w.en, w.uk, size, pic(w.en)) : `<span class="bk-pic" style="width:${size}px;height:${size}px">${pic(w.en) || "•"}</span>`;
+  // Lana 12-17: inside a topic a floating «← Усі теми» stays on screen while you scroll (sticky can't work: the page itself scrolls)
+  function floatBack() {
+    document.querySelector(".bk-float")?.remove();
+    const f = document.createElement("button"); f.className = "bk-float"; f.type = "button"; f.textContent = "← Усі теми";
+    f.onclick = () => A.go("bank~topics"); document.body.appendChild(f);
+    const top = document.querySelector(".bk-back"); const io = top && "IntersectionObserver" in window ? new IntersectionObserver(([e]) => f.classList.toggle("show", !e.isIntersecting)) : null; if (io) io.observe(top); else f.classList.add("show");
+    const off = () => { if (!/^#bank~t~/.test(location.hash)) { f.remove(); io && io.disconnect(); removeEventListener("hashchange", off); } }; addEventListener("hashchange", off);
+  }
   const lvTag = L => `<span class="lvt lvc-${L}">${L}</span>`;
 
   /* ---------- Bank view ---------- */
@@ -75,11 +83,11 @@
         if (mode === "learn") { const ws = (L === "all" ? t.all : t.lv[L]).filter(w => !isL(w)).slice(0, 10); if (!ws.length) { toast("У цій темі все вивчено 🎉"); A.go(`bank~t~${t.id}~${L}`); return; }
           runSession(body, "", ws, [], () => `<button class="btn accent" data-go="bank~t~${t.id}~${L}">${t.emo} До теми</button><button class="btn ghost" data-go="bank~learn~${t.id}~${L}">Ще 10 слів</button>`); return; }
         const list = L === "all" ? t.all : t.lv[L], d = list.filter(isL).length;
-        body.innerHTML = `<button class="back" data-go="bank~topics">← Усі теми</button><div class="bk-th"><span class="bk-emo">${t.emo}</span><div><h2 class="bk-h" style="margin:0">${esc(t.title)}</h2><span class="muted">${d} з ${list.length} вивчено</span></div><button class="btn accent" data-go="bank~learn~${t.id}~${L}">▶ Вчити 10 слів</button></div>
+        body.innerHTML = `<button class="bk-back" data-go="bank~topics">← Усі теми</button><div class="bk-th"><span class="bk-emo">${t.emo}</span><div><h2 class="bk-h" style="margin:0">${esc(t.title)}</h2><span class="muted">${d} з ${list.length} вивчено</span></div><button class="btn accent" data-go="bank~learn~${t.id}~${L}">▶ Вчити 10 слів</button></div>
           ${lvSel(L, "bank~t~" + t.id)}
           <h3 class="bk-sh">💬 Ситуації: готові фрази <small>натисни, щоб послухати, повтори вголос</small></h3>
           <div class="bk-sits">${t.sits.map(([st, ph]) => `<div class="bk-sit"><b>${esc(st)}</b>${String(ph).split(";").filter(Boolean).map(x => { const i = x.indexOf("|"); return `<button class="bk-ph" data-ph="${esc(x.slice(0, i))}"><span>🔊 ${esc(x.slice(0, i))}</span><small class="tuk">${esc(x.slice(i + 1))}</small></button>`; }).join("")}</div>`).join("")}</div>
-          ${(L === "all" ? LV : [L]).map(x => t.lv[x].length ? `<h3 class="bk-sh">${lvTag(x)} Слова рівня ${x} <small>${t.lv[x].filter(isL).length}/${t.lv[x].length}</small></h3>${grid(t.lv[x])}` : "").join("")}`; return; }
+          ${(L === "all" ? LV : [L]).map(x => t.lv[x].length ? `<h3 class="bk-sh">${lvTag(x)} Слова рівня ${x} <small>${t.lv[x].filter(isL).length}/${t.lv[x].length}</small></h3>${grid(t.lv[x])}` : "").join("")}<div class="bk-end"><button class="btn ghost" data-go="bank~topics">← До всіх тем</button></div>`; floatBack(); return; }
       const L = LV.includes(parts[1]) ? parts[1] : "all";
       const lad = `<div class="bk-ladder">${LV.map(x => { const ks = LVK[x], d = ks.filter(k => b.learned[k]).length, sum = LV.slice(0, LV.indexOf(x) + 1).reduce((a, y) => a + LVK[y].length, 0); return `<button class="bk-rung lvc-${x}" data-go="bank~topics~${x}" aria-pressed="${L === x}"><b>${x}</b><span>${ks.length} слів</span><small>${d} вивчено · разом ${sum}</small><i style="width:${ks.length ? (d / ks.length * 100).toFixed(1) : 0}%"></i></button>`; }).join("")}</div>`;
       body.innerHTML = `<h3 class="bk-sh">🪜 Словник ${TOPIC_N.toLocaleString("uk-UA")} слів за рівнями <small>кожне слово рахується на своєму першому рівні</small></h3>${lad}${lvSel(L, "bank~topics")}<div class="bk-topics">${TOP.map(t => { const list = L === "all" ? t.all : t.lv[L], d = list.filter(isL).length; return `<button class="bk-top" data-go="bank~t~${t.id}~${L}"><span class="bk-emo">${t.emo}</span><b>${esc(t.title)}</b><small>${d}/${list.length} слів · ${t.sits.length} ситуації</small><i style="width:${list.length ? (d / list.length * 100).toFixed(0) : 0}%"></i></button>`; }).join("")}</div>`;
@@ -197,12 +205,21 @@
   .help-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; } .help-steps > div { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
   .help-steps i { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; background: linear-gradient(135deg,#facc15,#f472b6); color: #1b1530; } .help-steps span { opacity: .8; font-size: 13.5px; line-height: 1.45; }
   .bk-h { font-size: 18px; margin: 0 0 10px; } .bk-none { text-align: center; padding: 24px; border-radius: 20px; background: rgba(255,255,255,.05); } .bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; } @media (max-width: 560px) { .bk-grid { grid-template-columns: 1fr; } .bk-topics { grid-template-columns: 1fr 1fr; } .dl-opts { grid-template-columns: 1fr !important; } .dl-card { padding: 18px 14px !important; } .dl-verb { font-size: 20px !important; } }
-  .bk-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; border: 1px solid var(--line-soft, rgba(255,255,255,.12)); background: var(--glass-in, rgba(255,255,255,.05)); }
+  .bk-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; border: 1px solid var(--line-soft, rgba(255,255,255,.12)); background: var(--glass-in, rgba(255,255,255,.05)); }
   .bk-card.ok { border-color: rgba(52,211,153,.6); } .bk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .bk-t b { font-weight: 600; cursor: pointer; } .bk-uk { text-align: left; border: 0; background: none; color: inherit; opacity: .8; padding: 0; font: inherit; font-size: 13px; cursor: pointer; } .bk-uk.hidden { color: transparent; text-shadow: 0 0 8px rgba(255,255,255,.6); }
   .bk-pic { flex: none; display: grid; place-items: center; border-radius: 16px; background: linear-gradient(135deg, rgba(250,204,21,.25), rgba(244,114,182,.25), rgba(167,139,250,.25)); line-height: 1; } .bk-pic.let { font-family: Unbounded, sans-serif; color: #fff; background: linear-gradient(135deg,#f472b6,#a78bfa); }
   .bk-ic { flex: none; width: 32px; height: 32px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: none; color: inherit; cursor: pointer; } .bk-ic.on { background: #34d399; color: #062; border-color: #34d399; }
   /* Lana 12-17: long words must not run over the icons: buttons sit in their own row under the word, stretched across the card */
-  .bk-acts { flex: 1 0 100%; display: flex; gap: 8px; } .bk-acts .bk-ic { flex: 1; width: auto; height: 34px; } .bk-t b { overflow-wrap: anywhere; }
+  /* Lana 12-17: the way out of a topic must be easy to find: sticky pill at the top + a button at the end */
+  .bk-back { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.2)); background: rgba(20,22,34,.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--ink, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .bk-float { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 60; padding: 12px 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: var(--grad, #8b5cf6); color: var(--acc-ink, #111); font: inherit; font-size: 15px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.4); transition: opacity .2s, transform .2s; cursor: pointer; }
+  .bk-float.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  @media (min-width: 900px) { .bk-float { left: auto; right: 40px; bottom: 40px; transform: translateY(20px); padding: 10px 18px; font-size: 14px; } .bk-float.show { transform: none; } }
+  .bk-back:hover { background: rgba(40,44,64,.95); } .bk-end { display: flex; justify-content: center; margin: 18px 0 6px; }
+  /* wide screens: one neat row, icons compact on the right, a long word wraps instead of running under them */
+  .bk-acts { display: flex; gap: 6px; flex: none; } .bk-t b { overflow-wrap: anywhere; }
+  /* phones: buttons in their own row under the word, stretched across the card */
+  @media (max-width: 560px) { .bk-card { flex-wrap: wrap; } .bk-acts { flex: 1 0 100%; gap: 8px; } .bk-acts .bk-ic { flex: 1; width: auto; height: 34px; } }
   .dl-steps { display: flex; gap: 8px; justify-content: center; margin: 16px 0 8px; } .dl-steps span { padding: 6px 14px; border-radius: 999px; font-size: 13px; background: rgba(255,255,255,.08); } .dl-steps .on { background: linear-gradient(135deg,#facc15,#fb923c); color: #1b1530; font-weight: 600; }
   .dl-dots { display: flex; gap: 5px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; } .dl-dots i { width: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); } .dl-dots i.cur { background: #fff; } .dl-dots i.ok { background: #34d399; } .dl-dots i.no { background: #f87171; }
   .dl-card { max-width: 560px; margin: 0 auto; padding: 26px; border-radius: 28px; border: 1px solid var(--line-soft, rgba(255,255,255,.14)); background: var(--glass-in, rgba(255,255,255,.06)); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
