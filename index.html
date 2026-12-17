@@ -810,8 +810,9 @@ function hasWord(en) { return !!S.words[wordKey(en)]; }
 function addWord(en, uk, ctx, quiet) {
   en = String(en).trim(); if (!en) return;
   const k = wordKey(en);
-  if (S.words[k]) { if (uk && !S.words[k].uk) { S.words[k].uk = uk; persist(); } if (!quiet) toast(`«${en}» вже у списку`); return false; }
-  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), at: Date.now(), seen: 0, right: 0 };
+  const own = !quiet || quiet === "own"; // Lana 12-17: «Мої слова» = only words she added herself; the rest stays in hidden review
+  if (S.words[k]) { if (uk && !S.words[k].uk) S.words[k].uk = uk; if (own && !S.words[k].own) { S.words[k].own = 1; refreshChrome(); } persist(); if (!quiet) toast(`«${en}» вже у списку`); return false; }
+  S.words[k] = { en, uk: uk || "", ctx: ctx || "", box: 0, due: today(), added: today(), at: Date.now(), seen: 0, right: 0 }; if (own) S.words[k].own = 1;
   bump("added"); persist(); refreshChrome();
   if (!quiet) toast(uk ? `Додано: ${en} — ${uk}` : `Додано: ${en}. Впиши переклад`);
   document.querySelectorAll(".w").forEach(el => { if (wordKey(el.textContent) === k) el.classList.add("saved"); });
@@ -1318,19 +1319,19 @@ function mountTest(host, items, key) {
 /* ---------------- My words ---------------- */
 let wFilter = "all", wQuery = "";
 function viewWords() {
-  return `<div class="unit-head"><div><h1 style="font-size:clamp(24px,3vw,32px);font-weight:500">Мої слова</h1><p class="muted" style="margin:4px 0 0">Сюди потрапляє все, що ти додаєш подвійним кліком. Переклад можна виправити прямо в рядку.</p></div><button class="btn accent" data-go="review">Повторити (${dueWords().length})</button></div>
+  return `<div class="unit-head"><div><h1 style="font-size:clamp(24px,3vw,32px);font-weight:500">Мої слова</h1><p class="muted" style="margin:4px 0 0">Тут лише слова, які ти додала сама: кнопкою «＋ Вчити» на слові або в полі нижче. Слова з уроків і міста повторюються самі, окремо від цього списку.</p></div><button class="btn accent" data-go="review">Повторити (${dueWords().length})</button></div>
   <form class="add-form" id="addForm" style="margin-top:18px"><input id="newEn" placeholder="English word or phrase" aria-label="Англійське слово" autocomplete="off"><input id="newUk" placeholder="Переклад" aria-label="Переклад" autocomplete="off"><button class="btn">Додати</button></form>
   <div class="toolbar"><input id="wq" placeholder="Пошук…" aria-label="Пошук слів" style="flex:1;min-width:140px"><div class="seg" id="wf"><button data-f="all">Усі</button><button data-f="due">На сьогодні</button><button data-f="learn">Вчу</button><button data-f="done">Вивчені</button><button data-f="notr">Без перекладу</button></div></div>
   <div class="wlist" id="wlist"></div>`;
 }
 function mountWords() {
   const draw = () => {
-    const t = today(); let ws = Object.values(S.words).sort((a, b) => (b.added || "").localeCompare(a.added || "") || a.en.localeCompare(b.en));
+    const t = today(); let ws = Object.values(S.words).filter(w => w.own).sort((a, b) => (b.added || "").localeCompare(a.added || "") || a.en.localeCompare(b.en));
     if (wFilter === "due") ws = ws.filter(w => w.due <= t); if (wFilter === "learn") ws = ws.filter(w => w.box < MASTER); if (wFilter === "done") ws = ws.filter(w => w.box >= MASTER); if (wFilter === "notr") ws = ws.filter(w => !w.uk);
     if (wQuery) { const q = norm(wQuery); ws = ws.filter(w => norm(w.en).includes(q) || norm(w.uk).includes(q)); }
     $("#wf").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === wFilter));
     $("#wlist").innerHTML = ws.length ? ws.map(w => { const k = wordKey(w.en); return `<div class="wrow" data-k="${esc(k)}"><span class="en">${esc(w.en)}</span><input value="${esc(w.uk)}" class="${w.uk ? "" : "empty"}" placeholder="додай переклад" aria-label="Переклад ${esc(w.en)}"><span class="boxcell"><span class="boxes" title="Рівень запам'ятовування">${Array.from({ length: MASTER }, (_, i) => `<i class="${w.box >= MASTER ? "gold" : i < w.box ? "on" : ""}"></i>`).join("")}</span><span class="due-lbl">${w.box >= MASTER ? "вивчено" : w.due <= t ? "сьогодні" : "з " + w.due.slice(5).split("-").reverse().join(".")}</span></span><span class="row" style="gap:4px;justify-content:flex-end"><button class="mini" data-say aria-label="Вимова">${ICON.speak}</button><button class="mini" data-del aria-label="Видалити">${ICON.trash}</button></span></div>`; }).join("")
-      : `<div class="empty-state">${fox(130)}<p>${Object.keys(S.words).length ? "Нічого не знайдено за цим фільтром." : "Поки порожньо. Відкрий будь-який текст і двічі клікни на слово, яке хочеш вивчити."}</p>${Object.keys(S.words).length ? "" : `<button class="btn" data-go="${S.lastUnit ? "u-" + S.lastUnit : "A1"}">До текстів</button>`}</div>`;
+      : `<div class="empty-state">${fox(130)}<p>${Object.values(S.words).some(w => w.own) ? "Нічого не знайдено за цим фільтром." : "Поки порожньо. Відкрий будь-який текст і двічі клікни на слово, яке хочеш вивчити."}</p>${Object.keys(S.words).length ? "" : `<button class="btn" data-go="${S.lastUnit ? "u-" + S.lastUnit : "A1"}">До текстів</button>`}</div>`;
   };
   draw();
   $("#wf").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { wFilter = b.dataset.f; draw(); } };

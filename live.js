@@ -142,7 +142,7 @@ function deckFrom(src) {
   if (src === "verbs") return (window.IRREGULAR || []).flatMap(([, , vs]) => vs).map(v => ({ en: v.slice(0, 3).join(" - "), uk: v[3] }));
   if (src.startsWith("u-")) { const f = A.findUnit(src.slice(2)); return f ? f.unit.vocab.map(split) : []; }
   if (src === "due") return A.dueWords().map(w => ({ en: w.en, uk: w.uk }));
-  return Object.values(S.words).sort((a, b) => (b.added || "").localeCompare(a.added || "")).map(w => ({ en: w.en, uk: w.uk }));
+  return Object.values(S.words).filter(w => w.own).sort((a, b) => (b.added || "").localeCompare(a.added || "")).map(w => ({ en: w.en, uk: w.uk }));
 }
 function deckName(src) {
   if (src === "weak") return "Підтягнути"; if (src === "recent") return "Останні уроки"; if (src === "verbs") return "Неправильні дієслова"; if (src === "due") return "На сьогодні";

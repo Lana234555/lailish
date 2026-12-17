@@ -54,7 +54,7 @@
   const bindCards = host => host.addEventListener("click", e => {
     const s = e.target.closest("[data-say]"); if (s) { say(s.dataset.say); return; }
     const w = e.target.closest("[data-slow]"); if (w) { slow(w.dataset.slow); return; }
-    const l = e.target.closest("[data-learn]"); if (l) { const p = ALL.find(x => x.id === l.dataset.learn); if (p && A.addWord(p.en, p.uk, p.ex, true)) toast(`«${p.en}» додано в повторення`); l.textContent = "✓ Уже вчу"; l.disabled = true; }
+    const l = e.target.closest("[data-learn]"); if (l) { const p = ALL.find(x => x.id === l.dataset.learn); if (p && A.addWord(p.en, p.uk, p.ex, "own")) toast(`«${p.en}» додано в повторення`); l.textContent = "✓ Уже вчу"; l.disabled = true; }
   });
 
   /* ---------- questions ---------- */

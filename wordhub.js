@@ -7,7 +7,7 @@
   const plural = (k, a, b, c) => (A.plural ? A.plural(k, a, b, c) : c);
   function page(host) {
     const W = Object.values(S().words || {}), due = n(() => A.dueWords().length), weak = W.filter(w => w.weak).length, known = Object.keys(S().known || {}).length;
-    const bank = n(() => (A.BANK.BANK || []).length) || 10000, mine = W.length;
+    const bank = n(() => (A.BANK.BANK || []).length) || 10000, mine = W.filter(w => w.own).length;
     const card = (go, ic, col, t, d, badge) => `<button class="wh-c" data-go="${go}" style="--c:${col}"><i>${ic}</i><span><b>${t}</b><small>${d}</small></span>${badge ? `<em>${badge}</em>` : ""}</button>`;
     host.innerHTML = `<div class="wh">
       <div class="wh-head"><h1>Слова й фрази</h1><p>Усе про слова в одному місці. Почни з того, що пора пригадати.</p></div>

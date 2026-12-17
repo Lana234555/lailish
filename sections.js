@@ -79,12 +79,16 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
      (github.io) they are hidden from every menu and their pages lead to «Практика». window.LAILISH_PUBLIC forces it for tests. */
   const PUBLIC = window.LAILISH_PUBLIC === true || /(^|\.)github\.io$/.test(location.hostname);
   const HIDE = ["scenes", "library", "roleplay", "films"]; // Lana 22:37: + «Розмова з героєм», «Фрази з кіно»
-  if (PUBLIC) {
-    try { if (A.NAV) Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (HIDE.includes(g[1][i][0])) g[1].splice(i, 1); })); } catch (e) {}
-    try { Object.values(A.HUBS || {}).forEach(list => { for (let i = list.length - 1; i >= 0; i--) if (HIDE.includes(String(list[i][0]).split("~")[0])) list.splice(i, 1); }); } catch (e) {}
-    HIDE.forEach(r => { A.EXTRA[r] = () => setTimeout(() => A.go("practice"), 0); });
-    const st = document.createElement("style"); st.textContent = HIDE.map(r => `[data-go="${r}"], [data-go^="${r}~"]`).join(", ") + " { display: none !important; }"; document.head.appendChild(st);
-  }
+  // Lana 12-17 22:56: «Мій зошит забери взагалі» — gone everywhere (its words stay in hidden review)
+  const drop = (list, to) => {
+    try { if (A.NAV) Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (list.includes(g[1][i][0])) g[1].splice(i, 1); })); } catch (e) {}
+    try { Object.values(A.HUBS || {}).forEach(l => { for (let i = l.length - 1; i >= 0; i--) if (list.includes(String(l[i][0]).split("~")[0])) l.splice(i, 1); }); } catch (e) {}
+    const away = () => setTimeout(() => A.go(to), 0);
+    list.forEach(r => { try { Object.defineProperty(A.EXTRA, r, { get: () => away, set: () => {}, configurable: true }); } catch (e) { A.EXTRA[r] = away; } });
+    const st = document.createElement("style"); st.textContent = list.map(r => `[data-go="${r}"], [data-go^="${r}~"]`).join(", ") + " { display: none !important; }"; document.head.appendChild(st);
+  };
+  drop(["notebook"], "words");
+  if (PUBLIC) drop(HIDE, "practice");
   A.PUBLIC_SITE = PUBLIC;
   /* Home (Lana 12-17 22:42): Lailish is built around the game, so «Розділи» (Грати в місті, Банк слів, Фрази цілком, Слухати)
      stand ABOVE «Мій план». mobile.js draws the home; this only moves the block once it is there. */
