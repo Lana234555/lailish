@@ -275,3 +275,49 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   if (!phone() && A.NAV && A.reroute) A.reroute();
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.reroute && A.reroute());
 })();
+
+// ── SAFE AREA (Lana 12-18): Lailish saved to the iPhone home screen runs full-screen under the status bar,
+// clock and Dynamic Island, so every fixed/floating bar keeps clear of the notch (top) and the home indicator (bottom).
+// env() is 0 in a normal browser tab and on desktop, so nothing moves there.
+(function () {
+  const st = document.createElement("style"); st.id = "lxSafe";
+  st.textContent = `
+  :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+  /* city game HUD */
+  #gHud .g-tools { top: calc(16px + var(--sat)) !important; right: calc(16px + var(--sar)) !important; }
+  #gHud .g-stats { top: calc(16px + var(--sat)) !important; left: calc(16px + var(--sal)) !important; }
+  #gHud .g-stage { top: calc(86px + var(--sat)) !important; }
+  #gHud .g-hint { bottom: calc(18px + var(--sab)) !important; }
+  #gHud #gPanel.gq { bottom: calc(16px + var(--sab)) !important; max-height: calc(100vh - 110px - var(--sat) - var(--sab)) !important; }
+  .gh-arch { top: calc(18px + var(--sat)) !important; }
+  .gh-content.gq { top: calc(18px + var(--sat)) !important; bottom: calc(18px + var(--sab)) !important; }
+  #backCity, .gpu-hint { bottom: calc(18px + var(--sab)) !important; }
+  #buddy { margin-bottom: var(--sab); margin-left: var(--sal); }
+  @media (max-width: 720px) {
+    #gHud .g-stage { top: calc(110px + var(--sat)) !important; }
+  }
+  @media (max-width: 640px) {
+    #gHud .g-tools { top: calc(10px + var(--sat)) !important; left: calc(8px + var(--sal)) !important; right: calc(8px + var(--sar)) !important; }
+    #gHud .g-stats { top: calc(66px + var(--sat)) !important; left: calc(8px + var(--sal)) !important; }
+    #gHud #gPanel.gq { bottom: calc(8px + var(--sab)) !important; }
+  }
+  @media (max-width: 700px) {
+    .gh-content.gq { top: auto !important; bottom: calc(10px + var(--sab)) !important; max-height: calc(74% - var(--sat)) !important; }
+  }
+  /* Lana 12-18: no rubber-band pull past the top or bottom of a page (iOS showed empty space when held) */
+  html, body { overscroll-behavior: none; }
+  html { background-color: rgb(10,9,24); }
+  /* phone: the page fades into darkness behind the floating bottom menu (Lana 12-18: content and the bright city
+     showed through and under the menu while the rest of the page was dimmed) */
+  #mFade { display: none; }
+  @media (max-width: 720px) {
+    #mFade { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--sab) + 112px); z-index: 239; /* above the page, under #mSheet (240) and the menu (250) */ pointer-events: none;
+      background: linear-gradient(180deg, rgba(10,9,24,0) 0%, rgba(10,9,24,.7) 34%, rgba(10,9,24,.96) 64%, rgb(10,9,24) 84%); }
+    body.playing #mFade, body.lsn-open #mFade { display: none; }
+  }`;
+  document.head.appendChild(st);
+  const fade = () => { const bar = document.getElementById("mBar"); if (!bar || document.getElementById("mFade")) return !!bar;
+    const f = document.createElement("div"); f.id = "mFade"; f.setAttribute("aria-hidden", "true");
+    bar.before(f); return true; };
+  if (!fade()) { let n = 0; const t = setInterval(() => { if (fade() || ++n > 40) clearInterval(t); }, 250); }
+})();
