@@ -152,6 +152,18 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   html #mBar > button:not(.mb-logo) svg { width: 25px !important; height: 25px !important; } html #mBar .mb-logo i svg { width: 100% !important; height: 100% !important; }
   html #mBar > button[aria-current="true"] { background: rgba(255,255,255,.13) !important; color: #fff !important; }
   html #mBar .mb-logo { width: 52px !important; height: 52px !important; display: grid !important; place-items: center !important; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; } html #mBar .mb-logo i { margin: 0 !important; width: 42px !important; height: 42px !important; border-radius: 14px !important; box-shadow: 0 0 0 1px rgba(255,255,255,.14) !important; }
+  /* Lana 12-18 04:13: no logo in the menu (a «all pages» icon instead) + a soft glass drop that glides between tabs */
+  html #mBar { isolation: isolate; }
+  html #mBar > button[aria-current="true"] { background: none !important; }
+  html #mBar > button { transition: color .35s ease, transform .2s ease; } html #mBar > button:active { transform: scale(.9); }
+  html #mBar .mb-ind { position: absolute; z-index: -1; top: calc(50% - 24px); height: 48px; left: 0; width: 62px; border-radius: 24px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.07)); border: 1px solid rgba(255,255,255,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -6px 14px rgba(255,255,255,.05), 0 6px 18px rgba(0,0,0,.25);
+    backdrop-filter: blur(10px) saturate(1.6); -webkit-backdrop-filter: blur(10px) saturate(1.6);
+    transition: transform .55s cubic-bezier(.34,1.45,.5,1), width .45s cubic-bezier(.34,1.3,.5,1), opacity .3s; opacity: 0; }
+  html #mBar .mb-ind.on { opacity: 1; } html #mBar .mb-ind.move { animation: mbSquish .55s ease; }
+  @keyframes mbSquish { 35% { scale: 1.18 .86; } 70% { scale: .96 1.04; } }
+  html #mBar .mb-logo i { display: none !important; } html #mBar .mb-logo .mb-all { display: block; width: 25px !important; height: 25px !important; }
   #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important; z-index: 2147483500 !important; max-width: calc(100vw - 32px); }
   #popHost { position: relative; z-index: 2147483350; } #popHost .pop { z-index: 2147483350 !important; max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
@@ -185,6 +197,19 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   }
   ["learn", "practice", "all"].forEach(k => { const f = A.EXTRA[k]; if (!f) return; A.EXTRA[k] = (host, arg) => { const r = f(host, arg); layout(host); return r; }; });
 
+  // the glass drop under the open tab + the «all pages» icon instead of the logo
+  (function glassBar() {
+    const bar = document.getElementById("mBar"); if (!bar) return setTimeout(glassBar, 400);
+    const lg = bar.querySelector(".mb-logo"); if (lg && !lg.querySelector(".mb-all")) lg.insertAdjacentHTML("beforeend", `<svg class="mb-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/></svg>`);
+    let ind = bar.querySelector(".mb-ind"); if (!ind) { ind = document.createElement("i"); ind.className = "mb-ind"; ind.setAttribute("aria-hidden", "true"); bar.prepend(ind); }
+    let last = null;
+    const place = () => { const b = bar.querySelector('button[aria-current="true"]') || (bar.querySelector('.mb-logo[aria-expanded="true"]')); if (!b) { ind.classList.remove("on"); return; }
+      const br = bar.getBoundingClientRect(), r = b.getBoundingClientRect(); if (!r.width) return;
+      ind.style.width = r.width + "px"; ind.style.transform = `translateX(${r.left - br.left}px)`; ind.classList.add("on");
+      if (last && last !== b) { ind.classList.remove("move"); void ind.offsetWidth; ind.classList.add("move"); } last = b; };
+    new MutationObserver(place).observe(bar, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-expanded"] });
+    addEventListener("resize", place); setTimeout(place, 60);
+  })();
   // icon-only bottom menu: keep the names for screen readers and as a hover hint
   const mbl = () => document.querySelectorAll("#mBar > button[data-m]").forEach(b => { const t = (b.querySelector("span") || {}).textContent; if (t) { b.setAttribute("aria-label", t); b.title = t; } }); mbl(); setTimeout(mbl, 1500);
 
