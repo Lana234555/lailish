@@ -34,6 +34,37 @@
   /* ---------- styles ---------- */
   const css = document.createElement("style"); css.id = "mobileCss"; css.textContent = `
   #mBar, #mSheet, #mHome { display: none; }
+  /* ---- #me «Мій прогрес» on desktop (Lana 12-18: the page had no styles on the computer). Same glass, wide layout. ---- */
+  @media (min-width: 721px) {
+    #view .mp-page { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; max-width: 1080px; margin: 0 auto; padding: 4px 0 40px; color: #fff; }
+    #view .mp-page > * { grid-column: 1 / -1; min-width: 0; }
+    #view .mp-page > .sb-card { grid-column: 1; margin: 0 !important; }
+    #view .mp-page > .mp-hero { grid-column: 2; margin: 0 !important; }
+    #view .mp-page .mp-title { font: 400 28px Unbounded, Montserrat, sans-serif; margin: 0 0 4px; color: #fff; }
+    #view .mp-page :is(.mc, .ml, .mp-stat) { background: var(--glass-bg, rgba(24,21,46,.38)); border: var(--glass-border, 1px solid rgba(255,255,255,.18)); backdrop-filter: var(--glass-blur, blur(6px)); -webkit-backdrop-filter: var(--glass-blur, blur(6px)); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+    #view .mp-page .mc { border-radius: 24px; padding: 20px 22px; }
+    #view .mp-page .mc-h { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 4px -2px; }
+    #view .mp-page .mc-h b { font: 500 17px Unbounded, Montserrat, sans-serif; } #view .mp-page .mc-h button { border: 0; background: none; color: #c7d2fe; font: 600 13px Inter, sans-serif; cursor: pointer; }
+    #view .mp-page .mp-hero { display: flex; align-items: center; gap: 20px; }
+    #view .mp-page .mp-hero .mr { width: 104px; height: 104px; flex: none; }
+    #view .mp-page .mp-hero .h-t { flex: 1; } #view .mp-page .mp-hero small { display: block; font-size: 13px; opacity: .75; }
+    #view .mp-page .mp-hero b { display: block; font: 500 22px Unbounded, sans-serif; margin: 4px 0 8px; } #view .mp-page .mp-hero .h-t > :not(small):not(b) { font-size: 13px; opacity: .8; }
+    #view .mp-page .mp-lv { display: flex; gap: 8px; }
+    #view .mp-page .mp-lv span { flex: 1; text-align: center; padding: 11px 0; border-radius: 14px; font: 700 14px Inter, sans-serif; background: rgba(255,255,255,.07); color: rgba(255,255,255,.6); }
+    #view .mp-page .mp-lv span.done { background: color-mix(in srgb, var(--c) 30%, transparent); color: #fff; }
+    #view .mp-page .mp-lv span.me { background: var(--c); color: var(--i); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); }
+    #view .mp-page .mp-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; } #view .mp-page .mp-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg,#a78bfa,#7dd3fc,#5eead4); }
+    #view .mp-page .mp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    #view .mp-page .mp-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border-radius: 20px; font: inherit; text-align: left; cursor: pointer; transition: transform .15s; }
+    #view .mp-page .mp-stat:hover { transform: translateY(-2px); }
+    #view .mp-page .mp-stat i { font-style: normal; font-size: 22px; line-height: 1; } #view .mp-page .mp-stat b { display: block; font: 400 28px Unbounded, sans-serif; margin-top: 8px; } #view .mp-page .mp-stat small { font-size: 12.5px; opacity: .75; line-height: 1.3; }
+    #view .mp-page .ml { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 24px; overflow: hidden; }
+    #view .mp-page .ml button { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 0; border-left: 1px solid rgba(255,255,255,.08); background: none; color: #fff; font: 600 15px Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+    #view .mp-page .ml button:first-child { border-left: 0; } #view .mp-page .ml button:hover { background: rgba(255,255,255,.06); }
+    #view .mp-page .ml i { font-style: normal; width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: rgba(255,255,255,.08); }
+    #view .mp-page .ml span { flex: 1; } #view .mp-page .ml em { font-style: normal; opacity: .5; font-size: 20px; }
+  }
+  @media (min-width: 721px) and (max-width: 1100px) { #view .mp-page .mp-grid { grid-template-columns: repeat(3, 1fr); } #view .mp-page > :is(.sb-card, .mp-hero) { grid-column: 1 / -1; } }
   @media ${PH} {
     body { padding: 0 0 calc(76px + env(safe-area-inset-bottom, 0px)) !important; background-color: #0e0d1a; }
     html { background: #0e0d1a; }
@@ -458,7 +489,7 @@
     const dd = (s.days || {})[A.today()] || {}, rev = dd.rev || 0, goal = s.goal || 15, ORD = A.C.levels.map(l => l.id), myI = ORD.indexOf(lv);
     const streak = txt("streakTxt").replace(/^Серія:\s*/, "") || "0 днів";
     const sN = parseInt(streak, 10) || 0;
-    host.innerHTML = `<h1 class="mp-title">Мій прогрес</h1>
+    host.innerHTML = `<div class="mp-page"><h1 class="mp-title">Мій прогрес</h1>
       ${A.BUDDY_STREAK ? A.BUDDY_STREAK.html(sN) : ""}
       <div class="mc mp-hero" style="margin-top:12px">${ring(Math.min(1, rev / goal), 96, 10, `${rev}/${goal}`)}<div class="h-t"><small>Мета на сьогодні</small><b>${rev >= goal ? "Виконано 🎉" : `ще ${goal - rev} ${plural(goal - rev, "слово", "слова", "слів")}`}</b><small>повтори слова, і кільце заповниться</small></div></div>
       <div class="mc-h"><b>Мій рівень</b><button data-go="placement">Тест рівня ›</button></div>
@@ -474,7 +505,7 @@
         <button class="mp-stat" data-go="shop"><i>🪙</i><b>${w.coins}</b><small>монет</small></button>
         <button class="mp-stat" data-go="shop"><i>⭐</i><b>${w.stars}</b><small>зірок</small></button></div>
       <div class="mc-h"><b>Детальніше</b></div>
-      <div class="ml"><button data-go="history"><i>🕘</i><span>Моя історія</span><em>›</em></button><button data-go="analysis"><i>📊</i><span>Аналіз знань</span><em>›</em></button><button data-go="cando"><i>🎓</i><span>Я вмію</span><em>›</em></button></div>`;
+      <div class="ml"><button data-go="history"><i>🕘</i><span>Моя історія</span><em>›</em></button><button data-go="analysis"><i>📊</i><span>Аналіз знань</span><em>›</em></button><button data-go="cando"><i>🎓</i><span>Я вмію</span><em>›</em></button></div></div>`;
   };
 
   /* ---------- awards: computed only from verified progress ---------- */
