@@ -121,7 +121,7 @@
   async function lead(text) { if (!text) return; talkAnim(true); try { await say(text); } catch (e) {} setTimeout(() => talkAnim(false), 1600); }
   async function greet(g, then) { const gw = document.querySelector("#lsn .ls-who.gst"); if (gw) gw.classList.add("talk");
     try { if (!(window.isMuted && window.isMuted()) && window.sayOne) await window.sayOne(g.en, guestVoice(), 1, true, guestHero()); } catch (e) {}
-    if (gw) gw.classList.remove("talk"); if (L && L.guest === g) lead(then); }
+    if (gw) gw.classList.remove("talk"); if (L && L.guest === g) { if (gw && gw.isConnected && L.askB) gw.outerHTML = bubble(L.askB[0], L.askB[1]); lead(then); } }
   function open(id) {
     const f = A.findUnit(id); if (!f) return;
     const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; }
@@ -130,7 +130,7 @@
     o.style.setProperty("--lc", LVC[f.level.id] || "#a78bfa"); o.style.setProperty("--li", LVI[f.level.id] || "#fff");
     document.body.classList.add("lsn-open"); o.className = "on";
     S().units[id] = S().units[id] || {}; S().lastUnit = id; A.persist();
-    const gn = GUESTS[(f.idx + f.level.units.length) % GUESTS.length]; L.guest = { name: gn[0], col: gn[1], en: `Hi Lana! I'm ${gn[0]}. Today's topic is "${f.unit.title}".`, uk: `Привіт, Лано! Я ${gn[0]}. Сьогодні тема «${f.unit.title}».` };
+    const gn = GUESTS[(f.idx + f.level.units.length) % GUESTS.length]; let gh = ""; try { gh = guestHero(); } catch (e) {} if (gh) gn[0] = gh[0].toUpperCase() + gh.slice(1); L.guest = { name: gn[0], col: gn[1], hero: gh, en: `Hi Lana! I'm ${gn[0]}. Today's topic is "${f.unit.title}".`, uk: `Привіт, Лано! Я ${gn[0]}. Сьогодні тема «${f.unit.title}».` };
     draw();
   }
   // a set of ready questions {q,o,a,say} (city tasks, residents, week hero) in the same player
@@ -206,9 +206,9 @@
     if (s.k === "card") body = `<div class="ls-card ls-wcard">${s.pic ? `<div class="ls-wpic">${s.pic}</div>` : ""}<button class="ls-hear" data-say="${esc(s.say || s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div>${s.ipa ? `<div class="ls-ipa">${esc(s.ipa)}</div>` : ""}<button class="ls-reveal tuk" type="button">${esc(s.uk || "переклад ще не додано")}</button><small class="ls-rhint">торкнись, щоб побачити переклад</small>${s.ex ? `<div class="ls-ex">${esc(s.ex)}</div>` : ""}</div>`;
     if (s.k === "match") { L.m = { l: null, r: null, ok: 0 }; const R = shuffle(s.pairs.map((p, j) => [p[1], j]));
       body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
-    const again = L.i >= L.steps.length, ask = s.intro ? ["A new word! Look and listen.", "Нове слово! Подивись і послухай."] : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice);
+    const again = L.i >= L.steps.length, ask = s.intro ? ["A new word! Look and listen.", "Нове слово! Подивись і послухай."] : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice); L.askB = [again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1])];
     o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span>${topicUnit() ? `<button class="ls-snd ls-help" data-lhelp aria-label="Не пам'ятаю тему">?</button>` : ""}<button class="ls-snd" data-lsnd aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔈"}</button></div>
-      <div class="ls-body">${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}"><b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)}</b><span class="tuk">${esc(L.guest.uk)}</span></div></div>` : ""}${bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
+      <div class="ls-body">${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}">${L.guest.hero ? `<img src="heroes/${esc(L.guest.hero)}-0.webp" alt="" onerror="this.remove()">` : ""}<b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)} ${esc(again ? "One more time!" : ask[0])}</b><span class="tuk">${esc(L.guest.uk)} ${esc(label || ask[1])}</span></div></div>` : bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
     const lineMe = again ? "One more time!" : L.lastK !== s.k ? ask[0] : ""; L.lastK = s.k;
     if (L.i === 0 && L.guest && !L.greeted) { L.greeted = 1; const g = L.guest; setTimeout(() => greet(g, s.k === "word" ? s.en : lineMe), 300); }
@@ -239,7 +239,7 @@
       if (t.closest("[data-lfin]")) { const lv = L && L.f.level.id; close(); if (lv && (A.route() || {}).view !== lv) A.go(lv); return; }
       if (t.closest("[data-lredo]")) { open(L.f.unit.id); return; }
       if (t.closest("[data-lagain]")) { const c = L.cfg; openSet(Object.assign({}, c, { items: c.again ? c.again() : c.items })); return; }
-      if (t.closest("[data-lnextset]")) { const nx = L.nx; if (nx) nx.go(); return; }
+      if (t.closest("[data-lnextset]")) { const nx = L && L.nx; if (nx) nx.go(); return; }
       if (!L || L.locked) return; const s = cur();
       const cb = t.closest("[data-lcard]"); if (cb && s.k === "card") { cardAnswer(cb.dataset.lcard === "1"); return; }
       const op = t.closest(".ls-opt"); if (op) { o.querySelectorAll(".ls-opt").forEach(x => x.classList.toggle("sel", x === op)); L.sel = +op.dataset.o; SND.tap(); ready(true); return; }
@@ -298,7 +298,7 @@
     const cb = o.querySelector(".ls-combo"); cb.textContent = "×" + L.combo; cb.classList.toggle("on", L.combo >= 3);
     const right = s.k === "gap" ? s.say : s.k === "match" ? "" : s.k === "type" ? s.say : s.a;
     const [en, uk] = ok ? (L.combo >= 3 ? [`${L.combo} in a row!`, `${L.combo} поспіль!`] : pick(HAPPY)) : matchDone ? ["Pairs found!", "Пари знайдено, одну переплутала"] : pick(OOPS);
-    o.querySelectorAll(".ls-who.gst").forEach(x => x.remove()); const who = o.querySelector(".ls-who"); if (who) who.outerHTML = bubble(en, uk, ok ? "good" : "bad"); // Lana 12-18: one character bubble, never two in a row
+    const who = o.querySelector(".ls-who:not(.gst)") || o.querySelector(".ls-who.gst"); o.querySelectorAll(".ls-who.gst").forEach(x => { if (x !== who) x.remove(); }); if (who) who.outerHTML = bubble(en, uk, ok ? "good" : "bad"); // Lana 12-18: one character bubble, never two in a row
     if (ok) { (L.combo >= 3 && L.combo % 3 === 0 ? SND.combo : SND.ok)(); setTimeout(() => say(s.k !== "match" && s.say ? s.say : en), 200); }
     else { SND.no(); o.querySelector(".ls-body").classList.add("shake"); setTimeout(() => say(right || en), 350); }
     const ans = !ok && right ? `<div class="ls-ans on bad"><span>Правильно</span><b>${esc(right)}</b>${L.req[qi] && !L.solved[qi] ? `<small>повернеться в кінці уроку</small>` : ""}</div>` : ok && s.k === "word" ? `<div class="ls-ans on good"><span>${esc(s.en)}</span><b class="tuk">${esc(s.uk)}</b></div>` : `<div class="ls-ans"></div>`;
@@ -465,17 +465,32 @@
     });
   }
   window.addEventListener("resize", () => { if (!document.querySelector("#view .lp")) return; const dk = matchMedia("(min-width: 900px)").matches; if (lastDesk !== null && dk !== lastDesk) { try { A.route(); } catch (e) {} return; } links(); snake(); });
+  // Lana 12-18: «перескочити» topics: a test on every unlit topic before this section; 85%+ lights them as passed, less keeps them locked
+  function jumpTest(lvl, toUid) {
+    const l = A.C.levels.find(x => x.id === lvl); if (!l) return; const k = l.units.findIndex(u => u.id === toUid); if (k < 0) return;
+    const us = l.units.slice(0, k).filter(u => !done(u.id)); if (!us.length) { A.toast("Тут уже все пройдено"); return; }
+    const per = Math.max(1, Math.ceil(15 / us.length)), items = [];
+    us.forEach(u => shuffle(u.test || []).slice(0, per).forEach(([q, o, a]) => items.push({ q, o, a, h: `Тест-перескок · ${u.title}` })));
+    const pick = shuffle(items).slice(0, Math.max(15, us.length)); if (!pick.length) { A.toast("Для цих тем ще немає питань"); return; }
+    openSet({ lvl, title: "Тест, щоб перескочити", ask: "Перескок", items: pick, col: LVC[lvl], seed: 7,
+      done: (r, n) => { const p = Math.round(r / n * 100);
+        if (p >= 85) { us.forEach(u => { const U = S().units[u.id] = S().units[u.id] || {}; U.best = Math.max(U.best || 0, p); U.skip = Date.now(); tasksOf(lvl, u.id).forEach(t => { try { const G = S().game = S().game || { stars: {} }; G.stars = G.stars || {}; if (!G.stars[t.id]) G.stars[t.id] = 1; } catch (e) {} }); }); try { A.persist(); } catch (e) {}
+          setTimeout(() => A.toast && A.toast(`✨ ${p}%: ${us.length} тем засвітились як пройдені`), 400); return { stars: 3 }; }
+        setTimeout(() => A.toast && A.toast(`${p}%: потрібно 85%, щоб перескочити. Теми лишаються закритими, спробуй пізніше`), 400); return { stars: 0 }; },
+      next: () => ({ label: "До вулиці уроків", go: () => { try { close(); if ((A.route() || {}).view !== lvl) A.go(lvl); setTimeout(() => { const n = document.querySelector("#view .lp-w.now"); if (n) n.scrollIntoView({ block: "center" }); }, 500); } catch (e) {} } }) });
+  }
   function pathHtml(id) {
     const l = A.C.levels.find(x => x.id === id); if (!l) return "";
     const us = l.units, dn = us.filter(u => done(u.id)).length, curU = us.find(u => !done(u.id));
     const gr = [...document.querySelectorAll("#view .ggroup")].map(g => ({ name: g.querySelector("h2").textContent, desc: (g.querySelector(".gd") || {}).textContent || "", ids: [...g.querySelectorAll(".unit-card")].map(c => c.dataset.go.slice(2)) }));
     const DESK = matchMedia("(min-width: 900px)").matches; lastDesk = DESK;
+    const curSec = curU ? gr.findIndex(g => g.ids.includes(curU.id)) : -1;
     let k = 0; const AT = allTasks(id), cn = curN(id), tDone = AT.filter(x => tStars(x) >= 1).length;
     return `<div class="lp" style="--lc:${LVC[id]};--li:${LVI[id]}">
       <div class="lp-head"><div><span class="lp-chip">${id}</span><h1>${esc(l.title)}</h1></div></div>
       <div class="lp-sum"><div class="lp-win">${us.map(u => `<i class="${done(u.id) ? "on" : ""}"></i>`).join("")}</div><span><b>${dn}</b> з ${us.length} будинків світиться</span></div>
       <div class="lp-count"><span>📘 <b>${us.length}</b> уроків</span><span class="lp-tdone">✓ <b>${tDone}</b> з ${AT.length} завдань</span><span>✦ жителі й герой тижня</span></div>
-      ${gr.map((g, gi) => { let dTalk = ""; return `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div><button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
+      ${gr.map((g, gi) => { let dTalk = ""; return `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div>${curSec >= 0 && gi > curSec ? `<button class="lp-jump" data-jump="${esc(g.ids[0])}" data-lvl="${id}" title="Тест, щоб перескочити сюди">⏩</button>` : ""}<button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
         <div class="lp-road${DESK ? " lp-snake" : ""}">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid), ts = tasksOf(id, uid), td = ts.filter(x => tStars(x) >= 1).length, lit = ((d ? 1 : 0) + td) / (1 + ts.length);
           const tcs = `--tc:${TC[f.idx % TC.length][0]};--td:${TC[f.idx % TC.length][1]}`;
           const stB = `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span></button>`;
@@ -515,6 +530,7 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-lesson]"); if (b) { e.preventDefault(); e.stopPropagation(); const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; open(b.dataset.lesson); return; }
     const n = e.target.closest("[data-lp]"); if (n) { SND.tap(); nodeSheet(n.dataset.lp); }
+    const jp = e.target.closest("[data-jump]"); if (jp) { e.preventDefault(); e.stopPropagation(); SND.tap(); jumpTest(jp.dataset.lvl, jp.dataset.jump); return; }
     const tk = e.target.closest("[data-task]"); if (tk) { e.preventDefault(); e.stopPropagation(); const x = allTasks(tk.dataset.lvl).find(q => q.id === tk.dataset.task); if (x) { if (tOpen(x)) { const lp = document.getElementById("lpSheet"); if (lp) lp.className = ""; } SND.tap(); playTask(x, tk.dataset.lvl); } return; }
     const hb = e.target.closest("[data-hero]"); if (hb && GX()) { const h = GX().hero(), lv = (A.route() || {}).id || "A1"; if (h) { SND.tap(); if (GX().openHero) cityGo(() => { if (!GX().openHero()) playHero(h, +hb.dataset.hero, lv); }, lv); else playHero(h, +hb.dataset.hero, lv); } return; }
     const rb = e.target.closest("[data-res]"); if (rb && GX()) { const r = GX().residents()[+rb.dataset.res], lv = (A.route() || {}).id || "A1"; if (r) { SND.tap(); if (GX().openRes) cityGo(() => { if (!GX().openRes(r.name)) playResident(r, lv); }, lv); else playResident(r, lv); } return; }
@@ -575,7 +591,7 @@
   .ls-ex { font-size: 14px; color: rgba(255,255,255,.75); font-style: italic; max-width: 32ch; }
   .ls-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; } .ls-two .ls-ghost, .ls-two .ls-check { width: 100%; justify-content: center; }
   .ls-who.gst { margin-bottom: 2px; opacity: .95; } .ls-who.gst .ls-bub b { font-size: 15px; }
-  .ls-who.gst .ls-av.ls-gav { width: 46px; height: 46px; margin-left: 8px; }
+  .ls-who.gst .ls-av.ls-gav { width: 46px; height: 46px; margin-left: 8px; position: relative; overflow: hidden; } .ls-gav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; z-index: 1; }
   .ls-gav { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 60%), var(--g); border: 2px solid rgba(255,255,255,.7); box-shadow: 0 0 14px color-mix(in srgb, var(--g) 50%, transparent); } .ls-gav b { font-size: 20px; color: #1b1530; font-weight: 800; }
   .ls-gname { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); }
   .ls-who.talk .ls-av { animation: lsTalk .28s ease-in-out infinite alternate; } .ls-who.talk .ls-bub { border-color: rgba(94,234,212,.55); }
@@ -704,6 +720,7 @@
   .lp-stop small { display: block; font-size: 11.5px; letter-spacing: .04em; color: rgba(255,255,255,.6); } .lp-stop b { display: block; font-weight: 600; font-size: 15px; margin-top: 2px; } .lp-stop i { margin-left: auto; font-style: normal; font-size: 22px; opacity: .6; }
   .ls-nohear { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(24,21,46,.7); backdrop-filter: blur(8px); color: #fff; font: 600 12.5px/1.2 inherit; cursor: pointer; } .ls-nohear u { color: #5eead4; }
   .ls-hskip { display: block; margin: 10px auto 0; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); font: 600 13px/1.2 inherit; cursor: pointer; }
+  .lp-jump { flex: none; width: 40px; height: 40px; margin-right: 6px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(94,234,212,.16); color: #fff; font-size: 16px; cursor: pointer; }
   .lp-stops { position: relative; z-index: 1; } .lp-stop.xt .lp-stop-i { background: rgba(244,114,182,.18); font-weight: 800; } .lp-stop.xt.res .lp-stop-i { background: rgba(167,139,250,.2); color: #fff; }
   @media (min-width: 900px) { .lp-stops { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 10px 0; } .lp-stops .lp-stop { margin: 0; width: 330px; } }
   .lp-stop.done { border-color: rgba(255,210,122,.55); box-shadow: 0 0 14px rgba(255,210,122,.18); }
