@@ -196,13 +196,38 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   }
   ["learn", "practice", "all"].forEach(k => { const f = A.EXTRA[k]; if (!f) return; A.EXTRA[k] = (host, arg) => { const r = f(host, arg); layout(host); return r; }; });
 
+  // Lana 12-18 04:32: the middle button opens a whole PAGE «Усі сторінки» (not a sheet), and the glass drop moves onto it like onto any tab
+  A.EXTRA.menu = host => {
+    const N = A.NAV; if (!N) { host.innerHTML = `<h1 class="page-h">Усі сторінки</h1>`; return; }
+    host.innerHTML = `<h1 class="page-h">Усі сторінки</h1><input class="mn-q" type="search" placeholder="Знайти сторінку…" aria-label="Знайти сторінку">
+      ${["learn", "practice", "all"].map(sec => `<section class="mn-sec"><h2>${A.esc(N.SECTIONS[sec].t)}</h2><div class="mn-grid">${N.rowsOf(sec).flatMap(([, r]) => r).map(([id, e, tt, hint]) => `<button data-go="${id}" data-q="${A.esc((tt + " " + hint).toLowerCase())}"><i>${e}</i><b>${A.esc(tt)}</b><small>${A.esc(hint)}</small></button>`).join("")}</div></section>`).join("")}<p class="mn-none" hidden>Нічого не знайдено</p>`;
+    const q = host.querySelector(".mn-q"); q.oninput = () => { const v = q.value.trim().toLowerCase(); let any = 0; host.querySelectorAll(".mn-grid button").forEach(b => { b.hidden = !!v && !b.dataset.q.includes(v); if (!b.hidden) any = 1; }); host.querySelectorAll(".mn-sec").forEach(x => x.hidden = !x.querySelector("button:not([hidden])")); host.querySelector(".mn-none").hidden = !!any; };
+    host.querySelectorAll(".mn-grid [data-go]").forEach(b => b.onclick = () => A.go(b.dataset.go));
+  };
+  const mnCss = document.createElement("style"); mnCss.textContent = `
+  #view .mn-q { width: 100%; margin: 4px 0 18px; padding: 13px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07); color: #fff; font: inherit; font-size: 16px; outline: none; }
+  #view .mn-sec h2 { font-size: 15px; letter-spacing: .02em; margin: 18px 2px 10px; opacity: .75; }
+  #view .mn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } @media (min-width: 721px) { #view .mn-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+  #view .mn-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.06); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; font: inherit; text-align: center; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+  #view .mn-grid button:active { transform: scale(.95); background: rgba(255,255,255,.12); }
+  #view .mn-grid i { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-style: normal; font-size: 22px; background: rgba(255,255,255,.08); line-height: 0; }
+  #view .mn-grid i .lxw { width: 24px !important; height: 24px !important; margin: 0 !important; vertical-align: 0 !important; } #view .mn-grid i .lxw svg { width: 24px; height: 24px; }
+  #view .mn-grid b { font-size: 13px; font-weight: 600; line-height: 1.2; } #view .mn-grid small { font-size: 11px; opacity: .6; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #view .mn-grid i, #view .mn-grid i svg.lx { color: #fff !important; }
+  #view .mn-none { text-align: center; opacity: .6; margin-top: 30px; }`;
+  document.head.appendChild(mnCss);
+  // the middle button goes to #menu (capture: before mobile.js opens its sheet)
+  document.addEventListener("click", e => { const lg = e.target.closest("#mBar .mb-logo"); if (!lg) return; e.preventDefault(); e.stopImmediatePropagation(); const sh = document.getElementById("mSheet"); if (sh) sh.classList.remove("on"); A.go("menu"); }, true);
+  const mnCur = () => { const bar = document.getElementById("mBar"); if (!bar) return; const on = /^#menu\b/.test(location.hash); if (on) bar.querySelectorAll("button[data-m]").forEach(b => b.setAttribute("aria-current", b.classList.contains("mb-logo") ? "true" : "false")); else { const lg = bar.querySelector(".mb-logo"); if (lg && lg.getAttribute("aria-current") === "true") lg.setAttribute("aria-current", "false"); } };
+  addEventListener("hashchange", () => setTimeout(mnCur, 0)); setTimeout(mnCur, 300);
+
   // the glass drop under the open tab + the «all pages» icon instead of the logo
   (function glassBar() {
     const bar = document.getElementById("mBar"); if (!bar) return setTimeout(glassBar, 400);
     const lg = bar.querySelector(".mb-logo"); if (lg && !lg.querySelector(".mb-all")) lg.insertAdjacentHTML("beforeend", `<svg class="mb-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/></svg>`);
     let ind = bar.querySelector(".mb-ind"); if (!ind) { ind = document.createElement("i"); ind.className = "mb-ind"; ind.setAttribute("aria-hidden", "true"); bar.prepend(ind); }
     let last = null;
-    const place = (to) => { const b = (to && to.nodeType === 1 && to) || bar.querySelector('.mb-logo[aria-expanded="true"]') || bar.querySelector('button[aria-current="true"]'); if (!b) { ind.classList.remove("on"); return; }
+    const place = (to) => { const b = (to && to.nodeType === 1 && to) || (/^#menu\b/.test(location.hash) ? bar.querySelector('.mb-logo') : bar.querySelector('button[aria-current="true"]:not(.mb-logo)')); if (!b) { ind.classList.remove("on"); return; }
       const br = bar.getBoundingClientRect(), r = b.getBoundingClientRect(); if (!r.width) return;
       ind.style.width = r.width + "px"; ind.style.transform = `translateX(${r.left - br.left}px)`; ind.classList.add("on"); last = b; };
     // Lana 12-18: the drop moves the moment a button is tapped (also to «Усі сторінки»), gently, no bounce
