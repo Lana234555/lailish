@@ -247,6 +247,7 @@
   .ls-gm i { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: var(--c); left: calc(50% - 14px + var(--x) * 16px); top: calc(50% - 14px + var(--y) * 16px); box-shadow: 0 0 14px var(--c); }
   .ls-gate span { font: 600 15px Inter, system-ui, sans-serif; letter-spacing: .08em; color: rgba(255,255,255,.82); animation: lsBl 1.6s ease-in-out infinite; }
   #lSplash.run .ls-gate { opacity: 0; pointer-events: none; }
+  #lSplash.nogate .ls-gate { display: none; }
   #lSplash:not(.run) .ls-mark, #lSplash:not(.run) .ls-name, #lSplash:not(.run) .ls-tag { visibility: hidden; }
   .ls-mark { position: relative; width: 132px; height: 132px; }
   .ls-dot { position: absolute; width: 40px; height: 40px; border-radius: 50%; left: calc(50% - 20px + var(--x) * 22px); top: calc(50% - 20px + var(--y) * 22px); background: var(--c);
@@ -330,6 +331,11 @@
   // iPhone counts only touchend / pointerup / click as permission for sound (not pointerdown)
   let t0 = 0; const tap = () => { if (!started) { t0 = Date.now(); start(withSound); } else if (Date.now() - t0 > 700) end(); }; // one tap fires both pointerup and click
   ["pointerup", "touchend", "click"].forEach(ev => el.addEventListener(ev, tap));
-  if (!withSound) start(false); // no sound wanted: no need to wait for a tap
+  // Lana 12-18 14:15: no "tap to enter" gate, the intro plays at once. Sound plays where the browser allows it without a tap
+  // (computer usually yes; iPhone blocks sound until the first touch, so there it is silent). Tap = skip.
+  el.classList.add("nogate");
+  if (!withSound) start(false);
+  else if (F && F.ios && !reduce) { const t = Date.now(), w = () => (introUrl || Date.now() - t > 500) ? start(true) : setTimeout(w, 40); w(); }
+  else start(true);
   window.LAILISH_SPLASH = { end };
 })();

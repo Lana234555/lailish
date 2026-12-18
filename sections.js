@@ -501,7 +501,9 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     xv.prepend(d); };
   // 10 + 14: texts — no praise before the first lesson; one word count everywhere
   const TXT = [[/I'm so proud of you!/, () => fresh() ? "Let's start your first lesson!" : null], [/\b10 ?0(?:00|43) (слів|слова)/g, () => "10 043 слова"],
-    [/^слів у банку$/, () => "слів у Повторенні"]];
+    [/^слів у банку$/, () => "слів у Повторенні"], [/Теми · 10043/, () => "Теми · 10 043"],
+    [/^10 043 слова у 44 темах від A1 до C2, готові фрази для ситуацій і всі слова з нашої дошки й курсу\./, () => { const t = bankTotal(); return t > 10043 ? `Усього ${t.toLocaleString("uk-UA")} слів: 10 043 у 44 темах від A1 до C2 і ${(t - 10043).toLocaleString("uk-UA")} з нашої дошки й курсу, плюс готові фрази для ситуацій.` : null; }]];
+  const bankTotal = () => { for (const e of document.querySelectorAll("#view small, #view span, #view b, #view div")) { if (e.children.length) continue; const m = /^\/\s*(\d{5,6})$/.exec(e.textContent.trim()); if (m) return +m[1]; } return 0; };
   const fixText = root => { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
     while ((n = tw.nextNode())) { const v = n.nodeValue; if (!v || v.length > 400) continue; let t = v; for (const [re, f] of TXT) if (re.test(t)) { const r = f(); if (r != null) t = t.replace(re, r); re.lastIndex = 0; } if (t !== v) n.nodeValue = t; } };
   let sch = false; const run = () => { sch = false; try { empty(); fixText(document.getElementById("view") || document.body); const k = document.getElementById("kpiWords"); if (k) fixText(k.parentElement); } catch (e) {} };
