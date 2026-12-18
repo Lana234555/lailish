@@ -34,6 +34,8 @@ const chunks = text => { const out = []; let cur = ""; (String(text).match(/[^.!
 A.chunks = chunks;
 async function sayOne(text, voice, rate = 1, keep, hero) {
   if (!keep && A.MASCOT) { const v = A.MASCOT.voice(); voice = v[0]; rate = Math.min(1.4, Math.max(.7, rate * (v[1] || 1))); hero = A.MASCOT.id(); }
+  // Lana 12-18: lines named only by a Claude voice (listening dialogues, songs, word sheets) get a live hero voice too
+  if (keep && !hero && window.KOKORO) { hero = ({ buttery: "tom", airy: "mira", glassy: "leo", rounded: "bea" })[voice || "buttery"] || (A.MASCOT && A.MASCOT.id()); rate = rate * heroRate(hero); }
   const my = ++sayGen; try { speechSynthesis.cancel(); } catch (e) {} try { window.KOKORO && KOKORO.stop(); } catch (e) {}
   if (window.isMuted && window.isMuted()) return false;
   // only the one who speaks moves its mouth: a scene/dialog line (keep) does not make the home buddy talk too
@@ -47,7 +49,7 @@ const heroRate = id => { try { const h = A.HERO3D && A.HERO3D.get(String(id).rep
 async function sayHero(text, voice, rate, my, hero) {
   const K = window.KOKORO, hk = heroKey(hero);
   if (!K || !K.ready() || !hk || !window.LVOICE) { K && K.start && K.start(); return sayOne0(text, voice, rate, my); }
-  const rel = Math.min(1.35, Math.max(.65, rate / heroRate(hero)));
+  let rel = Math.min(1.35, Math.max(.65, rate / heroRate(hero))); rel = Math.abs(rel - 1) <= .06 ? 1 : Math.round(rel * 20) / 20; // normal pace = 1, so words prepared ahead (kokoro prefetch) play at once
   for (const p of LVOICE.segs(text)) {
     if (my !== sayGen) return false;
     if (p.lang === "en") { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my); }

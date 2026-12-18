@@ -97,3 +97,81 @@
   .st-top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   `; document.head.appendChild(css);
 })();
+
+/* ---------- «Перші кроки» tips (Lana 12-18): while a user hasn't seen everything yet, the first time a feature appears on screen
+   the chosen character points at it and says what you can do there. Each tip shows ONCE (lana-tips + S.tipsSeen, synced).
+   Tips never block: the target stays tappable, tapping it or «Зрозуміло» closes the tip. Help Center → «Підказки» resets them.
+   RULE: a new feature that a newbie might miss gets a line in TIPS below. ---------- */
+(function () {
+  const A = window.APP; if (!A) return;
+  const esc = A.esc || (s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]));
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  /* [id, selector, title, text, opts]  opts: chain = next tip ids that may follow at once (same screen), act = label of a «try it» button that taps the target */
+  const TIPS = [
+    ["word", ".sent .w, .cs-story .w, .rd-text .w, #view .w", "Не знаєш слово? Торкнись його", "Будь-яке англійське слово в тексті можна натиснути. Відкриється картка: звук, переклад і кнопка «Вчити».", { act: "Покажи на слові", say: "Не знаєш слово? Просто торкнись його." }],
+    ["pop-say", ".pop [data-a=say]", "Послухай слово", "«Послухати» вимовить слово голосом твого героя. «Повільно» скаже його по складах, щоб легко повторити.", { chain: 1, say: "Натисни, і я скажу це слово. А тут можна повільніше." }],
+    ["pop-uk", ".pop #wcUk", "Переклад", "Тут переклад саме для цього речення. Якщо перекладу немає, можна вписати свій.", { chain: 1, say: "Ось тут переклад." }],
+    ["pop-phr", ".pop .wc-phr", "Це частина фрази", "Слово стоїть у стійкій фразі. Краще вчити фразу цілком: натисни «＋ фраза».", { chain: 1, say: "Це слово з фрази. Вчи її цілком." }],
+    ["pop-add", ".pop [data-a=add], .pop [data-a=noop]", "Додай до вивчення", "«Вчити» відправить слово в «Повторення». Воно повернеться саме тоді, коли починаєш забувати: завтра, через 3 дні, тиждень… «Я знаю» прибере його зі списку нових.", { chain: 1, say: "Додай слово до вивчення, і я нагадаю його вчасно." }],
+    ["tr", ".tr-line, .tuk:not(.on)", "Переклад схований", "Спершу спробуй зрозуміти без перекладу, так англійська запамʼятовується краще. Торкнись розмитого рядка, і переклад зʼявиться.", { say: "Переклад схований. Торкнись, щоб його побачити." }],
+    ["lhelp", ".ls-help", "Не памʼятаєш тему?", "Кнопка «?» нагадає коротке правило і поверне до завдання. А якщо тему ще не вчила, відкриє урок.", { say: "Забула правило? Натисни знак питання." }]
+  ];
+  let seen = {}; try { seen = Object.assign({}, JSON.parse(get("lana-tips") || "{}"), (A.S && A.S.tipsSeen) || {}); } catch (e) {}
+  const save = () => { put("lana-tips", JSON.stringify(seen)); try { A.S.tipsSeen = seen; A.persist && A.persist(); } catch (e) {} };
+  const off = () => get("lana-tips-off") === "1";
+  let open = null, nextAt = Date.now() + 2500;
+  const busy = () => document.getElementById("tourOv") || document.querySelector(".m-name, .nm-ov, #mName, .ce-ov, .cl-ov, .award-ov") || /placement/.test(location.hash);
+  const visible = el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 40 || r.top > innerHeight - 30 || r.right < 0 || r.left > innerWidth) return null;
+    const cs = getComputedStyle(el); if (cs.visibility === "hidden" || +cs.opacity === 0) return null;
+    const x = Math.min(innerWidth - 2, Math.max(1, r.left + Math.min(r.width / 2, 20))), y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2)), top = document.elementFromPoint(x, y);
+    return top && (el === top || el.contains(top) || top.closest("#tipOv")) ? r : null; };
+  const find = sel => { for (const el of document.querySelectorAll(sel)) { const r = visible(el); if (r) return [el, r]; } return null; };
+  function close(mark) { if (!open) return; if (mark) { seen[open.id] = 1; save(); } const o = open; open = null; o.ov.remove(); removeEventListener("scroll", o.re, true); removeEventListener("resize", o.re);
+    document.removeEventListener("click", o.tap, true); nextAt = Date.now() + (o.chain ? 350 : 2200); setTimeout(scan, o.chain ? 400 : 2300); }
+  function show(t, el) {
+    const [id, sel, h, p, o] = t; const ov = document.createElement("div"); ov.id = "tipOv"; document.body.appendChild(ov);
+    const ava = A.MASCOT && A.MASCOT.svg ? A.MASCOT.svg("robot") : "💡";
+    const left = TIPS.filter(x => !seen[x[0]] && x[0] !== id).length;
+    ov.innerHTML = `<div class="tip-ring"></div><div class="tip-card" role="dialog" aria-live="polite"><div class="tip-ava">${ava}</div><div class="tip-body"><b>${esc(h)}</b><p>${esc(p)}</p>
+      <div class="tip-btns">${o.act ? `<button class="tip-b ac" data-t="act">${esc(o.act)}</button>` : ""}<button class="tip-b ${o.act ? "" : "ac"}" data-t="ok">Зрозуміло</button><button class="tip-off" data-t="off">Вимкнути підказки</button></div></div></div>`;
+    const ring = ov.querySelector(".tip-ring"), card = ov.querySelector(".tip-card");
+    const place = () => { if (!el.isConnected) return close(false); const r0 = el.getBoundingClientRect(), pad = 6, pop = el.closest(".pop"), r = pop && innerWidth <= 640 ? pop.getBoundingClientRect() : r0;
+      Object.assign(ring.style, { left: r0.left - pad + "px", top: r0.top - pad + "px", width: r0.width + pad * 2 + "px", height: r0.height + pad * 2 + "px" });
+      const ch = card.offsetHeight, cw = card.offsetWidth, below = r.bottom + 14 + ch < innerHeight - 90 || r.top - 14 - ch < 70;
+      card.style.top = (below ? Math.min(innerHeight - ch - 12, r.bottom + 14) : Math.max(12, r.top - 14 - ch)) + "px";
+      card.style.left = Math.max(12, Math.min(innerWidth - cw - 12, r.left + r.width / 2 - cw / 2)) + "px"; card.classList.toggle("up", !below); };
+    const re = () => requestAnimationFrame(place);
+    // a tap on the highlighted thing does what it always does and closes the tip; a tap elsewhere just closes it
+    const tap = e => { if (e.target.closest(".tip-card")) return; close(true); };
+    card.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("[data-t]"); if (!b) return; const a = b.dataset.t;
+      if (a === "off") { put("lana-tips-off", "1"); close(false); A.toast && A.toast("Підказки вимкнено. Увімкнути знову: Довідковий центр → Підказки"); return; }
+      const tgt = el; close(true); if (a === "act") setTimeout(() => tgt.isConnected && tgt.click(), 60); });
+    open = { id, ov, re, tap, chain: !!o.chain }; place(); requestAnimationFrame(() => ov.classList.add("on"));
+    addEventListener("scroll", re, true); addEventListener("resize", re); setTimeout(() => document.addEventListener("click", tap, true), 50);
+    if (o.say && get("lana-tips-mute") !== "1") try { A.BUDDY && A.BUDDY.say ? A.BUDDY.say(o.say, false) : A.speak && A.speak(o.say); } catch (e) {}
+  }
+  function scan() {
+    if (open || off() || busy()) return; const chainOK = Date.now() >= nextAt - 2000 && document.querySelector(".pop");
+    if (Date.now() < nextAt && !chainOK) return;
+    for (const t of TIPS) { if (seen[t[0]]) continue; if (t[4].chain && !document.querySelector(".pop")) continue; const f = find(t[1]); if (f) { show(t, f[0]); return; } }
+  }
+  let pend = false; const later = () => { if (pend) return; pend = true; setTimeout(() => { pend = false; scan(); }, 600); };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  addEventListener("hashchange", () => { close(false); nextAt = Date.now() + 1500; setTimeout(scan, 1600); }); addEventListener("scroll", later, { passive: true, capture: true });
+  // when the word card closes, the chain tips close with it
+  setInterval(() => { if (open && open.chain && !document.querySelector(".pop")) close(false); }, 500);
+  A.TIPS = { list: TIPS, reset: () => { seen = {}; save(); put("lana-tips-off", "0"); nextAt = Date.now() + 1500; }, left: () => TIPS.filter(t => !seen[t[0]]).length };
+  A.EXTRA.tipsreset = host => { A.TIPS.reset(); host.innerHTML = `<div class="pl-box"><div class="pl-big">💡</div><h1 class="page-h">Підказки знову ввімкнено</h1><p class="lead">Коли щось зʼявиться на екрані вперше, твій герой покаже, що там можна зробити. Кожна підказка лише один раз.</p><button class="btn accent" data-go="home">На головну →</button></div>`; };
+  const css = document.createElement("style"); css.textContent = `
+  #tipOv { position: fixed; inset: 0; z-index: 2147483450; pointer-events: none; opacity: 0; transition: opacity .25s; } #tipOv.on { opacity: 1; }
+  .tip-ring { position: fixed; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(8,8,22,.38), 0 0 0 3px #fde047, 0 0 22px 4px rgba(253,224,71,.55); transition: all .25s; animation: tipPulse 1.6s ease-in-out infinite; }
+  @keyframes tipPulse { 50% { box-shadow: 0 0 0 9999px rgba(8,8,22,.38), 0 0 0 5px #fde047, 0 0 30px 8px rgba(253,224,71,.4); } }
+  .tip-card { position: fixed; pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; width: min(360px, calc(100vw - 24px)); padding: 14px 14px 12px; border-radius: 22px; color: #fff;
+    background: rgba(40,36,78,.62); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 18px 44px -12px rgba(0,0,0,.55); animation: tipIn .3s ease; font-family: Inter, sans-serif; }
+  @keyframes tipIn { from { transform: translateY(8px); opacity: 0; } } .tip-card.up { animation-name: tipInUp; } @keyframes tipInUp { from { transform: translateY(-8px); opacity: 0; } }
+  .tip-ava { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.14); font-size: 24px; } .tip-ava svg, .tip-ava img { width: 100%; height: 100%; }
+  .tip-body { flex: 1; min-width: 0; } .tip-body b { display: block; font-size: 16px; line-height: 1.3; margin: 2px 0 4px; } .tip-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .92; }
+  .tip-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .tip-b { display: inline-flex; align-items: center; justify-content: center; line-height: 1; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
+  .tip-b.ac { background: #fde047; border-color: #fde047; color: #1d1a3a; } .tip-off { margin-left: auto; border: 0; background: none; color: rgba(255,255,255,.7); font: 12.5px Inter, sans-serif; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
+  `; document.head.appendChild(css);
+})();

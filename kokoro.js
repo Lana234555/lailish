@@ -24,12 +24,20 @@
     return readyP;
   }
   const heroOf = h => (h && HERO[h] ? h : "li");
+  let busy = 0; const pre = []; const inflight = new Map();
   function synth(text, hero, rate) {
-    const k = hero + "|" + rate + "|" + text; if (cache.has(k)) return Promise.resolve(cache.get(k));
-    const [sp, lang] = HERO[hero], id = ++seq;
-    return new Promise(res => { wait[id] = a => { if (a && a.length) { cache.set(k, a); if (cache.size > 120) cache.delete(cache.keys().next().value); } res(a); };
+    const k = hero + "|" + rate + "|" + text; if (cache.has(k)) return Promise.resolve(cache.get(k)); if (inflight.has(k)) return inflight.get(k);
+    const [sp, lang] = HERO[hero], id = ++seq; busy++;
+    const p = new Promise(res => { wait[id] = a => { busy--; inflight.delete(k); if (a && a.length) { cache.set(k, a); if (cache.size > 200) cache.delete(cache.keys().next().value); } res(a); setTimeout(pump, 30); };
       w.postMessage({ type: "gen", id, text, hero, speed: Math.min(1.5, Math.max(.6, sp * (rate || 1))), lang }); });
+    inflight.set(k, p); return p;
   }
+  /* Lana 12-18: no waiting — words and sentences that are on screen are prepared quietly while nothing else is speaking,
+     so a tap plays them at once */
+  function pump() { if (state !== "ready" || busy || !pre.length) return; const [t, h] = pre.shift(); synth(t, h, 1); }
+  function prefetch(texts, hero) { if (state !== "ready") return; hero = heroOf(hero);
+    texts.forEach(t => { t = String(t || "").replace(/\s+/g, " ").trim(); if (!t || t.length > 160 || /[А-Яа-яІіЇїЄєҐґ]/.test(t)) return; const k = hero + "|1|" + t; if (cache.has(k) || pre.some(x => x[0] === t && x[1] === hero)) return; pre.push([t, hero]); });
+    if (pre.length > 40) pre.splice(0, pre.length - 40); pump(); }
   function play(a, my) {
     return new Promise(res => {
       if (my !== gen || !a || !a.length) return res(my === gen);
@@ -50,7 +58,13 @@
   }
   function stopSrc() { try { src && src.stop(); } catch (e) {} src = null; }
   function stop() { gen++; stopSrc(); }
+  let pfT = 0;
+  const scan = () => { clearTimeout(pfT); pfT = setTimeout(() => { try { if (state !== "ready" || document.hidden) return; let hero = "li"; try { hero = String(window.APP.MASCOT.id()).replace(/^3d-/, ""); } catch (e) {}
+    const ts = [...document.querySelectorAll("[data-say],[data-slow]")].filter(e => e.getClientRects().length).slice(0, 24).map(e => e.dataset.say || e.dataset.slow);
+    prefetch(ts, hero); } catch (e) {} }, 700); };
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("kokoro-ready", scan);
   // unlock audio on the first tap (phones only play sound after a touch)
   document.addEventListener("pointerdown", function un() { document.removeEventListener("pointerdown", un, true); try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {} }, true);
-  window.KOKORO = { _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
+  window.KOKORO = { prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
 })();
