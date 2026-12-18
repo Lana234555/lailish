@@ -42,7 +42,7 @@
       <div class="hp-bar"><i style="width:${doneN / steps.length * 100}%"></i></div>
       <ol class="hp-steps">${(() => { const cur = steps.findIndex(s => !s[4]); return steps.map(([go, ico, t, sub, ok], i) => {
         if (i === cur) return `<li class="hp-cur"><button data-go="${esc(go)}"><span class="hp-n">${i + 1}</span><span class="hp-ico">${ico}</span><span class="hp-t"><small>Зараз · крок ${i + 1} з ${steps.length}</small><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="hp-start">Почати ›</span></button></li>`;
-        if (!ok && i > cur) return `<li><button data-go="${esc(go)}" class="lock" title="Можна і зараз, але краще по черзі"><span class="hp-n">🔒</span><span class="hp-ico">${ico}</span><span class="hp-t"><b>${esc(t)}</b><small>відкриється після кроку ${i}</small></span></button></li>`;
+        // Lana 12-18: no locks in «Мій план»: every step is open, a done step just gets a tick
         return `<li><button data-go="${esc(go)}" class="${ok ? "ok" : ""}"><span class="hp-n">${ok ? "✓" : i + 1}</span><span class="hp-ico">${ico}</span><span class="hp-t"><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="hp-go">›</span></button></li>`; }).join(""); })()}</ol>
       ${doneN === steps.length ? `<div class="hp-done">🎉 План на сьогодні виконано! Можна грати в місті або відпочити.</div>` : ""}
       <div class="hp-quick"><button data-go="chat">💬 Чат</button><button data-go="bank">📚 Банк слів</button><button data-go="hear">🎧 Слухати</button><button data-go="fun">😂 Комедія</button><button data-go="start">❓ Як почати</button><button data-go="teacher">👩‍🏫 Уроки з тічером</button><button data-go="help">📖 Довідка</button></div>
