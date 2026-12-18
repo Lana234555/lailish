@@ -174,6 +174,25 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   /* Lana 12-18: «Мій план» without locks; a done step gets a clear white tick on green */
   html #mHome .mh-step.ok .s-st { background: #22c55e !important; border-color: #22c55e !important; color: #fff !important; font-size: 15px !important; font-weight: 800 !important; }
   html #mHome .mh-step.ok .s-st .lxw, html #mHome .mh-step.ok .s-st svg { color: #fff !important; opacity: 1 !important; }
+  /* Lana 12-18: «Уроки з тічером» on the phone: simple, even spacing, equal buttons, compact word cards */
+  html #view .tc-top ~ *, html #view .tc-top { box-sizing: border-box; }
+  html #view .unit-head:has(+ .tc-top) .badge { display: none; }
+  html #view .unit-head:has(+ .tc-top) h1.page-h { display: none; }
+  html #view .unit-head:has(+ .tc-top) .lead { margin: 4px 2px 0 !important; font-size: 14.5px !important; line-height: 1.45 !important; opacity: .8; }
+  html #view .tc-top { display: flex !important; flex-direction: column !important; gap: 12px !important; margin: 16px 0 0 !important; }
+  html #view .tc-add { width: 100% !important; height: 52px; justify-content: center !important; border-radius: 18px !important; font-size: 15px !important; margin: 0 !important; }
+  html #view .tc-kpi { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; margin: 0 !important; }
+  html #view .tc-kpi > div { min-width: 0 !important; padding: 10px 4px !important; border-radius: 16px !important; text-align: center; }
+  html #view .tc-kpi b { display: block; font-size: 19px !important; line-height: 1.1; } html #view .tc-kpi small { display: block; font-size: 10.5px !important; line-height: 1.25; margin-top: 3px; opacity: .7; }
+  html #view .tc-rev { margin: 20px 0 0 !important; padding: 16px !important; border-radius: 24px !important; }
+  html #view .tc-rev-h { display: block !important; } html #view .tc-rev-h h2 { font-size: 17px !important; margin: 0 0 6px !important; } html #view .tc-rev-h p { font-size: 13.5px !important; margin: 0 !important; line-height: 1.4; }
+  html #view .tc-rev-h .row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin-top: 14px !important; }
+  html #view .tc-rev-h .row .btn { width: 100% !important; min-height: 46px; margin: 0 !important; padding: 8px 10px !important; justify-content: center !important; text-align: center; white-space: normal !important; font-size: 13px !important; line-height: 1.2; border-radius: 16px !important; }
+  html #view .tc-chips { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin-top: 14px !important; }
+  html #view .tc-chip { position: relative !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; min-width: 0 !important; width: auto !important; margin: 0 !important; padding: 10px 40px 10px 12px !important; border-radius: 16px !important; }
+  html #view .tc-chip b { font-size: 15px; max-width: 100%; line-height: 1.25; white-space: normal !important; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; } html #view .tc-chip .tuk { font-size: 13px; } html #view .tc-chip small { font-size: 11px; opacity: .7; }
+  html #view .tc-chip button { position: absolute !important; top: 50% !important; right: 8px !important; transform: translateY(-50%); width: 28px !important; height: 28px !important; margin: 0 !important; }
+  html #view .tc-grid { gap: 10px !important; } html #view .sh-h { margin: 24px 2px 10px !important; }
   #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important; z-index: 2147483500 !important; max-width: calc(100vw - 32px); }
   #popHost { position: relative; z-index: 2147483350; } #popHost .pop { z-index: 2147483350 !important; max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
