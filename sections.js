@@ -132,7 +132,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   #sndPanel .sp-x { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.1); opacity: 1; }
   #sndPanel .sp-main { padding: 14px; border-radius: 18px; font-weight: 600; }
   #sndPanel .sp-row { padding: 14px 4px; }
-  #sndPanel .sp-vol { padding: 4px 4px 12px; } #sndPanel .sp-vol input { height: 32px; }
+  #sndPanel .sp-vol { padding: 2px 4px 0; } #sndPanel .sp-vol input { height: 28px; margin: 0; } #sndPanel .sp-vol + .sp-l { margin-top: 14px; }
   #sndPanel .sp-l { margin: 16px 4px 8px; }
   #sndPanel .sp-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #sndPanel .sp-tracks button { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
@@ -192,7 +192,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   html #view .tc-chips { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin-top: 14px !important; }
   html #view .tc-chip { position: relative !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; min-width: 0 !important; width: auto !important; margin: 0 !important; padding: 10px !important; border-radius: 16px !important; }
   html #view .tc-chip b { font-size: 15px; max-width: 100%; line-height: 1.25; white-space: normal !important; overflow-wrap: anywhere; overflow: visible !important; text-overflow: clip !important; } html #view .tc-chip .tuk { font-size: 13px; } html #view .tc-chip small { font-size: 11px; opacity: .7; }
-  html #view .tc-chip .tc-acts { display: flex !important; gap: 10px; width: 100%; margin: auto 0 0 !important; padding-top: 10px; }
+  html #view .tc-chip .tc-acts { display: flex !important; justify-content: center; gap: 12px; width: 100%; margin: auto 0 0 !important; padding-top: 10px; }
   html #view .tc-chip .tc-acts button { position: static !important; transform: none !important; width: 40px !important; height: 40px !important; margin: 0 !important; padding: 0 !important; border-radius: 50% !important; display: flex !important; align-items: center; justify-content: center; background: rgba(255,255,255,.07) !important; border: 1px solid rgba(255,255,255,.18) !important; color: rgba(255,255,255,.45) !important; transition: background .2s, color .2s, border-color .2s, transform .15s; } html #view .tc-chip .tc-acts svg { flex: none; width: 19px !important; height: 19px !important; } html #view .tc-chip .tc-acts button:active { transform: scale(.92) !important; } html #view .tc-chip .tc-acts button.on { background: #22c55e !important; border-color: #22c55e !important; color: #fff !important; }
   html #view .tc-grid { gap: 10px !important; } html #view .sh-h { margin: 24px 2px 10px !important; }
   #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important; z-index: 2147483500 !important; max-width: calc(100vw - 32px); }
@@ -302,6 +302,16 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   }
   @media (max-width: 700px) {
     .gh-content.gq { top: auto !important; bottom: calc(10px + var(--sab)) !important; max-height: calc(74% - var(--sat)) !important; }
+  }
+  /* full-screen windows: wardrobe and park games (Lana 12-18: the wardrobe header sat under the iPhone clock) */
+  .wd-top { padding-top: calc(12px + var(--sat)) !important; }
+  .pk-top { padding-top: calc(14px + var(--sat)) !important; }
+  #wdOv, #pkOv { padding-left: var(--sal); padding-right: var(--sar); }
+  #bdSheet .bs { max-height: calc(88vh - var(--sat)) !important; padding-bottom: calc(22px + var(--sab)) !important; }
+  #outOv, .ws-back, #mName, #cbBig { padding-top: calc(16px + var(--sat)) !important; padding-bottom: calc(16px + var(--sab)) !important; }
+  @media (max-width: 720px) {
+    .wd-bar { padding-bottom: calc(10px + var(--sab)) !important; }
+    .pk-top { padding-top: calc(10px + var(--sat)) !important; }
   }
   /* Lana 12-18: no rubber-band pull past the top or bottom of a page (iOS showed empty space when held) */
   html, body { overscroll-behavior: none; }
