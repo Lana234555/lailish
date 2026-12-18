@@ -280,7 +280,7 @@
     const cb = o.querySelector(".ls-combo"); cb.textContent = "×" + L.combo; cb.classList.toggle("on", L.combo >= 3);
     const right = s.k === "gap" ? s.say : s.k === "match" ? "" : s.k === "type" ? s.say : s.a;
     const [en, uk] = ok ? (L.combo >= 3 ? [`${L.combo} in a row!`, `${L.combo} поспіль!`] : pick(HAPPY)) : matchDone ? ["Pairs found!", "Пари знайдено, одну переплутала"] : pick(OOPS);
-    const who = o.querySelector(".ls-who"); who.outerHTML = bubble(en, uk, ok ? "good" : "bad");
+    o.querySelectorAll(".ls-who.gst").forEach(x => x.remove()); const who = o.querySelector(".ls-who"); if (who) who.outerHTML = bubble(en, uk, ok ? "good" : "bad"); // Lana 12-18: one character bubble, never two in a row
     if (ok) { (L.combo >= 3 && L.combo % 3 === 0 ? SND.combo : SND.ok)(); setTimeout(() => say(s.k !== "match" && s.say ? s.say : en), 200); }
     else { SND.no(); o.querySelector(".ls-body").classList.add("shake"); setTimeout(() => say(right || en), 350); }
     const ans = !ok && right ? `<div class="ls-ans on bad"><span>Правильно</span><b>${esc(right)}</b>${L.req[qi] && !L.solved[qi] ? `<small>повернеться в кінці уроку</small>` : ""}</div>` : ok && s.k === "word" ? `<div class="ls-ans on good"><span>${esc(s.en)}</span><b class="tuk">${esc(s.uk)}</b></div>` : `<div class="ls-ans"></div>`;
