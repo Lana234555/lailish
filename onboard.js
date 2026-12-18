@@ -10,7 +10,10 @@
   /* ---------- placement test ---------- */
   EXTRA.placement = host => {
     const per = 6, need = 5; let li = 0, i = 0, right = 0, qs = [], hist = [];
-    const pool = lv => shuffle((C.levels.find(l => l.id === lv) || { units: [] }).units.flatMap(u => (u.test || []).map(q => ({ q: q[0], o: q[1], a: q[2] })))).slice(0, per);
+    const pool = lv => { const us = (C.levels.find(l => l.id === lv) || { units: [] }).units, all = shuffle(us.flatMap(u => (u.test || []).map(q => ({ q: q[0], o: q[1], a: q[2] }))));
+      // newbie test 12-18: the very first A1 question comes from the first topic (the easiest), not a random one
+      if (lv === "A1" && us[0] && (us[0].test || [])[0]) { const f = us[0].test[0], i = all.findIndex(x => x.q === f[0]); if (i > 0) all.unshift(all.splice(i, 1)[0]); }
+      return all.slice(0, per); };
     const intro = () => {
       host.innerHTML = `<div class="pl-box"><div class="pl-big">🧭</div><h1 class="page-h">Тест рівня</h1>
         <p class="lead">Почнемо з легких питань A1. Якщо відповідаєш правильно, питання стають складнішими: A2, B1, B2… Тест зупиниться сам на твоєму рівні. Це 5–15 хвилин.</p>
@@ -27,8 +30,8 @@
       if (!had) keep();
       host.innerHTML = `<div class="pl-box"><div class="pl-big">🎉</div><h1 class="page-h">${had && had !== lvl ? "Тест показав рівень" : "Твій рівень"}: <span class="lvt lvc-${lvl}" style="font-size:.8em;padding:4px 14px">${lvl}</span></h1>
         ${had && had !== lvl ? `<div class="pl-ask"><p class="lead">Зараз твій рівень <b>${had}</b>. Зробити <b>${lvl}</b> твоїм рівнем? Без твого «Так» нічого не зміниться.</p><div class="row" style="justify-content:center;gap:10px"><button class="btn accent" id="plYes">✓ Так, мій рівень ${lvl}</button><button class="btn ghost" id="plNo">Залишити ${had}</button></div></div>` : ""}
-        <div class="pl-res">${hist.map(h => `<div><span class="lvt lvc-${h.lv}">${h.lv}</span> ${h.r} з ${per} ${h.ok ? "✓ пройдено" : "← тут продовжимо"}</div>`).join("")}</div>
-        <p class="lead">${passed.length ? `Рівні ${passed.join(", ")} ти вже знаєш добре. ` : ""}Навчання почнеться з рівня ${lvl}: план на головній, граматика дня і слова дня тепер саме для нього. Тест можна пройти знову будь-коли в «Як почати».</p>
+        <div class="pl-res">${hist.map(h => `<div><span class="lvt lvc-${h.lv}">${h.lv}</span> ${h.r}/${per} ${h.ok ? "✓ пройдено" : "← твій рівень"}</div>`).join("")}</div>
+        <p class="lead">${passed.length ? `Рівні ${passed.join(", ")} ти вже знаєш добре. ` : ""}Навчання почнеться з рівня ${lvl}: план на головній, граматика дня і слова дня тепер саме для нього. ${(() => { const L = C.levels.find(l => l.id === lvl), u = L && L.units.find(x => ((A.S.units[x.id] || {}).best || 0) < 70); return u ? `Перша тема: <b>${esc(u.title)}</b> (${L.units.indexOf(u) + 1}/${L.units.length}). ` : ""; })()}Тест можна пройти знову будь-коли у «Вчитися».</p>
         <div class="row" style="justify-content:center;gap:10px"><button class="btn accent" data-go="home">До мого плану →</button><button class="btn ghost" data-go="${lvl}">Уроки рівня ${lvl}</button></div></div>`;
       const y = $("#plYes"), n = $("#plNo");
       if (y) y.onclick = () => { keep(); y.closest(".pl-ask").innerHTML = `<p class="lead">Готово: твій рівень тепер <b>${lvl}</b> ✓</p>`; };
@@ -108,7 +111,7 @@
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   /* [id, selector, title, text, opts]  opts: chain = next tip ids that may follow at once (same screen), act = label of a «try it» button that taps the target */
   const TIPS = [
-    ["word", ".sent .w, .cs-story .w, .rd-text .w, #view .w", "Не знаєш слово? Торкнись його", "Будь-яке англійське слово в тексті можна натиснути. Відкриється картка: звук, переклад і кнопка «Вчити».", { act: "Покажи на слові", say: "Не знаєш слово? Просто торкнись його." }],
+    ["word", ".sent .w, .cs-story .w, .rd-text .w, #view .w", "Не знаєш слово? Торкнись його", "Будь-яке англійське слово в тексті можна натиснути. Відкриється картка: звук, переклад і кнопка «Вчити».", { act: "Показати", say: "Не знаєш слово? Просто торкнись його." }],
     ["pop-say", ".pop [data-a=say]", "Послухай слово", "«Послухати» вимовить слово голосом твого героя. «Повільно» скаже його по складах, щоб легко повторити.", { chain: 1, say: "Натисни, і я скажу це слово. А тут можна повільніше." }],
     ["pop-uk", ".pop #wcUk", "Переклад", "Тут переклад саме для цього речення. Якщо перекладу немає, можна вписати свій.", { chain: 1, say: "Ось тут переклад." }],
     ["pop-phr", ".pop .wc-phr", "Це частина фрази", "Слово стоїть у стійкій фразі. Краще вчити фразу цілком: натисни «＋ фраза».", { chain: 1, say: "Це слово з фрази. Вчи її цілком." }],
@@ -128,25 +131,38 @@
   const find = sel => { for (const el of document.querySelectorAll(sel)) { const r = visible(el); if (r) return [el, r]; } return null; };
   function close(mark) { if (!open) return; if (mark) { seen[open.id] = 1; save(); } const o = open; open = null; o.ov.remove(); removeEventListener("scroll", o.re, true); removeEventListener("resize", o.re);
     document.removeEventListener("click", o.tap, true); nextAt = Date.now() + (o.chain ? 350 : 2200); setTimeout(scan, o.chain ? 400 : 2300); }
+  /* LOOKS (Lana 12-18 disliked the big card that covered dialogs): a = small bubble with an arrow, b = strip at the screen edge, c = tiny label that opens on tap.
+     The card never sits on the dialog/sheet the target lives in: it goes beside that box. lana-tips-look picks the look. */
+  const look = () => window.TIPS_LOOK || get("lana-tips-look") || "a";
+  const BOX = ".pop, .gq, [role=dialog]:not(.tip-card), .ls-ov, .lsn-sheet";
   function show(t, el) {
-    const [id, sel, h, p, o] = t; const ov = document.createElement("div"); ov.id = "tipOv"; document.body.appendChild(ov);
-    const ava = A.MASCOT && A.MASCOT.svg ? A.MASCOT.svg("robot") : "💡";
-    const left = TIPS.filter(x => !seen[x[0]] && x[0] !== id).length;
-    ov.innerHTML = `<div class="tip-ring"></div><div class="tip-card" role="dialog" aria-live="polite"><div class="tip-ava">${ava}</div><div class="tip-body"><b>${esc(h)}</b><p>${esc(p)}</p>
-      <div class="tip-btns">${o.act ? `<button class="tip-b ac" data-t="act">${esc(o.act)}</button>` : ""}<button class="tip-b ${o.act ? "" : "ac"}" data-t="ok">Зрозуміло</button><button class="tip-off" data-t="off">Вимкнути підказки</button></div></div></div>`;
-    const ring = ov.querySelector(".tip-ring"), card = ov.querySelector(".tip-card");
-    const place = () => { if (!el.isConnected) return close(false); const r0 = el.getBoundingClientRect(), pad = 6, pop = el.closest(".pop"), r = pop && innerWidth <= 640 ? pop.getBoundingClientRect() : r0;
+    const [id, sel, h, p, o] = t, L = look(); const ov = document.createElement("div"); ov.id = "tipOv"; ov.dataset.look = L; document.body.appendChild(ov);
+    const short = String(p).split(/(?<=[.!?])\s/)[0];
+    ov.innerHTML = `<div class="tip-ring"></div><div class="tip-card${L === "c" ? " shut" : ""}" role="note" aria-live="polite"><i class="tip-arr"></i>
+      <div class="tip-body"><b>${esc(h)}</b><p>${esc(L === "b" ? p : short)}</p>
+      <div class="tip-btns">${o.act ? `<button class="tip-b ac" data-t="act">${esc(o.act)}</button>` : ""}<button class="tip-b ${o.act ? "" : "ac"}" data-t="ok">Ок</button><button class="tip-off" data-t="off" aria-label="Вимкнути підказки">Вимкнути</button></div></div></div>`;
+    const ring = ov.querySelector(".tip-ring"), card = ov.querySelector(".tip-card"), arr = ov.querySelector(".tip-arr");
+    const place = () => { if (!el.isConnected) return close(false); const r0 = el.getBoundingClientRect(), pad = 5;
       Object.assign(ring.style, { left: r0.left - pad + "px", top: r0.top - pad + "px", width: r0.width + pad * 2 + "px", height: r0.height + pad * 2 + "px" });
-      const ch = card.offsetHeight, cw = card.offsetWidth, below = r.bottom + 14 + ch < innerHeight - 90 || r.top - 14 - ch < 70;
-      card.style.top = (below ? Math.min(innerHeight - ch - 12, r.bottom + 14) : Math.max(12, r.top - 14 - ch)) + "px";
-      card.style.left = Math.max(12, Math.min(innerWidth - cw - 12, r.left + r.width / 2 - cw / 2)) + "px"; card.classList.toggle("up", !below); };
+      const bx = el.closest(BOX), r = bx ? bx.getBoundingClientRect() : r0, ch = card.offsetHeight, cw = card.offsetWidth, g = 12;
+      const bar = document.getElementById("mBar"), bot = innerHeight - (bar && bar.getBoundingClientRect().height ? innerHeight - bar.getBoundingClientRect().top + 8 : 12);
+      const cx = Math.max(g, Math.min(innerWidth - cw - g, r0.left + r0.width / 2 - cw / 2));
+      if (L === "b") { const up = (r.top + r.bottom) / 2 > innerHeight / 2; card.style.left = Math.max(g, (innerWidth - cw) / 2) + "px"; card.style.top = (up ? Math.max(g, 10 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--m-top")) || 0)) : bot - ch) + "px"; arr.style.display = "none"; return; }
+      // try: under the box, above the box, right of it, left of it; else under the target
+      const opts = [[cx, r.bottom + g, "up"], [cx, r.top - g - ch, "down"], [r.right + g, Math.max(g, r0.top + r0.height / 2 - ch / 2), "left"], [r.left - g - cw, Math.max(g, r0.top + r0.height / 2 - ch / 2), "right"]];
+      let pick = opts.find(([x, y]) => x >= g - 1 && y >= g - 1 && x + cw <= innerWidth - g + 1 && y + ch <= bot + 1) || [cx, Math.min(bot - ch, r0.bottom + g), "up"];
+      card.style.left = pick[0] + "px"; card.style.top = pick[1] + "px"; card.dataset.side = pick[2];
+      const ax = Math.max(16, Math.min(cw - 16, r0.left + r0.width / 2 - pick[0])), ay = Math.max(14, Math.min(ch - 14, r0.top + r0.height / 2 - pick[1]));
+      arr.style.display = bx && (pick[2] === "up" || pick[2] === "down") ? "none" : "";
+      if (pick[2] === "up" || pick[2] === "down") { arr.style.left = ax + "px"; arr.style.top = ""; } else { arr.style.top = ay + "px"; arr.style.left = ""; } };
     const re = () => requestAnimationFrame(place);
     // a tap on the highlighted thing does what it always does and closes the tip; a tap elsewhere just closes it
     const tap = e => { if (e.target.closest(".tip-card")) return; close(true); };
-    card.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("[data-t]"); if (!b) return; const a = b.dataset.t;
+    card.addEventListener("click", e => { e.stopPropagation(); if (card.classList.contains("shut")) { card.classList.remove("shut"); place(); return; }
+      const b = e.target.closest("[data-t]"); if (!b) return; const a = b.dataset.t;
       if (a === "off") { put("lana-tips-off", "1"); close(false); A.toast && A.toast("Підказки вимкнено. Увімкнути знову: Довідковий центр → Підказки"); return; }
       const tgt = el; close(true); if (a === "act") setTimeout(() => tgt.isConnected && tgt.click(), 60); });
-    open = { id, ov, re, tap, chain: !!o.chain }; place(); requestAnimationFrame(() => ov.classList.add("on"));
+    open = { id, ov, re, tap, chain: !!o.chain }; place(); requestAnimationFrame(() => { place(); ov.classList.add("on"); });
     addEventListener("scroll", re, true); addEventListener("resize", re); setTimeout(() => document.addEventListener("click", tap, true), 50);
     if (o.say && get("lana-tips-mute") !== "1") try { A.BUDDY && A.BUDDY.say ? A.BUDDY.say(o.say, false) : A.speak && A.speak(o.say); } catch (e) {}
   }
@@ -163,15 +179,26 @@
   A.TIPS = { list: TIPS, reset: () => { seen = {}; save(); put("lana-tips-off", "0"); nextAt = Date.now() + 1500; }, left: () => TIPS.filter(t => !seen[t[0]]).length };
   A.EXTRA.tipsreset = host => { A.TIPS.reset(); host.innerHTML = `<div class="pl-box"><div class="pl-big">💡</div><h1 class="page-h">Підказки знову ввімкнено</h1><p class="lead">Коли щось зʼявиться на екрані вперше, твій герой покаже, що там можна зробити. Кожна підказка лише один раз.</p><button class="btn accent" data-go="home">На головну →</button></div>`; };
   const css = document.createElement("style"); css.textContent = `
-  #tipOv { position: fixed; inset: 0; z-index: 2147483450; pointer-events: none; opacity: 0; transition: opacity .25s; } #tipOv.on { opacity: 1; }
-  .tip-ring { position: fixed; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(8,8,22,.38), 0 0 0 3px #fde047, 0 0 22px 4px rgba(253,224,71,.55); transition: all .25s; animation: tipPulse 1.6s ease-in-out infinite; }
-  @keyframes tipPulse { 50% { box-shadow: 0 0 0 9999px rgba(8,8,22,.38), 0 0 0 5px #fde047, 0 0 30px 8px rgba(253,224,71,.4); } }
-  .tip-card { position: fixed; pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; width: min(360px, calc(100vw - 24px)); padding: 14px 14px 12px; border-radius: 22px; color: #fff;
-    background: rgba(40,36,78,.62); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 18px 44px -12px rgba(0,0,0,.55); animation: tipIn .3s ease; font-family: Inter, sans-serif; }
-  @keyframes tipIn { from { transform: translateY(8px); opacity: 0; } } .tip-card.up { animation-name: tipInUp; } @keyframes tipInUp { from { transform: translateY(-8px); opacity: 0; } }
-  .tip-ava { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.14); font-size: 24px; } .tip-ava svg, .tip-ava img { width: 100%; height: 100%; }
-  .tip-body { flex: 1; min-width: 0; } .tip-body b { display: block; font-size: 16px; line-height: 1.3; margin: 2px 0 4px; } .tip-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .92; }
-  .tip-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .tip-b { display: inline-flex; align-items: center; justify-content: center; line-height: 1; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
-  .tip-b.ac { background: #fde047; border-color: #fde047; color: #1d1a3a; } .tip-off { margin-left: auto; border: 0; background: none; color: rgba(255,255,255,.7); font: 12.5px Inter, sans-serif; text-decoration: underline; cursor: pointer; padding: 4px 2px; }
+  #tipOv { position: fixed; inset: 0; z-index: 2147483450; pointer-events: none; opacity: 0; transition: opacity .2s; } #tipOv.on { opacity: 1; }
+  .tip-ring { position: fixed; border-radius: 14px; box-shadow: 0 0 0 2.5px #fde047; animation: tipPulse 1.5s ease-in-out infinite; transition: all .2s; }
+  @keyframes tipPulse { 50% { box-shadow: 0 0 0 5px rgba(253,224,71,.55); } }
+  .tip-card { position: fixed; pointer-events: auto; width: min(270px, calc(100vw - 24px)); padding: 11px 13px 10px; border-radius: 18px; color: #fff; font-family: Inter, sans-serif;
+    background: rgba(24,21,46,.88); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); text-shadow: 0 1px 2px rgba(0,0,0,.4); animation: tipIn .22s ease; }
+  @keyframes tipIn { from { transform: scale(.94); opacity: 0; } }
+  .tip-arr { position: absolute; width: 12px; height: 12px; background: inherit; border: inherit; transform: rotate(45deg); pointer-events: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(36,32,64,.95); }
+  .tip-card[data-side=up] .tip-arr { top: -7px; margin-left: -6px; border-right: 0; border-bottom: 0; }
+  .tip-card[data-side=down] .tip-arr { bottom: -7px; margin-left: -6px; border-left: 0; border-top: 0; }
+  .tip-card[data-side=left] .tip-arr { left: -7px; margin-top: -6px; border-right: 0; border-top: 0; }
+  .tip-card[data-side=right] .tip-arr { right: -7px; margin-top: -6px; border-left: 0; border-bottom: 0; }
+  .tip-body b { display: block; font-size: 14.5px; line-height: 1.3; margin-bottom: 3px; color: #fde047; } .tip-body p { margin: 0 0 9px; font-size: 13.5px; line-height: 1.42; opacity: .95; }
+  .tip-btns { display: flex; gap: 6px; align-items: center; } .tip-b { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; line-height: 1; height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer; }
+  .tip-b.ac { background: #fde047; border-color: #fde047; color: #1d1a3a; text-shadow: none; } .tip-off { margin-left: auto; border: 0; background: none; color: rgba(255,255,255,.6); font: 12px Inter, sans-serif; cursor: pointer; padding: 4px 2px; }
+  /* b: strip along the screen edge */
+  #tipOv[data-look=b] .tip-card { width: min(520px, calc(100vw - 24px)); border-radius: 20px; padding: 12px 14px; }
+  #tipOv[data-look=b] .tip-body { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; } #tipOv[data-look=b] .tip-body b, #tipOv[data-look=b] .tip-body p { grid-column: 1; } #tipOv[data-look=b] .tip-body p { margin: 0; }
+  #tipOv[data-look=b] .tip-btns { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: stretch; } #tipOv[data-look=b] .tip-off { margin: 0; text-align: center; }
+  /* c: small label, opens on tap */
+  .tip-card.shut { width: auto; max-width: calc(100vw - 24px); padding: 7px 13px; border-radius: 999px; cursor: pointer; } .tip-card.shut p, .tip-card.shut .tip-btns { display: none; } .tip-card.shut b { margin: 0; font-size: 13.5px; white-space: nowrap; }
   `; document.head.appendChild(css);
 })();

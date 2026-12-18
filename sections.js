@@ -186,7 +186,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   html #view .tc-kpi b { display: block; font-size: 19px !important; line-height: 1.1; } html #view .tc-kpi small { display: block; font-size: 10.5px !important; line-height: 1.25; margin-top: 3px; opacity: .7; }
   html #view .tc-rev { margin: 20px 0 0 !important; padding: 16px !important; border-radius: 24px !important; }
   html #view .tc-rev-h { display: block !important; } html #view .tc-rev-h h2 { font-size: 17px !important; margin: 0 0 6px !important; } html #view .tc-rev-h p { font-size: 13.5px !important; margin: 0 !important; line-height: 1.4; }
-  html #view .tc-rev-h .row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin-top: 14px !important; }
+  html #view .tc-rev-h .row { display: grid !important; grid-template-columns: 1fr !important; gap: 8px !important; margin-top: 14px !important; }
   html #view .tc-rev-h .row .btn { width: 100% !important; min-height: 46px; margin: 0 !important; padding: 8px 10px !important; justify-content: center !important; text-align: center; white-space: normal !important; font-size: 13px !important; line-height: 1.2; border-radius: 16px !important; }
   html #view .tc-chips { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin-top: 14px !important; }
   html #view .tc-chip { position: relative !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; min-width: 0 !important; width: auto !important; margin: 0 !important; padding: 10px 40px 10px 12px !important; border-radius: 16px !important; }

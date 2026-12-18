@@ -1,0 +1,64 @@
+/* Newbie fixes (first-time-user phone test, 12-18). Loaded last.
+   1. Personal texts: everything written for Lana («Hi Lana!», «Привіт, Лано», «Готова?») is shown and spoken with the
+      user's own name and the chosen form («він» / «вона» from the first-visit card, S.profile.g). Lana herself
+      (no name, or a name starting with «Лан»/«Lan») sees nothing change.
+   2. Phone home (#mHome only: mobile.js reads the hidden .hp steps, so those keep data-go): the lesson step of a topic that was never started opens the lesson player (house with tasks), not the
+      topic page with 8 tabs. A topic already in progress still resumes exactly where it stopped.
+   3. Home stats row gets small captions (серія · монети · зірки · мета дня). */
+(function () {
+  const A = window.APP; if (!A) return;
+  const S = () => A.S || {};
+  const who = () => { const p = S().profile || {}, n = String(p.name || "").trim(); return { n, g: p.g === "m" ? "m" : "f", own: !n || /^(лан|lan)/i.test(n) }; };
+  const TR = { а: "a", б: "b", в: "v", г: "h", ґ: "g", д: "d", е: "e", є: "ie", ж: "zh", з: "z", и: "y", і: "i", ї: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ь: "", ю: "iu", я: "ia", "'": "", "’": "" };
+  const latin = n => /[а-яіїєґ]/i.test(n) ? n.split("").map(c => { const l = c.toLowerCase(), t = TR[l]; return t == null ? c : c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); }).join("") : n;
+
+  /* feminine → masculine, only for words addressed to the user */
+  const FIX = [["Готова", "Готовий"], ["готова", "готовий"], ["неймовірна", "неймовірний"], ["Молодчинка", "Молодець"], ["молодчинка", "молодець"],
+    ["Учениця тічера", "Учень тічера"], ["Учениця", "Учень"], ["Читачка", "Читач"], ["Детективка", "Детектив"], ["Знавиця", "Знавець"], ["Майстриня", "Майстер"],
+    ["Зробила крок", "Зробив крок"], ["Ти перша", "Ти перший"], ["ти перша", "ти перший"], ["Ти готова", "Ти готовий"], ["Сама", "Сам"]].map(([a, b]) => [new RegExp(`(?<![а-яіїєґ'’])${a}(?![а-яіїєґ'’])`, "g"), b]);
+  const verbM = w => /йшла$/.test(w) ? w.replace(/йшла$/, "йшов") : /(м|зм|доп[оа]м)огла$/.test(w) ? w.replace(/огла$/, "іг") : /лась$/.test(w) ? w.replace(/лась$/, "вся") : w.replace(/ла$/, "в");
+  const TI = /((?:^|[^а-яіїєґ'’])[Тт]и(?:\s+(?:вже|це|все|так|справді|сьогодні|нарешті|чудово|класно|точно|теж|знову|щойно|сама))?\s+)([а-яіїєґ'’]{2,}(?:ла|лась))(?![а-яіїєґ'’])/g;
+  function conv(s, w, eng) {
+    if (w.own || !s) return s;
+    let t = s.replace(/\bLana\b/g, latin(w.n)).replace(/(?<![а-яіїєґ'’])Лан(?:а|о|и|і|у|ою)(?![а-яіїєґ'’])/g, w.n);
+    if (w.g === "m" && !eng) { for (const [re, b] of FIX) t = t.replace(re, b); t = t.replace(TI, (m, a, v) => a + verbM(v)); }
+    return t;
+  }
+  const HIT = /Lana|Лан[аоиіу]|Готова|готова|неймовірна|олодчинка|Учениця|Читачка|Детективка|Знавиця|Майстриня|Зробила|перша|Сама|[Тт]и\s/;
+  const SKIP = "script,style,textarea,input,[contenteditable],#mName,[data-g],.no-pers";
+  function walk(root) {
+    const w = who(); if (w.own) return;
+    if (root.nodeType === 3) { fixNode(root, w); return; }
+    if (!root.querySelectorAll || (root.closest && root.closest(SKIP))) return;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const list = [];
+    while ((n = tw.nextNode())) list.push(n);
+    list.forEach(x => fixNode(x, w));
+    root.querySelectorAll("[aria-label],[title],[placeholder]").forEach(el => ["aria-label", "title", "placeholder"].forEach(a => { const v = el.getAttribute(a); if (v && HIT.test(v)) { const c = conv(v, w); if (c !== v) el.setAttribute(a, c); } }));
+  }
+  function fixNode(x, w) { const v = x.nodeValue; if (!v || !HIT.test(v)) return; const p = x.parentElement; if (!p || p.closest(SKIP)) return; const c = conv(v, w, !/[а-яіїєґ]/i.test(v)); if (c !== v) x.nodeValue = c; }
+
+  /* speech: the buddy and the lesson voices say the user's name too */
+  const wrap = (o, k) => { const f = o && o[k]; if (typeof f !== "function" || f.__nb) return; const g = function (text, ...r) { const w = who(); return f.call(this, typeof text === "string" ? conv(text, w, !/[а-яіїєґ]/i.test(text)) : text, ...r); }; g.__nb = 1; o[k] = g; };
+  const hookSpeech = () => { wrap(A, "speak"); wrap(window, "speak"); wrap(A.BUDDY, "say"); wrap(A.L, "sayOne"); };
+
+  /* home: a never-started topic opens the lesson player */
+  const started = id => { const u = (S().units || {})[id]; return !!u && (u.best != null || (u.exs && Object.keys(u.exs).length)); };
+  function homeLesson(root) {
+    (root.querySelectorAll ? root : document).querySelectorAll('#mHome [data-go^="u-"]').forEach(b => {
+      const m = /^u-(.+)--text$/.exec(b.dataset.go || ""); if (!m || started(m[1]) || !(A.findUnit ? A.findUnit(m[1]) : true)) return;
+      b.dataset.lesson = m[1]; b.removeAttribute("data-go");
+    });
+  }
+
+  let q = new Set(), sched = false;
+  const flush = () => { sched = false; hookSpeech(); const items = [...q]; q.clear(); items.forEach(n => { if (n.isConnected) walk(n); }); homeLesson(document); };
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") q.add(m.target); else m.addedNodes.forEach(n => q.add(n)); } if (!sched) { sched = true; requestAnimationFrame(flush); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+  setTimeout(() => { hookSpeech(); walk(document.body); homeLesson(document); }, 0);
+
+  const css = document.createElement("style"); css.textContent = `
+  .mh-stats button { flex-wrap: wrap; row-gap: 0; }
+  .mh-stats button::after { content: attr(aria-label); flex-basis: 100%; text-align: center; font: 600 10px/1.2 Inter, system-ui, sans-serif; opacity: .62; text-transform: lowercase; }`;
+  document.head.appendChild(css);
+  A.NEWBIE = { conv: (s, eng) => conv(s, who(), eng), who };
+})();

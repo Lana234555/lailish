@@ -171,11 +171,12 @@ const srcSeg = (cur, view) => `<div class="seg">${SOURCES.map(([k, t]) => `<butt
 /* ================= Levels hub ================= */
 EXTRA.levels = host => {
   const prog = l => { const d = l.units.filter(u => (A.S.units[u.id] || {}).best >= 70).length; return [d, l.units.length]; };
+  const myLv = A.gLevel ? A.gLevel() : "A1"; /* newbie test 12-18: «ти тут» only on the real level, no «з дошки» */
   host.innerHTML = `<h1 class="page-h">Рівні <span class="gtxt">A1 → C2</span></h1>
   <p class="lead">Кожен рівень розбитий за граматикою. У кожній темі є текст, слова, граматика, вправи, ігри, вимова і тест. Тексти B1–C2 про музику, створення сайтів і малювання.</p>
-  <div class="hgrid" style="margin-top:22px">${C.levels.map(l => { const [d, n] = prog(l); const groups = new Set(l.units.map(u => u.group || u.gram)).size; return `<button class="hcard" data-go="${l.id}">
-    <span class="row" style="justify-content:space-between"><span class="big gtxt">${l.id}</span><span class="badge">${l.fresh ? "нове" : "з дошки"}</span></span>
-    <h3>${esc(l.title)}</h3><span class="muted" style="font-size:12.5px">${esc(l.note || "")}</span>
+  <div class="hgrid" style="margin-top:22px">${C.levels.map(l => { const [d, n] = prog(l); const groups = new Set(l.units.map(u => u.group || u.gram)).size; return `<button class="hcard${l.id === myLv ? " lv-here" : ""}" data-go="${l.id}"${l.id === myLv ? ' style="border-color:rgba(250,204,21,.7);box-shadow:0 0 0 1px rgba(250,204,21,.5)"' : ""}>
+    <span class="row" style="justify-content:space-between"><span class="big gtxt">${l.id}</span>${l.id === myLv ? `<span class="badge" style="background:#facc15;color:#1b1530;border-color:#facc15">ти тут</span>` : ""}</span>
+    <h3>${esc(l.title)}</h3><span class="muted" style="font-size:12.5px">${esc((l.note || "").replace(/\s*—\s*твій поточний рівень\.?/, ".").replace(/\s*Частина з дошки, частина нова\.?/, ""))}</span>
     <span class="row" style="justify-content:space-between;margin-top:auto;font-size:12px"><span>${n} ${plural(n, "тема", "теми", "тем")}</span><span class="muted">${d} пройдено</span></span>
     <span class="meter"><i style="width:${n ? d / n * 100 : 0}%"></i></span></button>`; }).join("")}</div>`;
 };

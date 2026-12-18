@@ -49,12 +49,12 @@
     host.innerHTML = `<div class="unit-head"><div><span class="badge">з вчителькою Наталією</span><h1 class="page-h" style="margin-top:12px">Уроки з тічером</h1><p class="lead" style="max-width:64ch">Усі наші уроки: теми, граматика і слова. Додай новий урок фото, скріншотом або текстом, і я сама витягну тему, виділені слова й поставлю їх на повторення.</p></div></div>
       <div class="tc-top"><button class="btn accent tc-add" data-go="teacher~new">➕ Додати урок</button>
         <div class="tc-kpi"><div><b>${ls.length}</b><small>уроків і тем</small></div><div><b>${words.length}</b><small>слів і фраз</small></div><div><b>${kn}</b><small>знаю</small></div><div><b>${inRev}</b><small>у повторенні</small></div></div></div>
-      ${rv.length ? `<section class="tc-rev"><div class="tc-rev-h"><div><h2>🎯 На повторення зараз</h2><p class="muted">Я переглянула слова з усіх уроків: ось ті, що зараз найважливіше повторити.</p></div><div class="row" style="gap:6px"><button class="btn accent small" id="tcRevAdd">Поставити всі на повторення</button><button class="btn ghost small" data-go="review">🔁 Почати повторення</button></div></div>
+      ${rv.length ? `<section class="tc-rev"><div class="tc-rev-h"><div><h2>🎯 На повторення зараз</h2><p class="muted">Я переглянула слова з усіх уроків: ось ті, що зараз найважливіше повторити.</p></div><div class="row tc-one" style="gap:6px"><button class="btn accent small" id="tcRevAdd">🔁 Повторити ці слова</button></div></div>
         <div class="tc-chips">${rv.map((r, i) => `<span class="tc-chip ${r.x ? "in" : ""}" title="${esc(r.l.title)}"><b>${esc(r.w.en)}</b>${r.w.uk ? ` <span class="tuk">${esc(r.w.uk)}</span>` : ""}<small>${esc(r.why)}</small><button data-k="${i}" title="Я це знаю">✓</button></span>`).join("")}</div></section>` : ""}
       <h2 class="sh-h">Останні уроки</h2><div class="tc-grid">${mine.map(card).join("") || `<p class="muted">Поки немає. Натисни «Додати урок».</p>`}</div>
       <h2 class="sh-h">Усі теми з дошки <small class="muted">(${board.length})</small></h2><div class="tc-grid">${board.map(card).join("")}</div>`;
     host.querySelectorAll("[data-t]").forEach(b => b.onclick = () => A.go("teacher~" + b.dataset.t));
-    const ra = $("#tcRevAdd"); if (ra) ra.onclick = () => { let n = 0; rv.forEach(r => { if (addWord(r.w.en, r.w.uk, r.l.title, true)) n++; }); toast(n ? `На повторення: +${n} ${plural(n, "слово", "слова", "слів")}` : "Ці слова вже в повторенні"); EXTRA.teacher(host); };
+    const ra = $("#tcRevAdd"); if (ra) ra.onclick = () => { rv.forEach(r => addWord(r.w.en, r.w.uk, r.l.title, true)); A.go("review"); }; // Lana 12-18: ONE button: words go to «Повторення» and it opens
     host.querySelectorAll(".tc-chip [data-k]").forEach(b => b.onclick = () => { const r = rv[+b.dataset.k]; setKnown(r.w.en, r.w.uk, true); toast(`«${r.w.en}»: знаю ✓`); EXTRA.teacher(host); });
   };
 

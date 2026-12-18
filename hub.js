@@ -28,10 +28,10 @@
       [n ? `u-${n.u.id}--${n.tab || "text"}` : "levels", "📖", "Урок", n ? `${n.l.id} · ${n.u.title}${n.tab && n.tab !== "text" ? ` · далі: ${({ vocab: "слова", phrases: "фрази", grammar: "граматика", ex: "вправи", games: "ігри", speak: "вимова", test: "тест" })[n.tab] || n.tab}` : ""}` : "Усі уроки пройдено 🎉", !n || !!(A.S.days[today()] || {}).lesson],
       ["today", "✍️", "Граматика дня", `рівень ${lv} · 5 хвилин`, st.gram],
       ["daily", "🔤", "Слова дня", "10 слів з картинками + 5 дієслів", st.words],
-      (() => { const gd = A.ANALYSIS ? A.ANALYSIS.gramDue().length : 0, sub = [st.due ? `${st.due} ${plural(st.due, "слово", "слова", "слів")}` : "", gd ? `${gd} ${plural(gd, "тема", "теми", "тем")} граматики` : ""].filter(Boolean).join(" + "); return [st.due || !gd ? "review" : "gramrev", "🔁", "Повторення", sub ? sub + " чекають" : "на сьогодні все", !st.due && !gd]; })(),
+      (() => { const gd = A.ANALYSIS ? A.ANALYSIS.gramDue().length : 0, sub = [st.due ? `${st.due} ${plural(st.due, "слово", "слова", "слів")}` : "", gd ? `${gd} ${plural(gd, "тема", "теми", "тем")} граматики` : ""].filter(Boolean).join(" + "); const has = Object.keys(A.S.words || {}).length || Object.keys(A.S.phr || {}).length || Object.keys(A.S.gram || {}).length; /* newbie test 12-18: nothing learned yet = nothing to call «done» */ return [st.due || !gd ? "review" : "gramrev", "🔁", "Повторення", sub ? sub + " чекають" : has ? "на сьогодні все" : "з'явиться після першого уроку", !!has && !st.due && !gd]; })(),
       [tc ? `cases~${tc.id}` : "cases", "🕵️", "Справа дня", tc ? `${tc.title_uk} · ${tc.lvl}` : "розслідування від AI", st.cas]];
     const doneN = steps.filter(s => s[4]).length;
-    const hello = `${A.City.isNight() ? "Добрий вечір" : "Привіт"}, Лано · ${new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" })}`;
+    const nm0 = (A.S.profile && A.S.profile.name) || "Лано", hello = `${A.City.isNight() ? "Добрий вечір" : "Привіт"}, ${nm0} · ${new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" })}`;
     return `<button class="play-btn hp-play" data-go="play"><span class="pb-ico">▶</span><span><b>Грати в місті</b><small>Райони A1–C2, жителі з завданнями, зірки й монети</small></span></button>
     <button class="play-btn home-tc" data-go="teacher"><span class="pb-ico">👩‍🏫</span><span><b>Уроки з тічером</b><small>Наші теми і слова · ➕ додати новий урок</small></span></button>
     <section class="hp" aria-label="План на сьогодні">

@@ -1157,11 +1157,12 @@ function viewLevel(id) {
 
 const TABS = [["text", "Текст"], ["vocab", "Слова"], ["phrases", "Фрази"], ["grammar", "Граматика"], ["ex", "Вправи"], ["games", "Ігри"], ["speak", "Вимова"], ["test", "Тест"], ["links", "Більше вправ"]];
 const UNIT_TABS = {}; // games / speak, filled by live.js
+const TOUCHY = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })(), TAP1 = TOUCHY ? "торкнись" : "клік", TAP2 = TOUCHY ? "торкнись двічі" : "2× клік"; // newbie test 12-18: phone wording
 function viewUnit({ level, unit, idx }, tab) {
   const prev = level.units[idx - 1], next = level.units[idx + 1];
   return `<button class="back" data-go="${level.id}">← ${level.name} · ${level.title}</button>
   <div class="unit-head"><div><span class="badge">${level.name} · тема ${idx + 1}</span><h1 style="margin-top:8px">${esc(unit.title)}</h1><p class="muted" style="margin:4px 0 0">${esc(unit.uk)}</p></div>
-  <div class="row">${prev ? `<button class="btn small ghost" data-go="u-${prev.id}">← Попередня</button>` : ""}${next ? `<button class="btn small ghost" data-go="u-${next.id}">Наступна →</button>` : ""}</div></div>
+  <div class="row">${prev ? `<button class="btn small ghost" data-go="u-${prev.id}">← Попередня</button>` : ""}${next && unitDone(unit.id) ? `<button class="btn small ghost" data-go="u-${next.id}">Наступна →</button>` : ""}</div></div>
   <div class="tabs" role="tablist">${TABS.filter(([k]) => k !== "links").map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-go="u-${unit.id}--${k}">${t}</button>`).join("")}</div>
   <div class="panel" id="unitPanel"></div>
   <div class="unit-foot" id="unitFoot"></div>`;
@@ -1172,7 +1173,7 @@ function mountUnit({ level, unit }, tab) {
   S.units[unit.id] = S.units[unit.id] || {}; if (S.units[unit.id].tab !== tab || S.lastUnit !== unit.id) { S.units[unit.id].tab = tab; S.lastUnit = unit.id; persist(); } // remember the exact tab for «Продовжити»
   if (tab === "text") {
     P.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="font-size:20px;font-weight:500">${esc(unit.text.title)}</h2><div class="row"><button class="btn small ghost" id="sayAll">${ICON.speak.replace("<svg", '<svg width="15" height="15"')} Прослухати</button><button class="btn small ghost" id="trAll" aria-pressed="false">Показати весь переклад</button></div></div>
-    <p class="hint"><span><span class="kbd">клік</span> переклад слова</span><span><span class="kbd">2× клік</span> додати до вивчення</span><span>${ICON.eye.replace("<svg", '<svg width="15" height="15"')} переклад речення</span></p>
+    <p class="hint"><span><span class="kbd">${TAP1}</span> переклад слова</span><span><span class="kbd">${TAP2}</span> додати до вивчення</span><span>${ICON.eye.replace("<svg", '<svg width="15" height="15"')} переклад речення</span></p>
     <div class="reading">${unit.text.paras.map(([en, uk], i) => `<div class="para"><div class="sent" data-s="${esc(en)}">${tokenize(en)}</div><button class="tr-btn" data-i="${i}" aria-pressed="false" aria-label="Показати переклад">${ICON.eye}</button><div class="tr" hidden>${esc(uk)}</div></div>`).join("")}</div>`;
     P.addEventListener("click", e => { const b = e.target.closest(".tr-btn"); if (!b) return; const tr = b.nextElementSibling; tr.hidden = !tr.hidden; b.setAttribute("aria-pressed", !tr.hidden); });
     $("#trAll").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "Сховати переклад" : "Показати весь переклад"; P.querySelectorAll(".tr").forEach(t => t.hidden = !on); P.querySelectorAll(".tr-btn").forEach(b => b.setAttribute("aria-pressed", on)); });
@@ -1528,6 +1529,6 @@ route = parseHash(); City.start(); render();
 <script src="lazy.js"></script>
 <script src="loader.js"></script>
 <script src="buddy.js"></script>
-<script src="mobile.js"></script><script src="lesson.js"></script><script src="wordhub.js"></script><script src="wordsteps.js"></script><script src="icons-more.js"></script><script src="icons.js"></script><script src="awards.js"></script><script src="sections.js"></script>
+<script src="mobile.js"></script><script src="lesson.js"></script><script src="wordhub.js"></script><script src="wordsteps.js"></script><script src="icons-more.js"></script><script src="icons.js"></script><script src="awards.js"></script><script src="sections.js"></script><script src="newbie.js"></script>
 
 </body></html>
