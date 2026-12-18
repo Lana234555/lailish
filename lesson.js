@@ -413,6 +413,17 @@
   // Lana 12-18: each topic its own bright colour, white tick that never blends in
   const TC = [["#ffb020", "#c07800"], ["#ff5fa2", "#c02f6e"], ["#8b6cff", "#5a3fd0"], ["#22b8ff", "#0a7fc0"], ["#2fd38a", "#16925a"], ["#ff7a45", "#c44a1a"], ["#e05cff", "#a02cc0"], ["#ffd23f", "#c09a00"]];
   const CHK = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // neon thread that winds through the crystals of each topic (drawn after layout)
+  function links(root) {
+    (root || document).querySelectorAll("#view .lp-ws").forEach(ws => {
+      const old = ws.querySelector(".lp-lk"); if (old) old.remove();
+      const r0 = ws.getBoundingClientRect(), pts = [...ws.querySelectorAll(".lp-w")].map(b => { const r = b.getBoundingClientRect(); return [r.left - r0.left + r.width / 2, r.top - r0.top + r.height / 2, b.classList.contains("on")]; });
+      if (pts.length < 2) return; let dOn = "", dOff = "";
+      for (let n = 1; n < pts.length; n++) { const [x1, y1] = pts[n - 1], [x2, y2, on2] = pts[n], dx = x2 - x1, dy = y2 - y1; if (dx < -40 && dy > 30) continue; const hz = Math.abs(dx) > Math.abs(dy), f = v => v.toFixed(1), seg = hz ? `M${f(x1)} ${f(y1)} C${f(x1 + dx / 2)} ${f(y1)} ${f(x2 - dx / 2)} ${f(y2)} ${f(x2)} ${f(y2)} ` : `M${f(x1)} ${f(y1)} C${f(x1)} ${f(y1 + dy / 2)} ${f(x2)} ${f(y2 - dy / 2)} ${f(x2)} ${f(y2)} `; if (on2) dOn += seg; else dOff += seg; }
+      ws.insertAdjacentHTML("afterbegin", `<svg class="lp-lk" aria-hidden="true"><path d="${dOff}" fill="none" stroke="var(--tc)" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round" opacity=".45"/><path d="${dOn}" fill="none" stroke="var(--tc)" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round" style="filter:drop-shadow(0 0 4px var(--tc))"/></svg>`);
+    });
+  }
+  window.addEventListener("resize", () => { if (document.querySelector("#view .lp-ws")) links(); });
   function pathHtml(id) {
     const l = A.C.levels.find(x => x.id === id); if (!l) return "";
     const us = l.units, dn = us.filter(u => done(u.id)).length, curU = us.find(u => !done(u.id));
@@ -424,7 +435,7 @@
       <div class="lp-count"><span>📘 <b>${us.length}</b> уроків</span><span class="lp-tdone">✓ <b>${tDone}</b> з ${AT.length} завдань</span><span>✦ жителі й герой тижня</span></div>
       ${gr.map((g, gi) => `<section class="lp-sec"><div class="lp-ban"><span class="lp-no">${String(gi + 1).padStart(2, "0")}</span><div><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></div><button data-go="u-${esc(g.ids[0])}--grammar" aria-label="Правило розділу">📘</button></div>
         <div class="lp-road">${g.ids.map(uid => { const f = A.findUnit(uid); if (!f) return ""; const u = f.unit, isC = curU && curU.id === uid, d = done(uid), side = k++ % 2 ? "r" : "l", b = best(uid), ts = tasksOf(id, uid), td = ts.filter(x => tStars(x) >= 1).length, lit = ((d ? 1 : 0) + td) / (1 + ts.length);
-          return `<button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span></button>${isC ? `<div class="lp-talk ${side}" data-lmsay title="Поговорити"><span class="lp-mas">${mas()}</span><span class="lp-say"><b>${esc(streetLine(u)[0])}</b><small class="tuk">${esc(streetLine(u)[1])}</small></span></div>` : ""}${ts.length ? `<div class="lp-ws" style="--tc:${TC[f.idx % TC.length][0]};--td:${TC[f.idx % TC.length][1]}" aria-label="Завдання на цю тему"><div class="lp-tt"><i></i>Тема ${f.idx + 1} · ${esc(u.title)}<b>${ts.filter(x => tStars(x) >= 1).length}/${ts.length}</b></div>${ts.map((x, j) => { const s = tStars(x), dn2 = s >= 1, cur = !dn2 && x.n === cn, op = dn2 || cur; return `<div class="lp-nw" style="--ox:${ZZ[(x.n - 1) % ZZ.length]}px"><button class="lp-w${dn2 ? " on" : ""}${cur ? " now" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}" aria-label="Завдання ${x.n}${dn2 ? ", пройдено" : cur ? ", наступне" : ", закрите"}"><span class="lp-c">${dn2 ? CHK : cur ? x.n : "🔒"}</span>${cur ? `<em class="lp-go">Почати</em>` : ""}</button><small class="lp-wl"><b>${x.n}</b> ${esc(x.kind)}${dn2 ? ` <i>${"★".repeat(s)}</i>` : ""}</small></div>`; }).join("")}</div>` : ""}${phChip(id, uid)}`; }).join("")}</div></section>${gi < gr.length - 1 ? stopHtml(id, gi) : ""}`).join("")}
+          return `<div class="lp-u" style="--tc:${TC[f.idx % TC.length][0]};--td:${TC[f.idx % TC.length][1]}"><button class="lp-st ${side}${d ? " done" : ""}${isC ? " cur" : ""}" data-lp="${esc(uid)}"><span class="lp-dot"></span><span class="lp-h">${house(f.idx + 3, d ? "done" : isC ? "cur" : "next", Math.max(lit, isC ? .2 : 0))}</span><span class="lp-t"><small>${f.idx + 1} · ${d ? "світиться" : isC ? "ти тут" : b != null ? b + "%" : "темно"}</small><b>${esc(u.title)}</b>${ts.length ? `<em class="lp-tc">урок + ${ts.length} завдань · 🪟 ${td + (d ? 1 : 0)}/${ts.length + 1}</em>` : ""}</span></button>${isC ? `<div class="lp-talk ${side}" data-lmsay title="Поговорити"><span class="lp-mas">${mas()}</span><span class="lp-say"><b>${esc(streetLine(u)[0])}</b><small class="tuk">${esc(streetLine(u)[1])}</small></span></div>` : ""}${ts.length ? `<div class="lp-ws" aria-label="Завдання на цю тему"><div class="lp-tt"><i></i>Тема ${f.idx + 1} · ${esc(u.title)}<b>${ts.filter(x => tStars(x) >= 1).length}/${ts.length}</b></div>${ts.map((x, j) => { const s = tStars(x), dn2 = s >= 1, cur = !dn2 && x.n === cn, op = dn2 || cur; return `<div class="lp-nw" style="--ox:${ZZ[(x.n - 1) % ZZ.length]}px"><button class="lp-w${dn2 ? " on" : ""}${cur ? " now" : ""}${op ? "" : " lock"}" data-task="${esc(x.id)}" data-lvl="${id}" title="${esc(x.kind + ": " + x.title)}" aria-label="Завдання ${x.n}${dn2 ? ", пройдено" : cur ? ", наступне" : ", закрите"}"><span class="lp-c">${dn2 ? CHK : cur ? x.n : "🔒"}</span>${cur ? `<em class="lp-go">Почати</em>` : ""}</button><small class="lp-wl"><b>${x.n}</b> ${esc(x.kind)}${dn2 ? ` <i>${"★".repeat(s)}</i>` : ""}</small></div>`; }).join("")}</div>` : ""}${phChip(id, uid)}</div>`; }).join("")}</div></section>${gi < gr.length - 1 ? stopHtml(id, gi) : ""}`).join("")}
       ${extrasHtml(id)}
       <div class="lp-trophy"><span>🎓</span><b>Кінець вулиці ${id}</b><small>Тест рівня відкриє наступний район</small><button class="ls-check" data-go="test-${id}"><span>Пройти тест</span></button></div></div>`;
   }
@@ -447,7 +458,7 @@
   function enhance() {
     const r = A.route ? A.route() : {};
     if (r.view === "level" && view && !view.querySelector(".lp") && view.querySelector(".ggroup")) {
-      needData(); const h = pathHtml(r.id); if (h) { view.innerHTML = h; const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); setTimeout(() => streetTalk(false), 900); }
+      needData(); const h = pathHtml(r.id); if (h) { view.innerHTML = h; requestAnimationFrame(() => links(view)); setTimeout(() => links(view), 400); const c = view.querySelector(".lp-st.cur"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 120); setTimeout(() => streetTalk(false), 900); }
     }
     if (r.view === "unit" && view && !view.querySelector(".ls-startcard") && view.querySelector(".unit-head")) {
       const f = A.findUnit(r.id); if (!f) return; const b = best(r.id);
@@ -684,18 +695,34 @@
   .lp-ws { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 30px; padding: 10px 0 22px; }
   .lp-nw:has(.now) { margin-top: 30px; }
   .lp-nw { display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateX(var(--ox, 0)); }
-  .lp-w { position: relative; width: 66px; height: 62px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.1); box-shadow: 0 6px 0 rgba(0,0,0,.28), inset 0 0 0 2px rgba(255,255,255,.16); backdrop-filter: blur(8px); color: #fff; font: inherit; cursor: pointer; transition: transform .12s; }
-  .lp-w:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.28), inset 0 0 0 2px rgba(255,255,255,.16); }
-  .lp-c { display: grid; place-items: center; width: 100%; height: 100%; font-size: 22px; font-weight: 800; }
-  .lp-w.lock .lp-c { font-size: 18px; opacity: .55; } .lp-w.lock { background: color-mix(in srgb, var(--tc) 14%, rgba(20,18,42,.6)); box-shadow: 0 6px 0 rgba(0,0,0,.28), inset 0 0 0 2px color-mix(in srgb, var(--tc) 40%, transparent); cursor: default; }
-  .lp-w.on { background: var(--tc, #ffb020); box-shadow: 0 6px 0 var(--td, #c07800), inset 0 0 0 2px rgba(255,255,255,.3); } .lp-w.on .lp-c svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
-  .lp-tt { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 99px; background: rgba(20,18,42,.7); border: 1.5px solid var(--tc); color: #fff; font-size: 12.5px; font-weight: 700; backdrop-filter: blur(8px); max-width: 92%; } .lp-tt i { width: 12px; height: 12px; border-radius: 50%; background: var(--tc); flex: none; } .lp-tt b { color: var(--tc); margin-left: 4px; }
-  .lp-w.now { background: var(--tc, #2fd3b4); box-shadow: 0 6px 0 var(--td, #14917a), 0 0 0 6px color-mix(in srgb, var(--tc) 30%, transparent); animation: lpNow 1.8s ease-in-out infinite; } .lp-w.now .lp-c { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
-  @keyframes lpNow { 50% { box-shadow: 0 6px 0 var(--td, #14917a), 0 0 0 12px color-mix(in srgb, var(--tc) 10%, transparent); } }
+  .lp-w { position: relative; width: 66px; height: 66px; border: 0; padding: 0; background: none; color: #fff; font: inherit; cursor: pointer; --gb: rgba(255,255,255,.1); --gl: rgba(255,255,255,.28); --gs: 0 6px 0 rgba(0,0,0,.3); transition: transform .12s; }
+  .lp-w::before { content: ""; position: absolute; inset: 8px; border-radius: 14px; transform: rotate(45deg); background: var(--gb); border: 2px solid var(--gl); box-shadow: var(--gs); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .lp-w::after { content: ""; position: absolute; left: 22px; top: 12px; width: 12px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.45); transform: rotate(-45deg); pointer-events: none; }
+  .lp-w:active { transform: translateY(3px); }
+  .lp-c { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; font-size: 22px; font-weight: 800; }
+  .lp-w.lock .lp-c { font-size: 16px; opacity: .6; } .lp-w.lock { cursor: default; --gb: color-mix(in srgb, var(--tc) 14%, rgba(20,18,42,.55)); --gl: color-mix(in srgb, var(--tc) 45%, rgba(255,255,255,.15)); } .lp-w.lock::after { opacity: .35; }
+  .lp-w.on { --gb: var(--tc, #ffb020); --gl: rgba(255,255,255,.55); --gs: 0 6px 0 var(--td, #c07800), 0 0 18px color-mix(in srgb, var(--tc) 70%, transparent); } .lp-w.on .lp-c svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+  .lp-tt { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 99px; background: rgba(20,18,42,.7); border: 1.5px solid var(--tc); color: #fff; font-size: 12.5px; font-weight: 700; backdrop-filter: blur(8px); max-width: 92%; position: relative; z-index: 1; } .lp-tt i { width: 11px; height: 11px; border-radius: 3px; transform: rotate(45deg); background: var(--tc); flex: none; } .lp-tt b { color: var(--tc); margin-left: 4px; }
+  .lp-w.now { --gb: var(--tc, #2fd3b4); --gl: #fff; --gs: 0 6px 0 var(--td, #14917a), 0 0 0 7px color-mix(in srgb, var(--tc) 28%, transparent), 0 0 30px var(--tc); animation: lpNow 1.8s ease-in-out infinite; } .lp-w.now::before { border-width: 3px; } .lp-w.now .lp-c { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  @keyframes lpNow { 50% { transform: translateY(-3px) scale(1.04); } }
+  .lp-lk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+  .lp-nw { position: relative; z-index: 1; }
+  /* desktop (Lana 12-18): each topic is one glass row: house, talk and phrases on the left, its crystals winding on the right */
+  @media (min-width: 900px) {
+    .lp { max-width: 980px; }
+    .lp-road { gap: 14px; } .lp-road::before { display: none; } .lp-ban { background: rgba(22,19,46,.97); }
+    .lp-u { display: grid; grid-template-columns: 250px 1fr; grid-auto-rows: min-content; column-gap: 22px; align-items: start; padding: 16px 18px; border-radius: 24px; background: rgba(20,18,42,.42); border: 1px solid rgba(255,255,255,.1); border-left: 4px solid var(--tc); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .lp-u > * { grid-column: 1; } .lp-u > .lp-ws { grid-column: 2; grid-row: 1 / span 6; }
+    .lp-u .lp-st, .lp-u .lp-st.r { flex-direction: column; text-align: center; min-height: 0; gap: 2px; } .lp-u .lp-st .lp-dot { display: none; } .lp-u .lp-st .lp-t, .lp-u .lp-st.r .lp-t { align-items: center; width: 100%; margin: 0; }
+    .lp-u .lp-talk { margin: 8px 0 0; max-width: none; } .lp-u > :not(.lp-st):not(.lp-ws):not(.lp-talk) { justify-self: center; margin-top: 10px; }
+    .lp-ws { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); justify-items: center; align-items: start; gap: 44px 4px; padding: 6px 0 10px; }
+    .lp-nw { width: 100%; transform: none; gap: 8px; } .lp-nw:has(.now) { margin-top: 0; } .lp-ws .lp-tt { grid-column: 1 / -1; justify-self: start; margin-bottom: 14px; }
+    .lp-ws .lp-wl { white-space: normal; max-width: 76px; overflow: hidden; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .lp-ws .lp-wl i { display: block; }
+  }
   .lp-go { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 5px 11px; border-radius: 10px; background: #fff; color: var(--td, #14917a); font: 800 12px/1 inherit; font-style: normal; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.25); animation: lpBob 1.6s ease-in-out infinite; }
   .lp-go::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; }
   @keyframes lpBob { 50% { transform: translate(-50%, -4px); } }
-  .lp-wl { font-size: 10.5px; color: rgba(255,255,255,.62); max-width: 110px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lp-wl b { color: #fff; } .lp-wl i { font-style: normal; color: #ffd27a; }
+  .lp-wl { font-size: 10.5px; color: rgba(255,255,255,.7); text-shadow: 0 1px 3px rgba(0,0,0,.7); max-width: 110px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lp-wl b { color: #fff; } .lp-wl i { font-style: normal; color: #ffd27a; }
   .lp-tdone { border-color: rgba(255,201,77,.5) !important; } .lp-tdone b { color: #ffc94d !important; }
   .lx-card { margin-top: 12px; padding: 14px; border-radius: 24px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px; }
   .lx-card.hero { border-color: rgba(253,224,71,.4); background: linear-gradient(135deg, rgba(253,224,71,.1), rgba(255,255,255,.03)); }
