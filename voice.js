@@ -35,20 +35,24 @@
     return vs.sort((a, b) => score(b) - score(a));
   }
   // idx gives each character a different voice, but only among the best ones (never a weak voice just for variety)
-  function pick(lang, idx = 0) {
-    const vs = list(lang); if (!vs.length) return null;
+  // Lana 12-18: male heroes need male voices, female heroes female ones (phone voices all sounded alike)
+  const MALE = /daniel|aaron|arthur|alex\b|tom\b|evan|nathan|gordon|rishi|oliver|fred|guy|ryan|christopher|eric|davis|tony|jason|brian|andrew|william|liam|thomas|ostap|male/i;
+  const FEMALE = /samantha|ava|zoe|allison|susan|karen|moira|serena|martha|kate|catherine|tessa|fiona|victoria|nicky|aria|jenny|sonia|libby|emma|michelle|ana\b|lesya|polina|female/i;
+  function pick(lang, idx = 0, gender) {
+    let vs = list(lang); if (!vs.length) return null;
+    if (gender) { const re = gender === "m" ? MALE : FEMALE, g = vs.filter(v => re.test(v.name) && !(gender === "m" ? FEMALE : MALE).test(v.name.replace(re, ""))); if (g.length) vs = g; }
     const top = vs.filter(v => score(v) >= score(vs[0]) - 3).slice(0, 4);
     return top[Math.max(0, idx) % top.length];
   }
 
   let gen = 0;
   // speak every part in the browser, one after another, each in its own language's voice
-  function browserSay(text, idx = 0, rate = 1) {
+  function browserSay(text, idx = 0, rate = 1, gender) {
     const my = ++gen; try { speechSynthesis.cancel(); } catch (e) {}
     const parts = segs(text); if (!parts.length) return Promise.resolve(true);
     return parts.reduce((p, s) => p.then(ok => new Promise(res => {
       if (my !== gen) return res(false);
-      const v = pick(s.lang, s.lang === "uk" ? 0 : idx);
+      const v = pick(s.lang, s.lang === "uk" ? 0 : idx, gender);
       if (!v) { if (s.lang === "en") window.noVoiceHint && window.noVoiceHint(); return res(ok); } // no voice for it → stay silent, never a robot
       try {
         const u = new SpeechSynthesisUtterance(s.text); u.voice = v; u.lang = v.lang; u.pitch = 1;

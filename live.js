@@ -48,24 +48,26 @@ const heroKey = id => { id = String(id || "").replace(/^3d-/, ""); const K = win
 const heroRate = id => { try { const h = A.HERO3D && A.HERO3D.get(String(id).replace(/^3d-/, "")); if (h && h.voice) return h.voice[1] || 1; const v = A.mascotVoice && String(id) === A.MASCOT.id() ? A.mascotVoice() : null; return (v && v[1]) || 1; } catch (e) { return 1; } };
 async function sayHero(text, voice, rate, my, hero) {
   const K = window.KOKORO, hk = heroKey(hero);
-  if (!K || !K.ready() || !hk || !window.LVOICE) { K && K.start && K.start(); return sayOne0(text, voice, rate, my); }
+  if (!K || !K.ready() || !hk || !window.LVOICE) { K && K.start && K.start(); return sayOne0(text, voice, rate, my, hero); }
   let rel = Math.min(1.35, Math.max(.65, rate / heroRate(hero))); rel = Math.abs(rel - 1) <= .06 ? 1 : Math.round(rel * 20) / 20; // normal pace = 1, so words prepared ahead (kokoro prefetch) play at once
   for (const p of LVOICE.segs(text)) {
     if (my !== sayGen) return false;
-    if (p.lang === "en") { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my); }
-    else await sayOne0(p.text, voice, rate, my);
+    if (p.lang === "en") { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my, hero); }
+    else await sayOne0(p.text, voice, rate, my, hero);
   }
   return my === sayGen;
 }
 window.sayHero = (text, hero, rate = 1) => sayOne(text, null, rate * heroRate(hero), true, hero);
-async function sayOne0(text, voice, rate, my) {
+const MALE_H = { sol: 1, kai: 1, leo: 1, tom: 1, pip: 1, bip: 1, fox: 1, owl: 1, music: 1, dino: 1, panda: 1, classic: 1 };
+const genderOf = h => h ? (MALE_H[String(h).replace(/^3d-/, "")] ? "m" : "f") : null;
+async function sayOne0(text, voice, rate, my, hero) {
   const t = await (window.isPhone && window.isPhone() ? Promise.race([tts(), new Promise(r => setTimeout(() => r(null), 2500))]) : tts());
   if (t) { try { const parts = chunks(text); await t.speak(window.LVOICE ? window.LVOICE.lines(text, voice, rate) : parts.map(p => ({ text: p, voice: voice || "buttery", language: "en", rate })), { voice: voice || "buttery", rate }); return true; } catch (e) { if (my !== sayGen || (e && /stop|interrupt|replac|cancel|busy/i.test(e.code || ""))) return false; } } // any other failure (e.g. on the phone) → the phone's own natural voice
   if (my !== sayGen) return false;
   // Lana 12-18: each English / Ukrainian part in a natural voice of its own language, no pitch tricks (voice.js)
   const idx = Math.max(0, ["buttery", "airy", "glassy", "rounded"].indexOf(voice || "buttery"));
   if (!window.browserVoiceOK || !window.browserVoiceOK()) { window.noVoiceHint && window.noVoiceHint(); return false; } // never a robot voice
-  return window.LVOICE.browserSay(text, idx, rate);
+  return window.LVOICE.browserSay(text, idx, rate, genderOf(hero));
 }
 let sayRun = 0;
 async function sayLines(lines, rate, onLine) {

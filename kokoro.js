@@ -5,7 +5,8 @@
 (() => {
   const PARTS = 5;
   // hero → [voice file, speed, accent a=American b=British]. Nova B, Mira B, Sol A chosen by Lana 12-18.
-  const HERO = { nova: [1.05, "a"], mira: [.9, "a"], sol: [.92, "a"], kai: [1, "a"], leo: [1.1, "a"], bea: [.92, "a"], tom: [1, "b"], zara: [1.1, "a"], pip: [.92, "b"], lumi: [1.05, "b"], li: [1, "a"] };
+  // Lana 12-18: each hero sounds like its own TYPE of person (age, temperament) → [speed, accent a/b, pitch]. Mixes in lailish-voices/tools/heroes.json
+  const HERO = { nova: [1.05, "a", 1], mira: [.9, "a", 1.03], sol: [.92, "a", .97], kai: [1, "a", 1], leo: [1.12, "a", 1.12], bea: [.9, "a", 1.1], tom: [1.04, "b", 1.03], zara: [1.1, "a", .93], pip: [.9, "b", .88], lumi: [1.05, "b", 1.07], li: [1.05, "a", 1.15] };
   const base = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, "") + "kokoro/";
   let w = null, state = "off", readyP = null, seq = 0, gen = 0, ctx = null, src = null; const wait = {}, cache = new Map();
   function start() {
@@ -30,9 +31,9 @@
   let busy = 0; const pre = []; const inflight = new Map();
   function synth(text, hero, rate) {
     const k = hero + "|" + rate + "|" + text; if (cache.has(k)) return Promise.resolve(cache.get(k)); if (inflight.has(k)) return inflight.get(k);
-    const [sp, lang] = HERO[hero], id = ++seq; busy++;
-    const p = new Promise(res => { wait[id] = a => { busy--; inflight.delete(k); if (a && a.length) { cache.set(k, a); if (cache.size > 200) cache.delete(cache.keys().next().value); } res(a); setTimeout(pump, 30); };
-      w.postMessage({ type: "gen", id, text, hero, speed: Math.min(1.5, Math.max(.6, sp * (rate || 1))), lang });
+    const [sp, lang, pt] = HERO[hero], id = ++seq; busy++;
+    const p = new Promise(res => { wait[id] = a => { busy--; inflight.delete(k); if (a && a.length) { a.pitch = pt || 1; cache.set(k, a); if (cache.size > 200) cache.delete(cache.keys().next().value); } res(a); setTimeout(pump, 30); };
+      w.postMessage({ type: "gen", id, text, hero, speed: Math.min(1.6, Math.max(.55, sp * (rate || 1) / (pt || 1))), lang }); // played back at the hero pitch, so the pace stays right
       // a phone that runs out of memory kills the worker silently: give up after 25 s so the old voice can speak
       setTimeout(() => { if (wait[id]) { wait[id](null); delete wait[id]; window.KOKORO_ERR = "timeout"; document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "голос не встиг (25 с)" })); } }, 25000); });
     inflight.set(k, p); return p;
@@ -57,8 +58,8 @@
   function play(a, my) {
     return new Promise(res => {
       if (my !== gen || !a || !a.length) return res(my === gen);
-      try { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wav(a)); el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = url;
-        const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 + 3000); } catch (e) { res(false); }
+      try { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wav(a)); el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = url; const pr = a.pitch || 1; el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = false; el.playbackRate = el.defaultPlaybackRate = pr;
+        const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
     });
   }
   // sentences: generate the next one while the current one plays
