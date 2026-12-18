@@ -38,7 +38,9 @@
     if (my === run) talk(false);
   }
   A.speak = say; window.speak = say;
-  A.BUDDY = { say, talk: on => talk(on) };
+  // Lana 12-18: with the character muted, its own lines (greetings, cheers, comments) only show as text; words she taps still sound
+  const buddySay = (text, bub, keep) => { if (get("lana-bdmute") === "1") { if (bub !== false) bubble(bub || [String(text || ""), ""]); return Promise.resolve(); } return say(text, bub, keep); };
+  A.BUDDY = { say: buddySay, talk: on => talk(on) };
 
   /* auto comments: queued, each one can go stale */
   const queue = []; let busy = false;
@@ -63,7 +65,7 @@
     document.body.appendChild(bd); fig = $(".bd-fig", bd); bub = $(".bd-bub", bd);
     bd.addEventListener("click", e => {
       const b = e.target.closest("button[data-a]");
-      if (b && b.dataset.a === "mute") { put("lana-bdmute", muted() ? "0" : "1"); tools(); A.toast(muted() ? "Персонаж мовчить (лише підказки текстом)" : "Персонаж знову говорить"); return; }
+      if (b && b.dataset.a === "mute") { put("lana-bdmute", muted() ? "0" : "1"); if (muted()) { run++; queue.length = 0; talk(false); try { A.L && A.L.stopVoice && A.L.stopVoice(); } catch (x) {} try { window.KOKORO && KOKORO.stop(); } catch (x) {} try { speechSynthesis.cancel(); } catch (x) {} } /* Lana 12-18: mute stops the voice at once */ tools(); A.toast(muted() ? "Персонаж мовчить (лише підказки текстом)" : "Персонаж знову говорить"); return; }
       if (b && b.dataset.a === "hide") { put("lana-bdhide", "1"); paint(); A.toast("Персонаж сховався. Натисни 👋 знизу зліва, щоб повернути"); return; }
       if (e.target.closest(".bd-show")) { put("lana-bdhide", "0"); paint(); say(`I'm back, ${nameOf()}!`, [`I'm back, ${nameOf()}!`, "Я повернувся!"]); return; }
       if (e.target.closest(".bd-fig")) tipNow();

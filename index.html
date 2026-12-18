@@ -773,7 +773,7 @@ let voiceWarned = false;
 window.noVoiceHint = () => { if (voiceWarned) return; voiceWarned = true; try { (window.APP && APP.toast ? APP.toast : () => {})("Голос персонажа зараз недоступний. Робот-голос я не вмикаю 🙂"); } catch (e) {} };
 /* Lana 12-16: ONE switch for all sound (character voice, comments, city, music, videos). Also: leaving or hiding the page silences everything. */
 window.isMuted = () => { try { return localStorage.getItem("lana-mute") === "1"; } catch (e) { return false; } };
-window.hushAll = () => { try { speechSynthesis.cancel(); } catch (e) {} try { if (window.claude && claude.use) claude.use("tts").then(t => { try { t && t.stop && t.stop(); } catch (e) {} }).catch(() => {}); } catch (e) {}
+window.hushAll = () => { try { speechSynthesis.cancel(); } catch (e) {} try { window.KOKORO && KOKORO.stop(); } catch (e) {} try { if (window.claude && claude.use) claude.use("tts").then(t => { try { t && t.stop && t.stop(); } catch (e) {} }).catch(() => {}); } catch (e) {}
   document.querySelectorAll("video, audio").forEach(v => { try { v.pause(); } catch (e) {} }); document.querySelectorAll(".talking").forEach(e => e.classList.remove("talking")); };
 window.setMuted = on => { try { localStorage.setItem("lana-mute", on ? "1" : "0"); } catch (e) {} if (on) { window.hushAll(); try { const S = window.lailishSnd; if (S && S.isOn()) S.stop(); } catch (e) {} } document.documentElement.classList.toggle("all-muted", !!on); document.dispatchEvent(new CustomEvent("lailish-mute", { detail: !!on })); };
 document.documentElement.classList.toggle("all-muted", window.isMuted());
