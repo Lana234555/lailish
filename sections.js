@@ -132,6 +132,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   #sndPanel .sp-x { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.1); opacity: 1; }
   #sndPanel .sp-main { padding: 14px; border-radius: 18px; font-weight: 600; }
   #sndPanel .sp-row { padding: 14px 4px; }
+  #sndPanel .sp-vol { padding: 4px 4px 12px; } #sndPanel .sp-vol input { height: 32px; }
   #sndPanel .sp-l { margin: 16px 4px 8px; }
   #sndPanel .sp-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #sndPanel .sp-tracks button { padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
@@ -168,8 +169,8 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   html #view > .m-head, html #mHome .mh-top { position: sticky !important; top: calc(env(safe-area-inset-top, 0px) + 8px) !important; z-index: 240 !important; margin-top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
     background-color: rgba(24,22,40,.9) !important; backdrop-filter: blur(22px) saturate(1.4) !important; -webkit-backdrop-filter: blur(22px) saturate(1.4) !important; box-shadow: 0 10px 26px rgba(0,0,0,.35), 0 calc(-30px - env(safe-area-inset-top, 0px)) 0 24px #0e0d1a !important; }
   /* quick settings: ✕ is a round button in the top-right corner, not a tile */
-  html #mQuick .q { position: relative; } html #mQuick h3 { padding-right: 52px; }
-  html #mQuick .q-g [data-qx] { position: absolute !important; top: 12px; right: 12px; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; gap: 0 !important; }
+  html #mQuick .q { position: relative; } html #mQuick h3 { padding-right: 52px; min-height: 40px; display: flex; align-items: center; margin: 0 4px 14px !important; } /* Lana 12-18: ✕ sat on the tiles */
+  html #mQuick .q-g [data-qx] { position: absolute !important; top: 18px; right: 14px; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; gap: 0 !important; }
   html #mQuick .q-g [data-qx] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } html #mQuick .q-g [data-qx] i { font-size: 16px !important; }
   /* Lana 12-18: «Мій план» without locks; a done step gets a clear white tick on green */
   html #mHome .mh-step.ok .s-st { background: #22c55e !important; border-color: #22c55e !important; color: #fff !important; font-size: 15px !important; font-weight: 800 !important; }

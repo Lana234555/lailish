@@ -538,6 +538,7 @@ select.field option, select.field optgroup { background: #1e1d1c; color: #f5f3f0
 .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.sp-x{background:none;border:0;color:#fff;font-size:16px;cursor:pointer;opacity:.7}
 .sp-main{width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer;text-align:left}.sp-main.on{background:rgba(94,234,212,.16);border-color:#5eead4}
 .sp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.1);cursor:pointer}.sp-row small{display:block;opacity:.65;font-size:12px}.sp-row input{width:20px;height:20px;accent-color:#5eead4}
+.sp-vol{display:block;padding:6px 2px 10px}.sp-vol small{display:block;opacity:.65;font-size:12px;margin-bottom:2px}.sp-vol input{width:100%;accent-color:#5eead4;cursor:pointer}
 .sp-l{margin:10px 0 6px;opacity:.8;font-size:13px}.sp-tracks{display:flex;flex-direction:column;gap:5px}.sp-tracks button{padding:8px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.sp-tracks button.sel{border-color:#facc15;background:rgba(250,204,21,.16)}
 #sndIco.muted .sw{display:none}#sndIco:not(.muted) .sx{display:none}#sndIco[aria-pressed="true"]{color:var(--acc)}
 .play-btn { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 10px 24px 10px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(16,16,30,.5); backdrop-filter: blur(10px); color: #fff; cursor: pointer; text-align: left; box-shadow: 0 0 0 0 rgba(167,139,250,.5); animation: pbPulse 2.6s infinite; }
@@ -1044,10 +1045,13 @@ if (!Snd) $("#sndIco").hidden = true; else {
     p.innerHTML = `<div class="sp-h"><b>Звук</b><button class="sp-x" aria-label="Закрити">✕</button></div>
       <button class="sp-main ${on ? "on" : ""}" data-sp="power">${on ? "🔊 Звук увімкнено · вимкнути все" : "🔇 Звук вимкнено · увімкнути"}</button>
       <label class="sp-row"><span>🏙️ Звуки міста<small>машини, птахи, вітер</small></span><input type="checkbox" data-sp="city" ${m.city ? "checked" : ""}></label>
+      <label class="sp-vol"><small>Гучність міста</small><input type="range" min="0" max="100" step="5" data-vol="cv" value="${Math.round((m.cv == null ? 1 : m.cv) * 100)}" aria-label="Гучність міста"></label>
       <div class="sp-l">🎵 Фонова музика без слів</div>
+      <label class="sp-vol"><small>Гучність музики</small><input type="range" min="0" max="100" step="5" data-vol="mv" value="${Math.round((m.mv == null ? 1 : m.mv) * 100)}" aria-label="Гучність музики"></label>
       <div class="sp-tracks">${[["off", "🚫 Без музики"]].concat(Snd.TRACKS).map(([id, nm]) => `<button data-tr="${id}" class="${m.music === id ? "sel" : ""}">${nm}</button>`).join("")}</div>`;
     p.hidden = false; const pw = p.offsetWidth || 300; p.style.right = "auto"; p.style.top = Math.round(r.bottom + 8) + "px"; p.style.left = Math.round(Math.min(innerWidth - pw - 8, Math.max(8, r.right - pw))) + "px"; p.style.maxHeight = Math.max(240, innerHeight - r.bottom - 20) + "px"; p.style.overflowY = "auto";
-    p.onclick = e => { e.stopPropagation(); const b = e.target.closest("button,input"); if (!b) return;
+    p.oninput = e => { const v = e.target.dataset && e.target.dataset.vol; if (!v) return; Snd.setMix({ [v]: e.target.value / 100 }); if (!Snd.isOn() && +e.target.value > 0) Snd.start(); saveMix(); };
+    p.onclick = e => { e.stopPropagation(); const b = e.target.closest("button,input"); if (!b) return; if (b.dataset.vol) return;
       if (b.classList.contains("sp-x")) { p.hidden = true; return; }
       if (b.dataset.sp === "power") { Snd.toggle(); }
       else if (b.dataset.sp === "city") { Snd.setMix({ city: b.checked }); if (b.checked && !Snd.isOn()) Snd.start(); }

@@ -155,8 +155,9 @@ window.makeCitySound = function (getInfo) {
     if (!on) return; const I = info(), now = ac.currentTime;
     scheduleMusic();
     master.gain.setTargetAtTime(.9, now, .6);
-    cityBus.gain.setTargetAtTime(mix.city ? (I.dim ? .3 : 1) : 0, now, .4);   // city is quieter while you study in a lesson
-    const tr = TRACKS[mix.music]; musicBus.gain.setTargetAtTime(tr ? (mix.music === "cafe" ? (I.dim ? .3 : .5) : .55) : 0, now, .5); if (tr) mlp.frequency.setTargetAtTime(tr.lp, now, .5);
+    const cv = mix.cv == null ? 1 : +mix.cv, mv = mix.mv == null ? 1 : +mix.mv;   // Lana 12-18: own volume for city and music
+    cityBus.gain.setTargetAtTime(mix.city ? (I.dim ? .3 : 1) * cv : 0, now, .4);   // city is quieter while you study in a lesson
+    const tr = TRACKS[mix.music]; musicBus.gain.setTargetAtTime(tr ? (mix.music === "cafe" ? (I.dim ? .3 : .5) : .55) * mv : 0, now, .5); if (tr) mlp.frequency.setTargetAtTime(tr.lp, now, .5);
     humG.gain.setTargetAtTime(I.night ? .06 : .13, now, 2); humF.frequency.setTargetAtTime(I.night ? 220 : 340, now, 2);
     windG.gain.setTargetAtTime(I.season === "winter" ? .05 : .015, now, 3);
     if (!mix.city) return; const p = I.phase; const ped = (p >= 9.6 && p < 10.6) || (p >= .6 && p < 1.6); if (ped && lastPed !== Math.floor(p) && !I.dim && R() < .5) pedBeep(); if (ped) lastPed = Math.floor(p);
