@@ -26,6 +26,8 @@
       <section class="ac-card"><h3>🔊 Звук</h3>
         <div class="ac-set"><span>Увесь звук<small>Один вимикач для всього: голос персонажа, його коментарі, озвучка слів, місто й музика.</small></span>${seg("mute", window.isMuted && window.isMuted() ? "off" : "on", [["on", "🔊 Увімк."], ["off", "🔇 Вимк."]])}</div>
         <div class="ac-set"><span>Автовимова слів<small>Слово звучить саме, коли з'являється в повторенні.</small></span>${seg("say", say ? "on" : "off", [["on", "Увімк."], ["off", "Вимк."]])}</div>
+        <div class="ac-set"><span>Ігрові звуки<small>Кнопки, правильно чи помилка, монети, зірки, заставка.</small></span>${seg("sfx", window.LailishSFX && LailishSFX.on() ? "on" : "off", [["on", "Увімк."], ["off", "Вимк."]])}</div>
+        <div class="ac-set" id="stSfx"><span>Набір звуків<small>Натисни, щоб почути й обрати.</small></span>${seg("sfxp", window.LailishSFX ? LailishSFX.pack() : "crystal", [["crystal", "Кристали"], ["arcade", "Неон-аркада"], ["piano", "Піаніно"]])}</div>
         <div class="ac-set"><span>Звуки міста й музика<small>Окремо: шум міста і 7 мелодій.</small></span><button class="btn ghost small" id="stSnd">🎵 Відкрити звук</button></div></section>
       <section class="ac-card"><h3>📖 Допомога</h3>
         <div class="ac-set"><span>Довідковий центр<small>Як грати, значки, монети, повторення, що нового.</small></span><button class="btn accent small" data-go="help">Відкрити</button></div>
@@ -71,6 +73,8 @@
       const b = e.target.closest("button[data-v]"); if (!b) return; const v = b.dataset.v, k = g.dataset.seg;
       if (k === "q" && A.City && A.City.setQuality) A.City.setQuality(v);
       if (k === "mute" && window.setMuted) { window.setMuted(v === "off"); g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); toast(v === "off" ? "Увесь звук вимкнено 🔇" : "Звук увімкнено 🔊"); return; }
+      if (k === "sfx" && window.LailishSFX) { LailishSFX.on(v === "on"); if (v === "on") LailishSFX.play("ok"); }
+      if (k === "sfxp" && window.LailishSFX) { LailishSFX.pack(v); LailishSFX.play("star", v); }
       if (k === "mode" && A.City && A.City.setMode) { A.City.setMode(v); put("lana-citymode", v); }
       if (k === "say" && (get("lana-autosay") !== "0") !== (v === "on")) { const s = $("#icoSound"); if (s) s.click(); else put("lana-autosay", v === "on" ? "1" : "0"); }
       g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); A.refreshChrome && A.refreshChrome(); if (k !== "say") toast("Збережено: " + b.textContent);

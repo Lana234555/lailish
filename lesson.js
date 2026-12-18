@@ -29,7 +29,7 @@
     lp.type = "lowpass"; lp.frequency.value = 5200; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(lp); lp.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .05);
   }
-  const SND = {
+  const SND0 = {
     tap: () => tone(1320, 0, .06, .05, "triangle"),
     ok: () => { [659.25, 987.77].forEach((f, k) => { tone(f, k * .08, .5, .09, "sine"); tone(f * 2.003, k * .08, .25, .025, "triangle"); }); tone(1975.5, .16, .4, .02, "sine"); },
     no: () => { tone(392, 0, .22, .07, "triangle", 370); tone(311.1, .14, .4, .07, "triangle", 294); },
@@ -37,6 +37,9 @@
     combo: () => [659.25, 783.99, 987.77, 1318.5].forEach((f, k) => { tone(f, k * .07, .45, .07, "sine"); tone(f * 2, k * .07, .2, .02, "triangle"); }),
     done: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => tone(f, k * .11, .35, .1, "triangle")); [523.25, 659.25, 783.99].forEach(f => tone(f, .5, 1.1, .05, "sine")); tone(2093, .55, .6, .02, "sine"); }
   };
+
+  const SFXMAP = { tap: "tap", ok: "ok", no: "no", pair: "toggle", combo: "streak", done: "levelup" };
+  const SND = {}; Object.keys(SND0).forEach(k => SND[k] = () => { const F = window.LailishSFX; if (!sndOn()) return; if (F && F.on()) return F.play(SFXMAP[k]); SND0[k](); });
 
   /* ---------- steps from a unit ---------- */
   function wordSteps(unit) {
