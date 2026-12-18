@@ -158,6 +158,10 @@
     background: var(--glass-bg, rgba(24,21,46,.38)); backdrop-filter: var(--glass-blur, blur(6px) saturate(140%)); -webkit-backdrop-filter: var(--glass-blur, blur(6px) saturate(140%)); border: var(--glass-border, 1px solid rgba(255,255,255,.18)); }
   #slChips i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fbbf24; color: #1b1530; font-weight: 800; font-size: 11px; text-shadow: none; } #slChips i.st { background: #fde68a; }
   @media (max-width: 720px) { #slChips { left: 8px; } }
+  #slChips.tr { align-items: flex-end; } #slChips.tr button { align-self: flex-end; }
+  /* Lana 12-18: level card, city buttons and mission chips get the same light frost as every card, so they read over the city */
+  #gHud .g-stats, #gHud .g-tools, #slChips button { -webkit-backdrop-filter: blur(10px) saturate(140%) !important; backdrop-filter: blur(10px) saturate(140%) !important; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  #slChips button { background-color: rgba(24,21,46,.5) !important; }
   .sl-timer { height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; margin: 2px 0 12px; } .sl-timer i { display: block; height: 100%; background: linear-gradient(90deg, #fbbf24, #f472b6); transition: width .25s linear; }
   .sl-why { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); font-size: 13px; line-height: 1.45; }
   .sl-rep { display: flex; align-items: center; gap: 8px; font-size: 12px; opacity: .9; margin-top: 10px; } .sl-rep .bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; } .sl-rep .bar i { display: block; height: 100%; background: #fbbf24; }
@@ -213,7 +217,10 @@
     for (const [k, n] of pool) if (!n._seen) { n.remove(); pool.delete(k); }
     if (bub) { place(bub, bub._x, bub._y, 2.4); }
     // chips under the level card
-    const card = document.querySelector("#gHud .g-stats"); if (card) { const r = card.getBoundingClientRect(), hr = G().hud().getBoundingClientRect(); chip.style.top = (r.bottom - hr.top + 8) + "px"; chip.style.left = (r.left - hr.left) + "px"; }
+    // Lana 12-18: on the computer the chips sit in the top-RIGHT corner, under the city buttons; the phone keeps them under the level card
+    const tools = innerWidth > 720 && document.querySelector("#gHud .g-tools"), card = document.querySelector("#gHud .g-stats"), hr = G().hud().getBoundingClientRect();
+    if (tools && tools.getBoundingClientRect().width) { const r = tools.getBoundingClientRect(); chip.classList.add("tr"); chip.style.top = (r.bottom - hr.top + 8) + "px"; chip.style.left = "auto"; chip.style.right = (hr.right - r.right) + "px"; }
+    else if (card) { const r = card.getBoundingClientRect(); chip.classList.remove("tr"); chip.style.top = (r.bottom - hr.top + 8) + "px"; chip.style.right = ""; chip.style.left = (r.left - hr.left) + "px"; }
     const ch = `<button data-k="mis"><i>${m.done >= 3 ? "✓" : m.done + 1}</i>Місія дня · ${Math.min(m.done, 3)}/3</button><button data-k="st"><i class="st">★</i>Фрази-зірки · ${st.got.length}/${st.pts.length}</button>`;
     if (chip._h !== ch) { chip.innerHTML = ch; chip._h = ch; }
     void lv;
