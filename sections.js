@@ -350,3 +350,119 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   window.addEventListener("hashchange", () => setTimeout(tourBtn, 400));
   new MutationObserver(() => tourBtn()).observe(document.getElementById("view") || document.body, { childList: true });
 })();
+
+// ── OWN PICKER (Lana 12-18: «там, де вибирати варіації, мають бути наші створені, а не просто кастомні»).
+// Every <select> inside the page becomes a glass button; tapping it opens our own sheet (bottom sheet on phone,
+// centred card on desktop) with groups, level colours, a tick on the current choice and search for long lists.
+// The real <select> stays hidden underneath and still gets .value + a "change" event, so page code keeps working.
+// The games page («Ігри») gets one «Слова для гри» card (sources + topics by level) and 2×2 game tiles.
+(function () {
+  const A = window.APP; if (!A) return;
+  const LV = { A1: "#facc15", A2: "#fb923c", B1: "#f87171", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const CHK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const st = document.createElement("style"); st.id = "lxPickCss";
+  st.textContent = `
+  .lx-hid { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; overflow: hidden !important; }
+  .lx-sel { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: 420px; min-height: 48px; padding: 10px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 500 15px Inter, sans-serif; text-align: left; cursor: pointer; }
+  .lx-sel span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lx-sel svg { flex: none; opacity: .7; }
+  .lx-sel.ph span { opacity: .6; }
+  #lxPick { position: fixed; inset: 0; z-index: 2147483300; background: rgba(6,5,16,.45); display: flex; align-items: flex-end; justify-content: center; animation: lxpIn .2s ease; }
+  @keyframes lxpIn { from { opacity: 0; } } @keyframes lxpUp { from { transform: translateY(40px); opacity: .4; } }
+  #lxPick .lxp { width: 100%; max-height: 82vh; display: flex; flex-direction: column; padding: 18px 14px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; background: rgba(28,25,52,.92); border-top: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%); color: #fff; animation: lxpUp .26s cubic-bezier(.25,.8,.25,1); box-sizing: border-box; }
+  @media (min-width: 721px) { #lxPick { align-items: center; } #lxPick .lxp { max-width: 520px; max-height: 80vh; border-radius: 24px; border: 1px solid rgba(255,255,255,.16); } }
+  #lxPick .lxp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 14px; min-height: 40px; }
+  #lxPick .lxp-top h3 { margin: 0; font: 500 16px Unbounded, sans-serif; }
+  #lxPick .lxp-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; font-size: 16px; cursor: pointer; }
+  #lxPick .lxp-q { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: 500 15px Inter, sans-serif; outline: none; }
+  #lxPick .lxp-b { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
+  #lxPick .lxp-g { margin: 0 0 14px; }
+  #lxPick .lxp-h { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; font: 600 12px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--c, rgba(255,255,255,.6)); }
+  #lxPick .lxp-h::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, rgba(255,255,255,.4)); }
+  #lxPick .lxp-l { display: flex; flex-direction: column; gap: 6px; }
+  #lxPick .lxp-l.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #lxPick .lxp-l button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: #fff; font: 500 15px/1.3 Inter, sans-serif; text-align: left; cursor: pointer; }
+  #lxPick .lxp-l button.on { border-color: var(--c, #a78bfa); background: rgba(167,139,250,.18); }
+  #lxPick .lxp-l button svg { flex: none; color: #22c55e; }
+  #lxPick .lxp-l button:active { transform: scale(.98); }
+  #lxPick .lxp-none { padding: 20px 6px; opacity: .6; text-align: center; }
+  /* games page */
+  .gm-deck { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 12px; padding: 14px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; text-align: left; cursor: pointer; box-sizing: border-box; }
+  .gm-deck .gm-t { flex: 1; min-width: 0; } .gm-deck small { display: block; font: 500 12px Inter, sans-serif; opacity: .6; margin-bottom: 2px; }
+  .gm-deck b { display: block; font: 600 16px Inter, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gm-deck .gm-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c, #a78bfa); }
+  .gm-deck svg { flex: none; opacity: .7; }
+  #gPick.gm-tiles { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
+  #gPick.gm-tiles button { display: flex !important; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 12px 14px !important; border-radius: 18px !important; border: 1px solid rgba(255,255,255,.12) !important; background: rgba(255,255,255,.05) !important; color: #fff !important; font: 600 14px Inter, sans-serif !important; text-align: left; white-space: normal !important; }
+  #gPick.gm-tiles button small { font: 500 12px Inter, sans-serif; opacity: .6; }
+  #gPick.gm-tiles button[aria-pressed="true"] { background: rgba(167,139,250,.22) !important; border-color: rgba(196,181,253,.6) !important; }
+  .toolbar.gm-hide { display: none !important; }
+  @media (max-width: 720px) { .lead.gm-lead { display: none; } }`;
+  document.head.appendChild(st);
+
+  let onClose = null;
+  const closePick = () => { const o = document.getElementById("lxPick"); if (o) o.remove(); if (onClose) { const f = onClose; onClose = null; f(); } };
+  addEventListener("hashchange", closePick);
+  // groups: [{ label, c, chips, items: [{ v, t }] }]
+  const pick = A.PICK = ({ title, groups, cur, onPick, search }) => {
+    closePick();
+    const n = groups.reduce((s, g) => s + g.items.length, 0);
+    const o = document.createElement("div"); o.id = "lxPick"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", title || "Вибір");
+    o.innerHTML = `<div class="lxp"><div class="lxp-top"><h3>${esc(title || "Обери")}</h3><button class="lxp-x" aria-label="Закрити">✕</button></div>
+      ${search || n > 14 ? `<input class="lxp-q" type="search" placeholder="Пошук" autocomplete="off">` : ""}
+      <div class="lxp-b">${groups.map(g => `<div class="lxp-g" style="${g.c ? `--c:${g.c}` : ""}">${g.label ? `<div class="lxp-h">${esc(g.label)}</div>` : ""}<div class="lxp-l${g.chips ? " chips" : ""}">${g.items.map(it => `<button data-v="${esc(it.v)}" class="${it.v === cur ? "on" : ""}"><span>${esc(it.t)}</span>${it.v === cur ? CHK : ""}</button>`).join("")}</div></div>`).join("")}<div class="lxp-none" hidden>Нічого не знайдено</div></div></div>`;
+    document.body.appendChild(o);
+    o.addEventListener("click", e => {
+      if (e.target === o || e.target.closest(".lxp-x")) return closePick();
+      const b = e.target.closest("[data-v]"); if (!b) return; const v = b.dataset.v; onClose = null; closePick(); onPick && onPick(v); });
+    const q = o.querySelector(".lxp-q");
+    if (q) q.addEventListener("input", () => { const t = q.value.trim().toLowerCase(); let any = false;
+      o.querySelectorAll(".lxp-g").forEach(g => { let k = 0; g.querySelectorAll("[data-v]").forEach(b => { const ok = !t || b.textContent.toLowerCase().includes(t); b.hidden = !ok; if (ok) k++; }); g.hidden = !k; if (k) any = true; });
+      o.querySelector(".lxp-none").hidden = any; });
+    const on = o.querySelector(".lxp-l .on"); if (on) on.scrollIntoView({ block: "center" });
+    return o;
+  };
+
+  // generic: every <select> in the page
+  const groupsOf = sel => { const out = []; let loose = null;
+    [...sel.children].forEach(ch => {
+      if (ch.tagName === "OPTGROUP") out.push({ label: ch.label, c: LV[ch.label] || null, items: [...ch.children].filter(x => !x.disabled).map(x => ({ v: x.value, t: x.textContent.trim() })) });
+      else if (ch.tagName === "OPTION" && !(ch.value === "" && ch.index === 0 && sel.querySelector("optgroup"))) { if (!loose) { loose = { label: "", items: [] }; out.push(loose); } if (!ch.disabled) loose.items.push({ v: ch.value, t: ch.textContent.trim() }); } });
+    return out.filter(g => g.items.length); };
+  const labelOf = sel => { const o = sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ""; };
+  const enhance = sel => {
+    if (sel.dataset.lx || sel.multiple || sel.size > 1 || sel.closest("#lxPick")) return; sel.dataset.lx = "1";
+    const b = document.createElement("button"); b.type = "button"; b.className = "lx-sel";
+    const sync = () => { b.innerHTML = `<span>${esc(labelOf(sel))}</span>${CHEV}`; b.classList.toggle("ph", sel.value === ""); b.disabled = sel.disabled; };
+    sync(); sel.classList.add("lx-hid"); sel.tabIndex = -1; sel.after(b);
+    sel.addEventListener("change", sync);
+    b.onclick = () => pick({ title: sel.getAttribute("aria-label") || (sel.labels && sel.labels[0] && sel.labels[0].textContent.trim()) || labelOf(sel) || "Обери", groups: groupsOf(sel), cur: sel.value,
+      onPick: v => { if (sel.value === v) return; sel.value = v; sync(); sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); } });
+  };
+  const scan = root => (root || document).querySelectorAll("#view select:not([data-lx]):not(#gUnit), #sndPanel select:not([data-lx])").forEach(enhance);
+  const view = document.getElementById("view");
+  if (view) new MutationObserver(() => scan()).observe(view, { childList: true, subtree: true });
+  scan();
+
+  // games page: one «Слова для гри» card + game tiles with a short hint
+  const HINT = { pairs: "слово + переклад", quiz: "45 секунд на швидкість", scramble: "з розсипаних літер", dict: "диктант на слух" };
+  const gamesUI = host => {
+    const tb = host.querySelector(".toolbar"), sel = host.querySelector("#gUnit"); if (!tb || !sel || host.querySelector(".gm-deck")) return;
+    sel.dataset.lx = "skip"; tb.classList.add("gm-hide"); const ld = host.querySelector(".lead"); if (ld) ld.classList.add("gm-lead");
+    const src = (location.hash.split("~")[1] || "mine");
+    const mine = [...tb.querySelectorAll(".seg [data-go]")].map(b => ({ v: b.dataset.go.split("~")[1], t: b.textContent.trim() }));
+    const groups = [{ label: "Мої слова", chips: true, items: mine }].concat(groupsOf(sel));
+    let name = "", lv = null; groups.forEach(g => g.items.forEach(it => { if (it.v === src) { name = it.t; lv = g.c; } }));
+    const d = document.createElement("button"); d.type = "button"; d.className = "gm-deck"; if (lv) d.style.setProperty("--c", lv);
+    d.innerHTML = `<i class="gm-dot"></i><span class="gm-t"><small>Слова для гри</small><b>${esc(name || "Обери слова")}</b></span>${CHEV}`;
+    d.onclick = () => pick({ title: "Слова для гри", groups, cur: src, search: true, onPick: v => { if (v !== src) A.go("games~" + v); } });
+    tb.after(d);
+    const tiles = () => { const gp = host.querySelector("#gPick"); if (!gp || gp.classList.contains("gm-tiles")) return; gp.classList.add("gm-tiles");
+      gp.querySelectorAll("[data-g]").forEach(b => { if (HINT[b.dataset.g] && !b.querySelector("small")) b.insertAdjacentHTML("beforeend", `<small>${HINT[b.dataset.g]}</small>`); }); };
+    tiles(); };
+  const g0 = A.EXTRA && A.EXTRA.games;
+  if (g0) A.EXTRA.games = function (host, src) { const r = g0.apply(this, arguments); try { gamesUI(host); } catch (e) {} return r; };
+  // the «Ігри» tab inside a topic uses the same game picker
+  if (view) new MutationObserver(() => { if (view.querySelector("#gUnit") && !view.querySelector(".gm-deck")) try { gamesUI(view.querySelector("#gUnit").closest(".toolbar").parentElement); } catch (e) {} const gp = view.querySelector("#gPick:not(.gm-tiles)"); if (gp) { gp.classList.add("gm-tiles"); gp.querySelectorAll("[data-g]").forEach(b => { if (HINT[b.dataset.g] && !b.querySelector("small")) b.insertAdjacentHTML("beforeend", `<small>${HINT[b.dataset.g]}</small>`); }); } }).observe(view, { childList: true, subtree: true });
+})();
