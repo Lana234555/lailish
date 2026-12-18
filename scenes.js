@@ -132,7 +132,11 @@
     ["gift", /\b(gift|present|birthday|surprise)\b/i, "🎁", "hand", "ding"],
     ["wave", /^(hi|hello|hey|good (morning|afternoon|evening)|bye|goodbye|see you)\b/i, "👋", "wave", ""],
     ["laugh", /\b(haha|funny|joke|laugh)\b/i, "😂", "face", ""],
+    ["surprised", /\b(wow|really\?|no way|seriously|oh my|what\?!|amazing|I can't believe)/i, "😮", "face", ""],
+    ["think", /\b(hmm+|let me think|I'm not sure|not sure|I wonder|maybe|perhaps|I guess)\b/i, "🤔", "face", ""],
   ];
+  // drawn action poses (actions/<id>-<pose>-0|1.webp) for these acts; other acts keep the emoji prop
+  const POSE = { phone: "phone", wave: "wave", coffee: "drink", laugh: "laugh", surprised: "surprised", think: "think" };
   const actOf = l => { if (l[3]) { const a = ACTS.find(x => x[0] === l[3]); if (a) return a; } return ACTS.find(a => a[1].test(l[1])) || null; };
 
   /* sounds: everything synthesised with Web Audio (no files, works offline), quiet, respects the global mute */
@@ -242,7 +246,7 @@
       if (a[0] === "phone" && !inCall) { p.classList.add("ringing"); SND.fx("ring"); await new Promise(r => setTimeout(r, 1500)); if (my !== run) return; p.classList.remove("ringing"); }
       else SND.fx(a[4]);
       // drawn action poses (phone at the ear, waving) for every hero: hero3d shows actions/<id>-<pose>-0|1.webp instead of the emoji
-      if (a[0] === "phone" || a[0] === "wave") el.dataset.pose = a[0];
+      if (POSE[a[0]]) el.dataset.pose = POSE[a[0]];
       requestAnimationFrame(() => p.classList.add("on")); };
     const unact = who => { const nx = s.lines[i + 1]; if (nx && (actOf(nx) || [])[0] === "phone" && (actOf(s.lines[i]) || [])[0] === "phone") return; const el = host.querySelector(`.sc-actor[data-a="${who}"]`); if (!el) return; const p = el.querySelector(".sc-prop"); p.classList.remove("on"); delete el.dataset.act; delete el.dataset.pose; };
     const amb = () => { if (!SND.started) { SND.started = true; } SND.start(s.place); };

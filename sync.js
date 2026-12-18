@@ -97,8 +97,8 @@
 
   /* ---------- status ---------- */
   const fmt = t => { if (!t) return "ще ні"; const d = new Date(t); return d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }) + (d.toDateString() !== new Date().toDateString() ? ", " + d.toLocaleDateString("uk-UA") : ""); };
-  function show(t) { try { const el = document.getElementById("saveState"); if (el) el.textContent = t; const b = document.getElementById("syncIco"); if (b) { b.classList.toggle("cloud-ok", st.mode === "cloud" && /✓/.test(t)); b.title = st.mode === "cloud" ? "Прогрес синхронізується між пристроями: комп'ютер і телефон бачать одне й те саме. Остання синхронізація: " + fmt(st.lastSync) : "Прогрес зараз лише на цьому пристрої. Щоб він був і на телефоні, і на комп'ютері, відкривай Lailish у Claude під своїм акаунтом."; } } catch (e) {} document.dispatchEvent(new CustomEvent("lailish-sync", { detail: info() })); }
-  const info = () => ({ mode: st.mode, lastSync: st.lastSync, dev: DEV, when: fmt(st.lastSync) });
+  function show(t) { try { const el = document.getElementById("saveState"); if (el) el.textContent = t; const b = document.getElementById("syncIco"); if (b) { b.classList.toggle("cloud-ok", st.mode === "cloud" && /✓/.test(t)); b.title = st.mode === "cloud" ? "Прогрес синхронізується між пристроями: комп'ютер і телефон бачать одне й те саме. Остання синхронізація: " + fmt(st.lastSync) : (st.mode === "signin" ? "Прогрес зараз лише в цьому браузері. Увійди через Google (Налаштування → ☁️ Синхронізація), і він збережеться в базі та буде на всіх пристроях." : "Прогрес зараз лише на цьому пристрої. Щоб він був і на телефоні, і на комп'ютері, відкривай Lailish у Claude під своїм акаунтом."); } } catch (e) {} document.dispatchEvent(new CustomEvent("lailish-sync", { detail: info() })); }
+  const info = () => ({ mode: st.mode, lastSync: st.lastSync, dev: DEV, when: fmt(st.lastSync), user: st.user, site: !!st.sb });
 
   /* ---------- run loop (one write at a time) ---------- */
   async function cycle(opts = {}) {
@@ -122,27 +122,77 @@
   function dirty() { if (st.mode !== "cloud") return; show("Зберігаю…"); clearTimeout(st.timer); st.timer = setTimeout(() => cycle({ quiet: true }), 1500); }
 
   /* ---------- start ---------- */
+  /* ---------- Supabase (own site github.io): same doc interface as Claude's db ---------- */
+  // table public.lailish_docs(user_id default auth.uid(), name, body jsonb) with row-level security: each person sees only own rows
+  const SBC = () => { const c = window.LAILISH_SB; return c && c.url && c.key ? c : null; };
+  function loadSB() { return new Promise((ok, no) => { if (window.supabase && window.supabase.createClient) return ok(); const sc = document.createElement("script"); sc.src = "supabase.js"; sc.onload = () => ok(); sc.onerror = no; document.head.appendChild(sc); }); }
+  function sbDB(cl) {
+    const T = () => cl.from("lailish_docs");
+    const doc = name => ({
+      get: async () => { const { data, error } = await T().select("body").eq("name", name).maybeSingle(); if (error) throw error; return { exists: !!data, data: () => data ? data.body : undefined, metadata: {} }; },
+      set: async body => { const { error } = await T().upsert({ name, body, updated_at: new Date().toISOString() }, { onConflict: "user_id,name" }); if (error) throw error; },
+      delete: async () => { const { error } = await T().delete().eq("name", name); if (error) throw error; },
+      // no realtime subscription needed: a light poll of the small manifest row, only while the page is visible
+      onSnapshot: (next) => { let last = null, on = true; const tick = async () => { if (!on) return; if (!document.hidden && !window.appPaused) { try { const { data } = await T().select("body,updated_at").eq("name", name).maybeSingle(); const k = data ? data.updated_at : null; if (k !== last) { last = k; if (data) next({ exists: true, data: () => data.body, metadata: { hasPendingWrites: false } }); } } catch (e) {} } setTimeout(tick, 20000); }; setTimeout(tick, 20000); return () => { on = false; }; }
+    });
+    return { doc };
+  }
+  async function startSB() {
+    const c = SBC(); if (!c) { st.mode = "site"; show("Збережено на пристрої"); return false; }
+    try { await loadSB(); } catch (e) { st.mode = "site"; show("Збережено на пристрої"); return false; }
+    const cl = st.sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
+    cl.auth.onAuthStateChange((ev, ses) => { if (ev === "SIGNED_IN" && st.mode !== "cloud" && ses) goCloud(sbDB(cl), "", ses.user); if (ev === "SIGNED_OUT") { st.mode = "signin"; st.user = null; if (st.unsub) { st.unsub(); st.unsub = null; } show("Збережено на пристрої"); } });
+    const { data } = await cl.auth.getSession();
+    if (data && data.session) { await goCloud(sbDB(cl), "", data.session.user); }
+    else { st.mode = "signin"; show("Збережено на пристрої"); }
+    // clean the ?code=… from the address after Google sends her back
+    try { if (/[?&]code=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+    return true;
+  }
+  let wired = false;
+  async function goCloud(db, base, user) {
+    if (st.mode === "cloud") return; st.db = db; st.base = base; st.mode = "cloud"; st.man = null; st.user = user ? { email: user.email || "", name: (user.user_metadata || {}).full_name || "" } : null;
+    // one-time move from the old single-document save (Claude v1)
+    try { const ms = await doc("sync").get(); if (!ms.exists && base) { const old = await doc("state").get(); if (old.exists) { const o = old.data(); if (o && o.words) { absorb(Object.assign({}, o)); refreshUI(""); } } } } catch (e) {}
+    await cycle({ full: true });
+    st.unsub = doc("sync").onSnapshot(sn => { if (!sn.exists || sn.metadata.hasPendingWrites) return; const m = sn.data(); if (m.dev === DEV || (st.man && m.at === st.man.at)) return; cycle(); }, () => { st.unsub = null; });
+    if (wired) return; wired = true;
+    const back = () => { if (st.mode === "cloud" && !document.hidden && Date.now() - st.lastSync > 4000) cycle(); };
+    document.addEventListener("visibilitychange", back); addEventListener("focus", back); addEventListener("online", () => cycle());
+    addEventListener("pagehide", () => { if (st.timer) { clearTimeout(st.timer); cycle({ quiet: true }); } });
+  }
   async function start() {
     show("Збережено на пристрої");
     try {
-      if (!window.claude || !window.claude.use) { st.mode = "site"; show("Збережено на пристрої"); return; }
+      if (!window.claude || !window.claude.use) { await startSB(); return; }
       const t = setTimeout(() => { if (st.mode === "off") { st.mode = "local"; show("Збережено на пристрої"); } }, 12000);
       const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
       const id = user && await user.id(); clearTimeout(t);
       if (!db || !id) { st.mode = "local"; show("Збережено на пристрої"); return; }
-      st.db = db; st.base = "data/users/" + id + "/"; st.mode = "cloud";
-      // one-time move from the old single-document save (v1)
-      const ms = await doc("sync").get();
-      if (!ms.exists) { try { const old = await doc("state").get(); if (old.exists) { const o = old.data(); if (o && o.words) { absorb(Object.assign({}, o)); refreshUI(""); } } } catch (e) {} }
-      await cycle({ full: true });
-      st.unsub = doc("sync").onSnapshot(sn => { if (!sn.exists || sn.metadata.hasPendingWrites) return; const m = sn.data(); if (m.dev === DEV || (st.man && m.at === st.man.at)) return; cycle(); }, () => { st.unsub = null; });
-      const back = () => { if (!document.hidden && Date.now() - st.lastSync > 4000) cycle(); };
-      document.addEventListener("visibilitychange", back); addEventListener("focus", back); addEventListener("online", () => cycle());
-      addEventListener("pagehide", () => { if (st.timer) { clearTimeout(st.timer); cycle({ quiet: true }); } });
-    } catch (e) { if (st.mode !== "cloud") { st.mode = "local"; show("Збережено на пристрої"); } }
+      await goCloud(db, "data/users/" + id + "/", null);
+    } catch (e) { if (st.mode !== "cloud") { st.mode = st.sb ? "signin" : "local"; show("Збережено на пристрої"); } }
   }
 
-  A.SYNC = { dirty, now: () => cycle({ full: true }), info, mode: () => st.mode,
+  function nudge() {
+    try { if (st.mode !== "signin" || sessionStorage.getItem("lana-sbnudge")) return; } catch (e) { return; }
+    if (document.getElementById("sbNudge")) return;
+    // wait until first-visit cards and other dialogs are gone, so it never stacks on top of them
+    if (document.querySelector('[aria-modal="true"], #mName, .onb, .ob-wrap')) { setTimeout(nudge, 6000); return; }
+    const el = document.createElement("div"); el.id = "sbNudge";
+    el.innerHTML = `<span>☁️ Увійди, щоб прогрес не губився і був на всіх пристроях</span><button class="sbn-go">Увійти через Google</button><button class="sbn-x" aria-label="Закрити">✕</button>`;
+    el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:9000;display:flex;gap:8px;align-items:center;max-width:min(560px,94vw);padding:10px 10px 10px 16px;border-radius:18px;background:rgba(20,18,40,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);color:#fff;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)";
+    el.querySelector(".sbn-go").style.cssText = "flex:none;border:0;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#a78bfa,#60a5fa);color:#fff;font:600 13px Inter,system-ui,sans-serif;cursor:pointer";
+    el.querySelector(".sbn-x").style.cssText = "flex:none;border:0;background:none;color:#fff;opacity:.7;font-size:15px;cursor:pointer;padding:4px 6px";
+    el.querySelector(".sbn-go").onclick = () => A.SYNC.signIn(); el.querySelector(".sbn-x").onclick = () => { try { sessionStorage.setItem("lana-sbnudge", "1"); } catch (e) {} el.remove(); };
+    document.body.appendChild(el);
+    document.addEventListener("lailish-sync", () => { if (st.mode === "cloud") el.remove(); });
+  }
+  setTimeout(nudge, 4000);
+
+  A.SYNC = { dirty, now: () => cycle({ full: true }), info, mode: () => st.mode, user: () => st.user,
+    // own site: sign in with Google (Supabase); Google sends her back to this page and sync starts by itself
+    signIn: async () => { if (!st.sb) return false; const { error } = await st.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); return !error; },
+    signOut: async () => { if (st.sb) { try { await st.sb.auth.signOut(); } catch (e) {} } },
     // wipe everywhere: bump epoch so the other device replaces instead of merging the old progress back
     wipe: async () => { const s = S(); s.epoch = Date.now(); if (st.mode === "cloud") { try { await push(); } catch (e) {} } },
     tomb: (col, k, on) => { const s = S(); s.tomb = s.tomb || {}; const id = col + "|" + k; if (on) s.tomb[id] = Date.now(); else delete s.tomb[id]; } };
