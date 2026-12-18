@@ -9,7 +9,7 @@
      while the hero voices (kokoro.js, "playback") still talk. The session type is set to ambient only for the moment
      of a game sound and put back afterwards. */
   const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
-  const USE_EL = false; // the <audio> path below ignores the silent switch, so it is kept only as a spare
+  const USE_EL = IOS; // Lana 12-18: Web Audio stayed silent inside the app on her iPhone; <audio> works there (hero voices use it)
   const AS = navigator.audioSession; let asBack = null, asT = 0;
   // a hero voice that is talking right now must not be cut by the switch: then the game sound simply plays along
   const talking = new Set();
@@ -152,7 +152,7 @@
     if (!isOn() && !pk) return;
     const now = performance.now(); if (auto && (now - last < 260 || now < 4000)) return; // quiet while the app starts
     const p = PACKS[pk || cur]; if (!p || !p[name]) return;
-    if (!USE_EL) ambient(); // switch the session first, then wake the context (a switch can interrupt it)
+    ambient(); // switch the session first, then wake the context (a switch can interrupt it)
     if (!ctx()) return;
     last = now; if (USE_EL) return elPlay(pk || cur, name);
     try { p[name](); } catch (e) {}
@@ -162,7 +162,7 @@
     pack(id) { if (id && PACKS[id]) { cur = id; put("lana-sfxpack", id); } return cur; },
     on(v) { if (v != null) put("lana-sfx", v ? "1" : "0"); return get("lana-sfx") !== "0"; },
     vol(v) { if (v != null) { volume = v; if (out) out.gain.value = v; } return volume; },
-    unlock() { const c = ctx(); unlockEls(); return c; }, ios: USE_EL
+    unlock() { const c = ctx(); unlockEls(); return c; }, ios: USE_EL, wav, ambient
   };
   ["pointerdown", "touchend", "click"].forEach(ev => addEventListener(ev, () => { if (isOn()) { ctx(); unlockEls(); } }, { capture: true, passive: true }));
   if (window.SFX_PREVIEW) return;
@@ -284,10 +284,10 @@
 
   /* ---- sound design for intro A (synthesised, nothing to download) ---- */
   let ac = null;
-  function sound() {
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  function sound(off) {
+    if (off) ac = off; else try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     const AS = navigator.audioSession; let back = null; // obey the silent switch like all game sounds, then give the session back to the voices
-    try { if (AS && AS.type !== "ambient") { back = AS.type; AS.type = "ambient"; setTimeout(() => { try { if (AS.type === "ambient") AS.type = back; } catch (e) {} }, 4200); } } catch (e) {}
+    try { if (!off && AS && AS.type !== "ambient") { back = AS.type; AS.type = "ambient"; setTimeout(() => { try { if (AS.type === "ambient") AS.type = back; } catch (e) {} }, 4200); } } catch (e) {}
     const R = Math.random, N = m => 440 * Math.pow(2, (m - 69) / 12);
     const out = ac.createGain(); out.gain.value = .9; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; out.connect(comp); comp.connect(ac.destination);
     const verb = ac.createConvolver(); { const n = ac.sampleRate * 2.6, b = ac.createBuffer(2, n, ac.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / n, 2.8); } verb.buffer = b; }
@@ -309,16 +309,27 @@
       [..."Lailish"].forEach((_, i) => tone(t + 1.15 + i * .06, N(96 + (i % 3) * 2), .06, .05, "square", 0, .15, (i - 3) / 4, 6000));
       sw(t + 2.45, .55, 300, 7000, .4, { att: .8, q: 1 }); tone(t + 2.95, 60, .6, .5, "sine", 30, .1); sw(t + 2.95, .6, 6000, 300, .15, { att: .05 }); };
     try { const b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(0); } catch (e) {} // iPhone unlock
+    if (off) return go();
     if (ac.state === "running") go(); else { let ok = false; const g2 = () => { if (!ok && ac.state === "running") { ok = true; go(); } };
       ac.resume().then(g2).catch(() => {}); ac.onstatechange = g2; }
   }
 
   let done = false, started = false;
   const end = () => { if (done) return; done = true; el.classList.add("out"); setTimeout(() => { el.remove(); css.remove(); try { ac && ac.close(); } catch (e) {} }, 650); };
-  const start = (audio) => { if (started) return; started = true; if (audio) sound(); requestAnimationFrame(() => el.classList.add("run")); setTimeout(end, reduce ? 1400 : 3000); };
+  // iPhone: the intro sound is rendered while the gate shows and played through <audio> on the tap (Web Audio is silent there)
+  let introUrl = null;
+  if (withSound && F && F.ios && !reduce) try {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OAC(2, Math.floor(44100 * 3.8), 44100); sound(c); ac = null;
+    const fin = b => { try { introUrl = F.wav(b); } catch (e) {} }, pr = c.startRendering(); if (pr && pr.then) pr.then(fin).catch(() => {}); else c.oncomplete = e => fin(e.renderedBuffer);
+  } catch (e) {}
+  const playIntro = () => {
+    if (introUrl) { try { F.ambient && F.ambient(); const a = new Audio(introUrl); a.setAttribute("playsinline", ""); const pr = a.play(); pr && pr.catch && pr.catch(() => {}); return; } catch (e) {} }
+    sound();
+  };
+  const start = (audio) => { if (started) return; started = true; if (audio) playIntro(); requestAnimationFrame(() => el.classList.add("run")); setTimeout(end, reduce ? 1400 : 3000); };
   // iPhone counts only touchend / pointerup / click as permission for sound (not pointerdown)
   let t0 = 0; const tap = () => { if (!started) { t0 = Date.now(); start(withSound); } else if (Date.now() - t0 > 700) end(); }; // one tap fires both pointerup and click
-  el.addEventListener("pointerup", tap); el.addEventListener("click", tap);
+  ["pointerup", "touchend", "click"].forEach(ev => el.addEventListener(ev, tap));
   if (!withSound) start(false); // no sound wanted: no need to wait for a tap
   window.LAILISH_SPLASH = { end };
 })();

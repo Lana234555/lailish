@@ -114,6 +114,8 @@
   /* ---------- popup «Завантажити голоси героїв» ---------- */
   function popup() {
     if (got() || document.getElementById("vdl")) return;
+    // 12-18 newbie test: never over the name card, the tour or a lesson (the popup is z 9999, so the check below always passed)
+    if (document.querySelector("#mName, #tourOv, .tour-card, body.lsn-open")) { setTimeout(popup, 6000); return; }
     try { if (Date.now() - (+localStorage.getItem("lana-voices-later") || 0) < 864e5) return; } catch (e) {}
     const d = document.createElement("div"); d.id = "vdl"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Живі голоси героїв");
     d.innerHTML = `<style>#vdl{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,420px);padding:16px 16px 14px;border-radius:22px;

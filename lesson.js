@@ -319,6 +319,22 @@
   function ready(v) { const b = document.querySelector("#lsn [data-lcheck]"); if (b) b.disabled = !v; }
 
   function bind(o) {
+    // Lana 12-18: placed words in «склади речення» can be dragged to a new place (tap still takes a word back)
+    let dg = null;
+    o.addEventListener("pointerdown", e => { const t = e.target.closest(".ls-line .ls-tile"); if (!t || !L || L.locked) return; const s = cur(); if (!s || s.k !== "order") return;
+      dg = { t, id: +t.dataset.t, x: e.clientX, y: e.clientY, on: false, pid: e.pointerId }; });
+    o.addEventListener("pointermove", e => { if (!dg || e.pointerId !== dg.pid) return; const dx = e.clientX - dg.x, dy = e.clientY - dg.y;
+      if (!dg.on) { if (Math.hypot(dx, dy) < 8) return; dg.on = true; dg.t.classList.add("drag"); try { dg.t.setPointerCapture(dg.pid); } catch (er) {} }
+      e.preventDefault(); dg.t.style.transform = `translate(${dx}px,${dy}px) scale(1.06)`;
+      const line = o.querySelector(".ls-line"), others = [...line.querySelectorAll(".ls-tile")].filter(x => x !== dg.t); let at = others.length;
+      for (let i = 0; i < others.length; i++) { const r = others[i].getBoundingClientRect(); if (e.clientY < r.top - 4) { at = i; break; } if (e.clientY <= r.bottom + 4 && e.clientX < r.left + r.width / 2) { at = i; break; } }
+      dg.at = at; others.forEach((x, i) => x.classList.toggle("ins", i === at)); line.classList.toggle("ins-end", at === others.length); });
+    const drop = e => { if (!dg) return; const d = dg; dg = null; if (!d.on) return; o._noClick = Date.now();
+      const line = L && o.querySelector(".ls-line"); if (!line) return; line.classList.remove("ins-end");
+      if (d.at != null) { const arr = L.line.filter(j => j !== d.id); arr.splice(d.at, 0, d.id); L.line = arr; }
+      redrawLine(); try { SND.tap(); } catch (er) {} };
+    o.addEventListener("pointerup", drop); o.addEventListener("pointercancel", drop);
+    o.addEventListener("click", e => { if (o._noClick && Date.now() - o._noClick < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
     // Lana 12-18: swipe a word card: right = Знаю, left = Вчити; a tap flips it (translation only after you try to recall)
     let sw = null;
     o.addEventListener("pointerdown", e => { const c = e.target.closest("[data-swipe]"); if (!c || !L || L.locked || e.target.closest("button")) return; sw = { c, x: e.clientX, y: e.clientY, dx: 0, id: e.pointerId }; try { c.setPointerCapture(e.pointerId); } catch (er) {} c.classList.add("drag"); });
@@ -771,8 +787,11 @@
   .ls-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: auto; padding: 18px 0 6px; }
   .ls-tile { padding: 9px 16px; border-radius: 14px; font-size: 17px; min-height: 44px; }
   .ls-bank .ls-tile.used { color: transparent; background: rgba(255,255,255,.03); border-style: dashed; pointer-events: none; box-shadow: none; }
-  .ls-line { flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px; min-height: 110px; justify-content: flex-start; }
-  .ls-line:empty::after { content: "Торкайся слів унизу, щоб скласти речення"; color: rgba(255,255,255,.4); font-size: 14px; }
+  .ls-body > * { flex-shrink: 0; }
+  .ls-line .ls-tile { touch-action: none; transition: transform .12s; } .ls-line .ls-tile.drag { transition: none; position: relative; z-index: 5; box-shadow: 0 10px 28px rgba(0,0,0,.45); cursor: grabbing; background: #3a3466; border-color: #ffd60a; }
+  .ls-line .ls-tile.ins { box-shadow: -4px 0 0 -1px #ffd60a; } .ls-line.ins-end::after { content: ""; width: 3px; align-self: stretch; border-radius: 2px; background: #ffd60a; }
+  .ls-line { height: auto; flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px; min-height: 110px; justify-content: flex-start; }
+  .ls-line:empty::after { content: "Торкайся слів унизу, щоб скласти речення. Слова в рядку можна перетягувати"; color: rgba(255,255,255,.4); font-size: 14px; }
   .ls-line.ok { box-shadow: 0 0 0 1px #5eead4, 0 0 24px rgba(94,234,212,.35); } .ls-line.no { box-shadow: 0 0 0 1px #fb923c; }
   .ls-gapq { display: block; font-size: 19px; line-height: 2.4; align-items: stretch; }
   .ls-slot { font: inherit; font-size: 17px; color: #fff; min-width: 66px; height: 38px; padding: 0 12px; margin: 0 3px; border-radius: 12px; cursor: pointer; vertical-align: middle;

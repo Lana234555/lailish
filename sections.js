@@ -466,3 +466,47 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   // the «Ігри» tab inside a topic uses the same game picker
   if (view) new MutationObserver(() => { if (view.querySelector("#gUnit") && !view.querySelector(".gm-deck")) try { gamesUI(view.querySelector("#gUnit").closest(".toolbar").parentElement); } catch (e) {} const gp = view.querySelector("#gPick:not(.gm-tiles)"); if (gp) { gp.classList.add("gm-tiles"); gp.querySelectorAll("[data-g]").forEach(b => { if (HINT[b.dataset.g] && !b.querySelector("small")) b.insertAdjacentHTML("beforeend", `<small>${HINT[b.dataset.g]}</small>`); }); } }).observe(view, { childList: true, subtree: true });
 })();
+
+/* Lana 12-18 14:00 (list items 3, 5, 9, 10, 12, 14, 15) */
+(function () {
+  const A = window.APP; if (!A || !A.NAV) return;
+  const S = () => A.S || {};
+  // 15: one name for the speaking page: «Говоріння»
+  try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "speak") { r[2] = "Говоріння"; r[3] = "говори вголос, і кожне слово перевіряється"; } }))); } catch (e) {}
+  try { Object.values(A.HUBS || {}).forEach(l => l.forEach(x => { if (String(x[0]) === "speak") x[1] = "🎙️ Говоріння"; })); } catch (e) {}
+  // 3: «Як почати» is not a page any more, only «Довідка» (tour button stays on top of it)
+  try { Object.defineProperty(A.EXTRA, "start", { get: () => () => setTimeout(() => A.go("help"), 0), set: () => {}, configurable: true }); } catch (e) {}
+  // 12: the public site (github.io) has no AI: pages that need AI are hidden there and come back once it has AI (list: lailish-qa/return-list.md)
+  const AI_PAGES = ["chat", "songs", "listen"];
+  if (A.PUBLIC_SITE) {
+    try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (AI_PAGES.includes(g[1][i][0])) g[1].splice(i, 1); })); } catch (e) {}
+    try { Object.values(A.HUBS || {}).forEach(l => { for (let i = l.length - 1; i >= 0; i--) if (AI_PAGES.includes(String(l[i][0]).split("~")[0])) l.splice(i, 1); }); } catch (e) {}
+    AI_PAGES.forEach(r => { try { Object.defineProperty(A.EXTRA, r, { get: () => () => setTimeout(() => A.go("practice"), 0), set: () => {}, configurable: true }); } catch (e) {} });
+  }
+  const css = document.createElement("style");
+  css.textContent = `#view .mc-h > button[data-go="placement"], #view .ac-btns [data-go="placement"], #hcTour [data-go="start"] { display: none !important; }
+    ${A.PUBLIC_SITE ? `.cs-new-h, .cs-new, ${AI_PAGES.map(r => `[data-go="${r}"], [data-go^="${r}~"]`).join(", ")} { display: none !important; }` : ""}
+    #nbEmpty { margin: 4px 0 16px; padding: 18px; border-radius: 24px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    #nbEmpty b { display: block; font-size: 17px; margin-bottom: 6px } #nbEmpty p { margin: 0 0 14px; opacity: .85 }
+    @media (max-width: 720px) { #xv.nb-empty > :not(#nbEmpty) { display: none !important; } }`;
+  document.head.appendChild(css);
+  // 9: pages that are empty before the first lesson show ONE hint instead
+  const fresh = () => { const s = S(); if (Object.keys(s.words || {}).length || Object.keys(s.phr || {}).length || Object.keys(s.gram || {}).length) return false;
+    return !Object.values(s.units || {}).some(u => u && (u.best != null || (u.exs && Object.keys(u.exs).length))); };
+  const EMPTY = { gramrev: "Тут будуть теми граматики, які пора повторити.", history: "Тут буде видно, що ти пройшла і що почала.", analysis: "Тут будуть твої сильні й слабкі місця.", cando: "Тут будуть галочки «Я вмію» за пройдені уроки." };
+  const empty = () => { const v = (A.route ? A.route() : {}).view || "", xv = document.getElementById("xv"); if (!xv || !EMPTY[v] || !fresh()) return;
+    if (xv.querySelector("#nbEmpty")) return; xv.classList.add("nb-empty");
+    const d = document.createElement("div"); d.id = "nbEmpty";
+    d.innerHTML = `<b>Почни з першого уроку</b><p>${EMPTY[v]} Після першого уроку все з'явиться саме.</p><button class="btn accent" type="button" data-go="levels">Перший урок →</button>`;
+    xv.prepend(d); };
+  // 10 + 14: texts — no praise before the first lesson; one word count everywhere
+  const TXT = [[/I'm so proud of you!/, () => fresh() ? "Let's start your first lesson!" : null], [/\b10 ?0(?:00|43) (слів|слова)/g, () => "10 043 слова"],
+    [/^слів у банку$/, () => "слів у Повторенні"]];
+  const fixText = root => { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { const v = n.nodeValue; if (!v || v.length > 400) continue; let t = v; for (const [re, f] of TXT) if (re.test(t)) { const r = f(); if (r != null) t = t.replace(re, r); re.lastIndex = 0; } if (t !== v) n.nodeValue = t; } };
+  let sch = false; const run = () => { sch = false; try { empty(); fixText(document.getElementById("view") || document.body); const k = document.getElementById("kpiWords"); if (k) fixText(k.parentElement); } catch (e) {} };
+  new MutationObserver(() => { if (!sch) { sch = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(run, 0);
+  // «слів у Повторенні» opens «Повторення», not «Банк слів»
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('.mp-stat[data-go="bank"]'); if (b && /Повторенні/.test(b.textContent)) { e.preventDefault(); e.stopImmediatePropagation(); A.go("review"); } }, true);
+})();
