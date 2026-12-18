@@ -163,6 +163,14 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     transition: transform .42s cubic-bezier(.25,.8,.25,1), width .42s cubic-bezier(.25,.8,.25,1), opacity .3s ease; opacity: 0; }
   html #mBar .mb-ind.on { opacity: 1; }
   html #mBar .mb-logo i { display: none !important; } html #mBar .mb-logo .mb-all { display: block; width: 25px !important; height: 25px !important; }
+  /* Lana 12-18 04:56: the page header (logo · title · ⚙) stays put, only the page content scrolls under it */
+  html .stage { overflow: clip !important; } /* hidden made a scroll box, so sticky could not work */
+  html #view > .m-head, html #mHome .mh-top { position: sticky !important; top: calc(env(safe-area-inset-top, 0px) + 8px) !important; z-index: 240 !important; margin-top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+    background-color: rgba(24,22,40,.9) !important; backdrop-filter: blur(22px) saturate(1.4) !important; -webkit-backdrop-filter: blur(22px) saturate(1.4) !important; box-shadow: 0 10px 26px rgba(0,0,0,.35), 0 calc(-30px - env(safe-area-inset-top, 0px)) 0 24px #0e0d1a !important; }
+  /* quick settings: ✕ is a round button in the top-right corner, not a tile */
+  html #mQuick .q { position: relative; } html #mQuick h3 { padding-right: 52px; }
+  html #mQuick .q-g [data-qx] { position: absolute !important; top: 12px; right: 12px; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; gap: 0 !important; }
+  html #mQuick .q-g [data-qx] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } html #mQuick .q-g [data-qx] i { font-size: 16px !important; }
   #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important; z-index: 2147483500 !important; max-width: calc(100vw - 32px); }
   #popHost { position: relative; z-index: 2147483350; } #popHost .pop { z-index: 2147483350 !important; max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
