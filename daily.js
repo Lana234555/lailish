@@ -122,8 +122,11 @@
         const score = all ? Math.round(right / all * 100) : 100; delete b.pos; if (typeof extraBtns === "function") extraBtns(score); persist();
         return { msg: score >= 80 ? "Чудово! Ці слова вже твої." : "Помилки пішли в «Повторення», вони повернуться.", stars: score >= 95 ? 3 : score >= 80 ? 2 : score >= 60 ? 1 : 0, earn: right }; } });
     host.innerHTML = head + `<div class="dl-done"><div class="dl-big">🔤</div><h2>${words.length} слів і ${verbs.length} дієслів</h2><p class="muted">Спершу картки (послухай і подивись переклад), потім питання. Усе як в уроках.</p><div class="row" style="justify-content:center;gap:10px"><button class="btn accent" id="dlStart">Почати</button></div></div>`;
-    $("#dlStart").onclick = start; start();
+    // Lana 12-18: ✕ must close it: open by itself only once per visit of the page (closing re-renders this page)
+    const key = location.hash + "|" + words.map(w => w.k).join(",");
+    $("#dlStart").onclick = start; if (autoKey !== key) { autoKey = key; start(); }
   }
+  let autoKey = ""; addEventListener("hashchange", () => { autoKey = ""; });
   function runSession(host, head, words, verbs, extraBtns) {
     if (A.LESSON && A.LESSON.openSet) return playerSession(host, head, words, verbs, extraBtns);
     if (document.readyState !== "complete") { addEventListener("load", () => { if (host.isConnected && A.LESSON) playerSession(host, head, words, verbs, extraBtns); }, { once: true }); host.innerHTML = head + `<div class="dl-done"><div class="dl-big">🔤</div><p class="muted">Готую слова…</p></div>`; return; }
