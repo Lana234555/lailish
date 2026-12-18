@@ -670,6 +670,16 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const dayAdd = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const norm = s => String(s || "").toLowerCase().replace(/[’`]/g, "'").replace(/[.!?,;:"«»()]/g, " ").replace(/\s+/g, " ").trim();
+// Lana 12-18: contractions count as right everywhere: I'm = I am, don't = do not, can't = cannot, it's = it is / it has, I'd = I would / I had
+const CONTR = [[/\bcan't\b|\bcannot\b/g, "can not"], [/\bwon't\b/g, "will not"], [/\bshan't\b/g, "shall not"], [/\bain't\b/g, "am not"], [/\blet's\b/g, "let us"], [/n't\b/g, " not"], [/'m\b/g, " am"], [/'re\b/g, " are"], [/'ve\b/g, " have"], [/'ll\b/g, " will"]];
+const CPRON = "i|you|he|she|it|we|they|that|this|there|here|what|who|where|when|why|how|everything|nothing|someone|somebody|everyone|nobody";
+function ansForms(s) { let t = norm(s).replace(/\s*'\s*/g, "'"); CONTR.forEach(([r, v]) => { t = t.replace(r, v); }); let out = [t];
+  const sT = new RegExp("\\b(" + CPRON + ")'s\\b"), sR = new RegExp("\\b(" + CPRON + ")'s\\b", "g"), dT = new RegExp("\\b(" + CPRON + ")'d\\b"), dR = new RegExp("\\b(" + CPRON + ")'d\\b", "g");
+  if (sT.test(t)) out = out.flatMap(x => [x.replace(sR, "$1 is"), x.replace(sR, "$1 has")]);
+  if (dT.test(t)) out = out.flatMap(x => [x.replace(dR, "$1 would"), x.replace(dR, "$1 had")]);
+  return out.map(x => x.replace(/\s+/g, " ").trim()); }
+function ansEq(a, b) { const B = new Set(ansForms(b)); return ansForms(a).some(x => B.has(x)); }
+window.ansEq = ansEq;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 8 meetings with each word: learn today, then tomorrow, +3, +5, a week, 2 weeks, 3 weeks, a month; after that once a month forever
 const INTERVALS = [0, 1, 3, 5, 7, 14, 21, 30];
@@ -1245,7 +1255,7 @@ function exKeep(host, uid, i, box) {
     const o = e.target.closest(".opt"); if (o && !o.closest(".q").dataset.done) { o.closest(".q").querySelectorAll(".opt").forEach(x => x.classList.remove("picked")); o.classList.add("picked"); } save(); });
 }
 /* ---------------- Exercises ---------------- */
-function okAns(given, answers) { const g = norm(given); return answers.some(a => norm(a) === g); }
+function okAns(given, answers) { return answers.some(a => ansEq(given, a)); }
 function exUnit(x) { if (x.unitId) return findUnit(x.unitId)?.unit; for (const l of C.levels) for (const u of l.units) if ((u.ex || []).includes(x)) return u; return null; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-rule]"); if (!b) return; const f = findUnit(b.dataset.rule); if (!f) return; showRule(f.unit); });
 function showRule(unit) {
@@ -1485,7 +1495,6 @@ window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, 
 route = parseHash(); City.start(); render();
 })();
 </script>
-<script src="sb-config.js"></script>
 <script src="sync.js"></script>
 <script src="live.js"></script>
 <script src="practice.js"></script>

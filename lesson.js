@@ -405,7 +405,7 @@
     if (s.k === "word" || s.k === "wordrev" || s.k === "choice") ok = s.o[L.sel] === s.a;
     if (s.k === "gap") ok = L.fill.every((j, k) => s.blanks[k].some(a => norm(a) === norm(s.bank[j])));
     if (s.k === "order") ok = norm(L.line.map(j => s.tiles[j]).join(" ")) === norm(s.a);
-    if (s.k === "type") { const cl = t => norm(String(t).replace(/[’‘`]/g, "'").replace(/[.,!?;:"«»]/g, " ")).replace(/\s+/g, " ").trim(); const inp = document.querySelector("#lsn .ls-type"); ok = !!inp && cl(inp.value) === cl(s.a); }
+    if (s.k === "type") { const cl = t => norm(String(t).replace(/[’‘`]/g, "'").replace(/[.,!?;:"«»]/g, " ")).replace(/\s+/g, " ").trim(); const inp = document.querySelector("#lsn .ls-type"); ok = !!inp && (cl(inp.value) === cl(s.a) || (window.ansEq && window.ansEq(inp.value, s.a))); }
     if (ok && s.later) { try { S().hearLater = (S().hearLater || []).filter(x => x.a !== s.a); A.persist(); } catch (e) {} }
     result(ok);
   }

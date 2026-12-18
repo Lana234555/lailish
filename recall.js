@@ -276,7 +276,7 @@
         <div class="rc-row"><button class="btn ghost small" id="rcH">💡 Підказка</button><span class="rc-hint" id="rcHs"></span></div>`;
       const inp = body.querySelector("#rcT"); setTimeout(() => inp.focus({ preventScroll: true }), 50);
       const check = () => { const v = inp.value.trim(); if (!v) return; body.querySelector(".rc-in").remove(); body.querySelector("#rcH").parentNode.remove(); say(s.en);
-        const exact = norm(v) === norm(right) || norm(v) === norm(w.en), near = !exact && right.length >= 5 && lev(v, right) <= 1;
+        const eq = (x, y) => window.ansEq ? window.ansEq(x, y) : norm(x) === norm(y), exact = eq(v, right) || eq(v, w.en), near = !exact && right.length >= 5 && lev(v, right) <= 1;
         const g = exact ? (hints ? "hard" : "good") : near ? "hard" : "again";
         end(g, fbSent(s, exact ? true : near ? "mid" : false, exact ? (hints ? "✅ Правильно (з підказкою)." : "✅ Згадала сама! Супер.") : near ? `Майже! Правильно пишеться: <b>${esc(right)}</b>` : `Правильно: <b>${esc(right)}</b> (ти написала «${esc(v)}»)`)); };
       body.querySelector("#rcOk").onclick = check; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); check(); } };
@@ -298,7 +298,7 @@
       body.innerHTML = `<div class="rc-q">🧠 Як це англійською? Згадай і скажи вголос, потім напиши.</div><div class="rc-s">${esc(w.uk)}</div>
         <div class="rc-in"><input id="rcT" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Англійською"><button class="btn accent" id="rcOk">Перевірити</button></div>`;
       const inp = body.querySelector("#rcT"); setTimeout(() => inp.focus({ preventScroll: true }), 50);
-      const check = () => { const v = inp.value.trim(); if (!v) return; body.querySelector(".rc-in").remove(); say(w.en); const ok = norm(v) === norm(w.en.replace(/\(.*?\)/g, "")), near = !ok && lev(v, w.en) <= 1;
+      const check = () => { const v = inp.value.trim(); if (!v) return; body.querySelector(".rc-in").remove(); say(w.en); const ok = (window.ansEq ? window.ansEq(v, w.en.replace(/\(.*?\)/g, "")) : norm(v) === norm(w.en.replace(/\(.*?\)/g, ""))), near = !ok && lev(v, w.en) <= 1;
         end(ok ? "good" : near ? "hard" : "again", fbSent(null, ok ? true : near ? "mid" : false, ok ? `✅ ${esc(w.en)}` : `Правильно: <b>${esc(w.en)}</b>`)); };
       body.querySelector("#rcOk").onclick = check; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); check(); } };
     },

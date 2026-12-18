@@ -220,7 +220,7 @@ function mountListen(P, sit) {
       B.innerHTML = `<p class="hint">Слухай і впиши пропущені слова. Можна слухати скільки завгодно разів.</p><div class="dlg">${sit.lines.map(([w, t]) => `<div class="dline"><b>${esc(w)}</b><div class="tx">${gapLine(t)}</div></div>`).join("")}</div>
       <div class="row" style="margin-top:12px"><button class="btn small" id="lsC">Перевірити</button><button class="btn small ghost" id="lsS">Показати відповіді</button><span class="score" id="lsSc"></span></div>`;
       const ins = [...B.querySelectorAll(".gap-in")];
-      $("#lsC", B).onclick = () => { let r = 0; ins.forEach(i => { const ok = norm(i.value) === norm(i.dataset.ans); i.classList.toggle("ok", ok); i.classList.toggle("no", !ok); if (ok) r++; }); $("#lsSc", B).textContent = `${r} з ${ins.length}`; bump("listen"); A.ANALYSIS && A.ANALYSIS.skill("listen", r, ins.length); persist(); };
+      $("#lsC", B).onclick = () => { let r = 0; ins.forEach(i => { const ok = (window.ansEq ? ansEq(i.value, i.dataset.ans) : norm(i.value) === norm(i.dataset.ans)); i.classList.toggle("ok", ok); i.classList.toggle("no", !ok); if (ok) r++; }); $("#lsSc", B).textContent = `${r} з ${ins.length}`; bump("listen"); A.ANALYSIS && A.ANALYSIS.skill("listen", r, ins.length); persist(); };
       $("#lsS", B).onclick = () => ins.forEach(i => { if (!i.classList.contains("ok")) { i.value = i.dataset.ans; i.classList.remove("no"); } });
     },
     q() { B.innerHTML = `<div class="ex" id="lsQ"></div>`; A.mountEx($("#lsQ", B), { t: "choice", q: "Обери правильну відповідь", items: sit.q.filter(q => q && q[1] && q[2] < q[1].length) }, 0); },

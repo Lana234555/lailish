@@ -408,7 +408,7 @@ function mountGames(P, deck, title) {
       let k = 0, score = 0; const next = () => { const w = pool[k % pool.length], word = short(w.en).replace(/^to /, "").toLowerCase(); let mix = word; for (let t = 0; t < 8 && mix === word; t++) mix = shuffle(word.split("")).join("");
         G.innerHTML = `<p class="hint">Збери слово: ${esc(w.uk)} ${pic(w.en)}</p><div class="scr">${esc(mix.toUpperCase())}</div><form class="vd-form" id="gF"><input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Твоя відповідь"><button class="btn">Перевірити</button><button type="button" class="btn ghost" id="gSkip">Пропустити</button></form><p class="vd-res" id="gR"></p><p class="score">${score} з ${k}</p>`;
         const f = $("#gF", G), inp = f.querySelector("input"); inp.focus();
-        f.onsubmit = e => { e.preventDefault(); if (f.dataset.done) { k++; next(); return; } f.dataset.done = 1; const ok = norm(inp.value) === word; if (ok) score++; inp.classList.add(ok ? "good" : "badv"); $("#gR", G).innerHTML = ok ? "Так! ✓" : `Правильно: <b>${esc(word)}</b>`; speak(word); f.querySelector(".btn").textContent = "Далі"; };
+        f.onsubmit = e => { e.preventDefault(); if (f.dataset.done) { k++; next(); return; } f.dataset.done = 1; const ok = window.ansEq ? ansEq(inp.value, word) : norm(inp.value) === word; if (ok) score++; inp.classList.add(ok ? "good" : "badv"); $("#gR", G).innerHTML = ok ? "Так! ✓" : `Правильно: <b>${esc(word)}</b>`; speak(word); f.querySelector(".btn").textContent = "Далі"; };
         $("#gSkip", G).onclick = () => { k++; next(); }; };
       next();
     },
@@ -417,7 +417,7 @@ function mountGames(P, deck, title) {
         G.innerHTML = `<p class="hint">Послухай і напиши слово англійською.</p><div class="row"><button class="btn accent" id="gPlay">${ICON.speak.replace("<svg", '<svg width="16" height="16"')} Послухати</button><button class="btn ghost" id="gSlow">Повільно</button></div><form class="vd-form" id="gF" style="margin-top:14px"><input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Що ти почула?"><button class="btn">Перевірити</button></form><p class="vd-res" id="gR"></p><p class="score">${score} з ${k}</p>`;
         $("#gPlay", G).onclick = () => speak(ans); $("#gSlow", G).onclick = () => sayOne(ans, "buttery", .7); setTimeout(() => speak(ans), 200);
         const f = $("#gF", G), inp = f.querySelector("input");
-        f.onsubmit = e => { e.preventDefault(); if (f.dataset.done) { k++; next(); return; } f.dataset.done = 1; const ok = norm(inp.value) === norm(ans.replace(/\(.*?\)/g, "")); if (ok) score++; inp.classList.add(ok ? "good" : "badv"); $("#gR", G).innerHTML = `${ok ? "Так! ✓" : "Правильно:"} <b>${esc(ans)}</b> — ${esc(w.uk)}`; f.querySelector(".btn").textContent = "Далі"; }; };
+        f.onsubmit = e => { e.preventDefault(); if (f.dataset.done) { k++; next(); return; } f.dataset.done = 1; const ok = window.ansEq ? ansEq(inp.value, ans.replace(/\(.*?\)/g, "")) : norm(inp.value) === norm(ans.replace(/\(.*?\)/g, "")); if (ok) score++; inp.classList.add(ok ? "good" : "badv"); $("#gR", G).innerHTML = `${ok ? "Так! ✓" : "Правильно:"} <b>${esc(ans)}</b> — ${esc(w.uk)}`; f.querySelector(".btn").textContent = "Далі"; }; };
       next();
     }
   };
