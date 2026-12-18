@@ -512,3 +512,18 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   // «слів у Повторенні» opens «Повторення», not «Банк слів»
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('.mp-stat[data-go="bank"]'); if (b && /Повторенні/.test(b.textContent)) { e.preventDefault(); e.stopImmediatePropagation(); A.go("review"); } }, true);
 })();
+
+// ── NOTICES (Lana 12-18 14:14): every pop-up message (toast, «Сайт може гальмувати», voices download, library toast)
+// on the phone is one full-width glass strip sitting just ABOVE the floating bottom menu, never on top of it.
+// Where the menu is hidden (lesson player, city game) the strip goes to the bottom edge.
+(function () {
+  const st = document.createElement("style"); st.id = "lxNotice";
+  st.textContent = `@media (max-width: 720px) {
+  html :is(#toast, .toast, .gpu-hint, #vdl, #lbToast) { left: calc(14px + env(safe-area-inset-left, 0px)) !important; right: calc(14px + env(safe-area-inset-right, 0px)) !important; width: auto !important; max-width: none !important; transform: none !important; translate: none !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important; box-sizing: border-box; margin: 0 !important; padding: 14px 16px !important; border-radius: 20px !important; text-align: left !important;
+    background: rgba(28,25,52,.94) !important; border: 1px solid rgba(255,255,255,.16) !important; color: #fff !important; box-shadow: 0 12px 30px rgba(0,0,0,.35) !important; font: 500 14px/1.4 Inter, sans-serif !important; z-index: 2147483500 !important; }
+  html :is(.gpu-hint, #vdl) button { margin-top: 10px; }
+  html body:is(.playing, .lsn-open) :is(#toast, .toast, .gpu-hint, #vdl, #lbToast) { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important; }
+  }`;
+  document.head.appendChild(st);
+})();
