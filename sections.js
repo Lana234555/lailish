@@ -144,6 +144,14 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   /* Lana 12-18: a word picture made of icon + Лі sticker (no drawn picture yet) — the sticker sits as a small corner badge instead of being cut off */
   .ai-tile:not(.has), .bk-pic, .ls-wpic { position: relative; overflow: hidden; }
   .ai-tile:not(.has) .lxw.lxs:not(:first-child), .bk-pic .lxw.lxs:not(:first-child), .ls-wpic .lxw.lxs:not(:first-child) { position: absolute !important; right: 6%; bottom: 6%; width: 38% !important; height: 38% !important; margin: 0; }
+  /* Lana 12-18 03:21: bottom menu like ChatGPT: one floating rounded pill, icons only, the open tab in a soft pill */
+  html #mBar { left: 14px !important; right: 14px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important; height: 64px !important; padding: 0 6px !important; border-radius: 32px !important;
+    border: 1px solid rgba(255,255,255,.10) !important; background: rgba(22,20,36,.72) !important; backdrop-filter: blur(22px) saturate(1.3) !important; -webkit-backdrop-filter: blur(22px) saturate(1.3) !important; box-shadow: 0 10px 30px rgba(0,0,0,.45) !important; }
+  html #mBar > button { width: 62px !important; height: 48px !important; border-radius: 24px !important; gap: 0 !important; color: rgba(255,255,255,.62) !important; background: none !important; box-shadow: none !important; }
+  html #mBar > button span { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  html #mBar > button:not(.mb-logo) svg { width: 25px !important; height: 25px !important; } html #mBar .mb-logo i svg { width: 100% !important; height: 100% !important; }
+  html #mBar > button[aria-current="true"] { background: rgba(255,255,255,.13) !important; color: #fff !important; }
+  html #mBar .mb-logo { width: 52px !important; height: 52px !important; display: grid !important; place-items: center !important; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; } html #mBar .mb-logo i { margin: 0 !important; width: 42px !important; height: 42px !important; border-radius: 14px !important; box-shadow: 0 0 0 1px rgba(255,255,255,.14) !important; }
   #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important; z-index: 2147483500 !important; max-width: calc(100vw - 32px); }
   #popHost { position: relative; z-index: 2147483350; } #popHost .pop { z-index: 2147483350 !important; max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
   /* Lana 23:09: character cards ran off the right edge (long «🔒 Учениця · 150 🪙» tags widened the column) */
@@ -176,6 +184,9 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     if (bd) { const aw = document.createElement("div"); aw.className = "d-grp d-aw"; bd.before(aw); if (bh && bh.classList.contains("mc-h")) aw.appendChild(bh); aw.appendChild(bd); }
   }
   ["learn", "practice", "all"].forEach(k => { const f = A.EXTRA[k]; if (!f) return; A.EXTRA[k] = (host, arg) => { const r = f(host, arg); layout(host); return r; }; });
+
+  // icon-only bottom menu: keep the names for screen readers and as a hover hint
+  const mbl = () => document.querySelectorAll("#mBar > button[data-m]").forEach(b => { const t = (b.querySelector("span") || {}).textContent; if (t) { b.setAttribute("aria-label", t); b.title = t; } }); mbl(); setTimeout(mbl, 1500);
 
   // the first screen was drawn before mobile.js shared the 4 sections: draw it again once, now with the new menu
   if (!phone() && A.NAV && A.reroute) A.reroute();
