@@ -56,9 +56,29 @@
     .observe(document.body, { childList: true, subtree: true, characterData: true });
   setTimeout(() => { hookSpeech(); walk(document.body); homeLesson(document); }, 0);
 
+  /* city: a brand-new player (0 stars) sees «Торкнись: тут перше завдання» over the glowing current-stage pin until the first tap */
+  let CG = null, tapped = false, hint = null;
+  if (A.City && A.City.setGame && !A.City.setGame.__nb) { const sg = A.City.setGame; A.City.setGame = function (g) { CG = g; return sg.apply(this, arguments); }; A.City.setGame.__nb = 1; }
+  document.addEventListener("click", e => { if (CG && e.target && e.target.closest && e.target.closest("canvas, #gHud")) tapped = true; }, true);
+  setInterval(() => {
+    if (!CG && !hint || window.appPaused) return;
+    const stars = (() => { try { return A.wallet ? A.wallet().stars : 1; } catch (e) { return 1; } })();
+    const hb = (() => { const e = document.querySelector(".g-stats"); return e ? e.getBoundingClientRect().bottom : 0; })();
+    const m = CG && !tapped && !stars && !document.querySelector("#gHud.in-house") ? (CG.markers || []).find(x => x.kind === "unit" && x.glow && x.sx > 10 && x.sx < innerWidth - 10 && x.sy > 0 && x.sy < innerHeight - 120) : null;
+    if (!m) { if (hint) hint.hidden = true; return; }
+    if (!hint) { hint = document.createElement("div"); hint.id = "nbHint"; document.body.appendChild(hint); }
+    const under = m.sy - 40 < hb + 8, right = m.sx > innerWidth / 2, tx = !under ? "Торкнись: тут перше завдання" : right ? "Перше завдання: жовте «1» ↗" : "↖ Перше завдання: жовте «1»";
+    if (hint.textContent !== tx) hint.textContent = tx;
+    hint.classList.toggle("up", under); hint.hidden = false; const hw = hint.offsetWidth / 2 + 8, x0 = !under ? m.sx : right ? m.sx - 22 - hw : m.sx + 22 + hw, x = Math.max(hw, Math.min(innerWidth - hw, x0)); hint.style.left = x + "px"; hint.style.top = (under ? hb + 10 : m.sy - 58) + "px";
+  }, 120);
+
   const css = document.createElement("style"); css.textContent = `
   .mh-stats button { flex-wrap: wrap; row-gap: 0; }
-  .mh-stats button::after { content: attr(aria-label); flex-basis: 100%; text-align: center; font: 600 10px/1.2 Inter, system-ui, sans-serif; opacity: .62; text-transform: lowercase; }`;
+  .mh-stats button::after { content: attr(aria-label); flex-basis: 100%; text-align: center; font: 600 10px/1.2 Inter, system-ui, sans-serif; opacity: .62; text-transform: lowercase; }
+  #nbHint { position: fixed; z-index: 60; transform: translate(-50%, -100%); padding: 7px 12px; border-radius: 999px; background: rgba(24,21,46,.82); border: 1px solid rgba(250,204,21,.7); color: #fff; font: 600 13px Inter, system-ui, sans-serif; white-space: nowrap; pointer-events: none; animation: nbPulse 1.4s ease-in-out infinite; }
+  #nbHint[hidden] { display: none; } #nbHint.up { transform: translate(-50%, 0); }
+  @keyframes nbPulse { 50% { box-shadow: 0 0 0 6px rgba(250,204,21,.18); } }
+  @media (prefers-reduced-motion: reduce) { #nbHint { animation: none; } }`;
   document.head.appendChild(css);
   A.NEWBIE = { conv: (s, eng) => conv(s, who(), eng), who };
 })();

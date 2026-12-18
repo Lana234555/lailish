@@ -137,6 +137,8 @@
   /* Лі stickers (stickers/li-*.webp) replace emotion emoji */
   const STK = { laugh: "😂😄😆😅🥲🙃😁🤣", party: "🎉🙌🥳", wave: "👋", strong: "💪", thumbs: "👍😉🤝🤙", hug: "🙂😊😌🤗🫶", shrug: "🤷🙁😐", think: "🤔🤓", detective: "🧐🕵", sleep: "😴🥱", cry: "😢😟😣🤕🤒🤢🤮🥵🥶😵😭", wow: "😲🤩🤯😳😮", love: "😍🥰", oops: "😬🤦🤫🙈", cool: "😎", fire: "😤", read: "🤓📖", listen: "🎧" };
   for (const [k, list] of Object.entries(STK)) for (const e of Array.from(list)) if (!MAP[e]) MAP[e] = "li-" + k;
+  /* in buttons and menus a tiny sticker reads badly: use a line icon there */
+  const FB = { "li-shrug": "idk", "li-thumbs": "ok", "li-party": "spark", "li-wave": "hand", "li-think": "tip", "li-read": "book", "li-listen": "listen", "li-detective": "detective", "li-fire": "fire", "li-love": "heart", "li-strong": "bolt", "li-sleep": "zzz", "li-cool": "check" };
   /* part 2 (icons-more.js): scenes + word pictures */
   const CK = { P, V, Y, M, S, O };
   (window.LX_MORE || []).forEach(([e, n, c, svg]) => { if (!ICO[n]) ICO[n] = svg; if (!MAP[e]) MAP[e] = n; if (CK[c] && !COL[n]) COL[n] = CK[c]; });
@@ -156,7 +158,7 @@
     while ((m = RX.exec(t))) {
       if (m.index > last) f.appendChild(document.createTextNode(t.slice(last, m.index)));
       const s = document.createElement("span"); s.className = "lxw"; s.setAttribute("role", "img"); s.setAttribute("aria-label", m[1]);
-      const nm = MAP[m[1]]; if (nm.startsWith("li-")) { s.className = "lxw lxs"; s.innerHTML = `<img src="stickers/${nm}.webp" alt="" loading="lazy" decoding="async">`; } else s.innerHTML = ic(nm); f.appendChild(s); last = m.index + m[0].length;
+      let nm = MAP[m[1]]; if (nm.startsWith("li-") && FB[nm] && p.closest("button,a,nav,label,[role=button],.chip,.pill,.tab")) nm = FB[nm]; if (nm.startsWith("li-")) { s.className = "lxw lxs"; s.innerHTML = `<img src="stickers/${nm}.webp" alt="" loading="lazy" decoding="async">`; } else s.innerHTML = ic(nm); f.appendChild(s); last = m.index + m[0].length;
     }
     if (last < t.length) f.appendChild(document.createTextNode(t.slice(last)));
     node.parentNode.replaceChild(f, node);

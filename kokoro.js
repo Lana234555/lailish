@@ -14,11 +14,14 @@
       try { w = new Worker(base + "worker.js"); } catch (e) { state = "fail"; res(false); return; }
       state = "loading";
       w.onmessage = e => { const d = e.data;
-        if (d.type === "ready") { state = "ready"; res(true); document.dispatchEvent(new CustomEvent("kokoro-ready")); }
+        if (d.type === "ready") { // warm-up: a device that cannot make one short phrase in 20 s keeps its old voice, so nobody waits
+          state = "ready"; const t0 = performance.now();
+          synth("Hi.", "li", 1).then(a => { const ms = performance.now() - t0; if (!a || !a.length || ms > 20000) { state = "fail"; window.KOKORO_ERR = window.KOKORO_ERR || "slow " + Math.round(ms); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: (a && a.length ? "цей пристрій створював фразу " + Math.round(ms / 1000) + " с" : "фразу не створено: " + (window.KOKORO_ERR || "без відповіді")) })); res(false); }
+            else { window.KOKORO_MS = Math.round(ms); res(true); document.dispatchEvent(new CustomEvent("kokoro-ready")); } }); }
         else if (d.type === "error") { state = "fail"; window.KOKORO_ERR = d.msg; res(false); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: d.msg })); }
         else if (d.type === "progress") document.dispatchEvent(new CustomEvent("kokoro-progress", { detail: d.done / d.parts }));
-        else if (d.type === "audio" && wait[d.id]) { wait[d.id](d.audio || null); delete wait[d.id]; } };
-      w.onerror = () => { state = "fail"; res(false); };
+        else if (d.type === "audio" && wait[d.id]) { if (d.error) { window.KOKORO_ERR = d.error; document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: d.error })); } window.KOKORO_GENMS = d.ms; wait[d.id](d.audio || null); delete wait[d.id]; } };
+      w.onerror = e => { state = "fail"; window.KOKORO_ERR = String(e && e.message || "worker"); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: window.KOKORO_ERR })); res(false); };
       w.postMessage({ type: "init", parts: PARTS, size: 92361271 });
     });
     return readyP;
@@ -29,7 +32,9 @@
     const k = hero + "|" + rate + "|" + text; if (cache.has(k)) return Promise.resolve(cache.get(k)); if (inflight.has(k)) return inflight.get(k);
     const [sp, lang] = HERO[hero], id = ++seq; busy++;
     const p = new Promise(res => { wait[id] = a => { busy--; inflight.delete(k); if (a && a.length) { cache.set(k, a); if (cache.size > 200) cache.delete(cache.keys().next().value); } res(a); setTimeout(pump, 30); };
-      w.postMessage({ type: "gen", id, text, hero, speed: Math.min(1.5, Math.max(.6, sp * (rate || 1))), lang }); });
+      w.postMessage({ type: "gen", id, text, hero, speed: Math.min(1.5, Math.max(.6, sp * (rate || 1))), lang });
+      // a phone that runs out of memory kills the worker silently: give up after 25 s so the old voice can speak
+      setTimeout(() => { if (wait[id]) { wait[id](null); delete wait[id]; window.KOKORO_ERR = "timeout"; document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "голос не встиг (25 с)" })); } }, 25000); });
     inflight.set(k, p); return p;
   }
   /* Lana 12-18: no waiting — words and sentences that are on screen are prepared quietly while nothing else is speaking,
@@ -53,7 +58,7 @@
     return new Promise(res => {
       if (my !== gen || !a || !a.length) return res(my === gen);
       try { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wav(a)); el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = url;
-        const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), a.length / 24 + 3000); } catch (e) { res(false); }
+        const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 + 3000); } catch (e) { res(false); }
     });
   }
   // sentences: generate the next one while the current one plays

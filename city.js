@@ -7,6 +7,8 @@
    - People at work: cook, florist, baker, street musician, road workers, window cleaner, mural painter, sweeper / snow shoveller.
    Canvas 2D, no libraries. window.CITY_DATE (ISO string) can override the clock for testing. */
 window.makeCity = function (cv) {
+  /* newbie test 12-18: pin labels that would sit under the city HUD card (.g-stats) are not drawn (they read as cut-off text) */
+  let hudBv = 0, hudBt = 0; const hudB = () => { const n = performance.now(); if (n - hudBt > 500) { hudBt = n; const e = document.querySelector(".g-stats"), r = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; hudBv = r ? r.bottom + 4 : 0; } return hudBv; };
   let cx = cv.getContext("2d"); const CX0 = cx;
   let W = 0, H = 0, dpr = 1, raf = 0, dim = false, held = false, mode = "auto", mx = 0, my = 0, lastDraw = 0;
   const t0 = performance.now();
@@ -495,7 +497,7 @@ window.makeCity = function (cv) {
       cx.fillStyle = m.color; cx.beginPath(); cx.arc(p[0], y - r, r, 0, 7); cx.fill(); cx.shadowBlur = 0;
       cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 2; cx.stroke();
       cx.fillStyle = m.ink || "#1b1530"; cx.font = `700 ${r * 1.15}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.icon, p[0], y - r + 1);
-      if (m.label && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
+      if (m.label && (m.hover || y - 2 * r - 24 > hudB()) && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
         cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
       if (m.lit && cam.z > 1.7) { const bx = p[0] + r * .95, by = y - r * 1.75; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
       m.sx = p[0]; m.sy = y - r;
