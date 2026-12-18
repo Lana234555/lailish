@@ -527,3 +527,71 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   }`;
   document.head.appendChild(st);
 })();
+
+/* Lana 12-18 14:25: «Я» = ONE page, variant A (account mockup): her chosen character IS the avatar in the first card (✎ Змінити, no second
+   character block), 4 numbers (серія · мета дня · монети · зірки), «Мій прогрес» with Li (Li lives only here and on #me), one row of awards + «Усі»,
+   3 tiles (Моя історія · Я вмію · Аналіз знань), «Акаунт» list (Налаштування, Довідка, Перенести прогрес, Вийти, Видалити). #account → #all. */
+(function () {
+  const A = window.APP; if (!A || !A.EXTRA) return;
+  const S = () => A.S || {}, esc = A.esc || (s => String(s));
+  try { Object.defineProperty(A.EXTRA, "account", { get: () => () => setTimeout(() => A.go("all"), 0), set: () => {}, configurable: true }); } catch (e) {}
+  try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (g[1][i][0] === "account") g[1].splice(i, 1); })); } catch (e) {}
+  const css = document.createElement("style");
+  css.textContent = `#view .ac-card [data-go="account"], #view [data-to="account"] { display: none !important; }
+  #view .pf-hero { position: relative; } #view .pf-hero .pf-id small + small { display: none; }
+  #view .pf-edit { position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  #view .pf-prog { display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0 0; padding: 14px 16px; border-radius: 24px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07); color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #view .pf-prog .pf-li { width: 78px; height: 78px; flex: none; position: relative; }
+  #view .pf-prog .pf-li .sb-art { position: relative; width: 100%; height: 100%; } #view .pf-prog .pf-li .sb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } #view .pf-prog .pf-li .sb-fx { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); overflow: visible; } #view .pf-prog .pf-li .sb-shadow, #view .pf-prog .pf-li .sb-halo { display: none; }
+  #view .pf-prog .pf-pt { flex: 1; min-width: 0 } #view .pf-prog b { display: block; font-size: 16px } #view .pf-prog small { display: block; opacity: .7; font-size: 13px; margin-top: 2px }
+  #view .pf-prog .pf-bar { display: block; height: 8px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; margin: 8px 0 4px } #view .pf-prog .pf-bar i { display: block; height: 100%; background: linear-gradient(90deg,#8b5cf6,#ec4899) }
+  #view .pf-prog em { font-style: normal; opacity: .6; font-size: 20px }
+  #view .bd-grid:not(.pf-open) > .bd:nth-child(n+4) { display: none !important; }
+  #view .pf-t3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  #view .pf-t3 button { padding: 14px 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07); color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  #view .pf-t3 button i { font-style: normal; font-size: 22px; line-height: 1; }
+  #view .pf-gone { display: none !important; }`;
+  document.head.appendChild(css);
+  const after = (host, ref, el) => { const top = ref && ref.closest(".d-me-top"); (top || ref).after(el); };
+  function shape(host) {
+    if (!host || host.querySelector(".pf-prog")) return;
+    const s = S(), hero = host.querySelector(".pf-hero"), stats = host.querySelector(".pf-stats"); if (!hero || !stats) return;
+    // 1. the chosen character is the avatar; one small «Змінити» on the card
+    const ed = document.createElement("button"); ed.type = "button"; ed.className = "pf-edit"; ed.innerHTML = "✎ Змінити"; ed.setAttribute("aria-label", "Змінити персонажа");
+    ed.onclick = e => { e.stopPropagation(); A.go("mascot"); }; hero.appendChild(ed);
+    // 2. numbers: серія · мета дня · монети · зірки (awards count moves to the awards row)
+    const top = stats.querySelector("[data-bd-top]");
+    if (top) { const d = (s.days || {})[A.today ? A.today() : ""] || {}, goal = s.goal || 15, rev = Math.min(d.rev || 0, goal);
+      const nb = document.createElement("button"); nb.dataset.go = "review"; nb.innerHTML = `<i>🎯</i><span><b>${rev}/${goal}</b><small>мета дня</small></span>`;
+      nb.onclick = () => A.go("review"); top.replaceWith(nb); const sh = stats.querySelector('[data-go="shop"]'); if (sh) stats.insertBefore(nb, sh); }
+    // 3. «Мій прогрес» with Li
+    const units = (A.C && A.C.levels || []).flatMap(l => l.units), doneU = units.filter(u => (((s.units || {})[u.id] || {}).best || 0) >= 70).length, pct = Math.round(doneU / Math.max(1, units.length) * 100);
+    const sN = parseInt(((document.getElementById("streakTxt") || {}).textContent || "").replace(/^Серія:\s*/, ""), 10) || 0;
+    const pr = document.createElement("button"); pr.type = "button"; pr.className = "pf-prog";
+    const liT = document.createElement("div"); liT.innerHTML = A.BUDDY_STREAK ? A.BUDDY_STREAK.html(sN) : ""; const liArt = liT.querySelector(".sb-art");
+    pr.innerHTML = `<span class="pf-li">${liArt ? liArt.outerHTML : ""}</span><span class="pf-pt"><b>Мій прогрес · серія ${sN}</b><small>${sN ? "Лі радіє: так тримати!" : "Лі спить. Один урок сьогодні, і серія почнеться."}</small><span class="pf-bar"><i style="width:${Math.max(pct, 2)}%"></i></span><small>Курс A1–C2: ${pct}%</small></span><em>›</em>`;
+    pr.onclick = () => A.go("me"); after(host, stats, pr);
+    // 4. awards: one row + «Усі N ›»
+    const bd = host.querySelector(".bd-grid"), bh = bd && (bd.previousElementSibling && bd.previousElementSibling.classList.contains("mc-h") ? bd.previousElementSibling : null);
+    if (bd && bh) { const b = bh.querySelector("button"); const n = bd.children.length; if (b) { b.removeAttribute("data-go"); b.textContent = `Усі ${n} ›`;
+      b.onclick = e => { e.stopPropagation(); const o = bd.classList.toggle("pf-open"); b.textContent = o ? "Згорнути" : `Усі ${n} ›`; }; } }
+    // 5. lists → 3 tiles + «Акаунт»
+    host.querySelectorAll(".d-grid, :scope > .mc-h, :scope > .ml").forEach(el => { if (el.contains(bd) || el === bh) return; el.classList.add("pf-gone"); });
+    const t3 = document.createElement("div"); t3.className = "pf-t3";
+    t3.innerHTML = [["history", "🕘", "Моя історія"], ["cando", "🎓", "Я вмію"], ["analysis", "📊", "Аналіз знань"]].map(([g, e, t]) => `<button data-go="${g}"><i>${e}</i>${t}</button>`).join("");
+    t3.querySelectorAll("button").forEach(b => b.onclick = () => A.go(b.dataset.go));
+    const ah = document.createElement("div"); ah.className = "mc-h"; ah.innerHTML = "<b>Акаунт</b>";
+    const al = document.createElement("div"); al.className = "ml";
+    const ROWS = [["settings", "⚙", "Налаштування", ""], ["help", "❓", "Довідка", ""], ["settings", "📦", "Перенести прогрес", "#stExp"], ["settings", "🚪", "Вийти", "#stOut"], ["settings", "🗑", "Видалити акаунт", "[data-del-acc]"]];
+    al.innerHTML = ROWS.map(([g, e, t, sel], i) => `<button data-i="${i}" ${i === 4 ? 'style="color:#fb7185"' : ""}><i>${e}</i><span>${t}</span><em>›</em></button>`).join("");
+    al.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; const [g, , , sel] = ROWS[+b.dataset.i]; A.go(g);
+      if (sel) { let n = 0; const t = setInterval(() => { const el = document.querySelector("#view " + sel); if (el || ++n > 30) { clearInterval(t); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); if (sel !== "#stExp") el.click(); else el.focus(); } } }, 100); } };
+    const last = bd ? (bd.closest(".d-aw") || bd) : pr; last.after(t3); t3.after(ah); ah.after(al);
+    if (A.ICONS && A.ICONS.scan) try { A.ICONS.scan(host); } catch (e) {}
+  }
+  const f = A.EXTRA.all; if (typeof f === "function") A.EXTRA.all = (host, arg) => { const r = f(host, arg); try { shape(host); } catch (e) { console.warn(e); } return r; };
+  // the page may already be on screen (direct load of #all before this file ran): shape whatever profile is showing
+  const late = () => { const h = document.querySelector("#view .pf-hero"); if (h && !document.querySelector("#view .pf-prog")) { const host = h.closest(".d-me-top") ? h.closest(".d-me-top").parentElement : h.parentElement; try { shape(host); } catch (e) { console.warn(e); } } };
+  setTimeout(late, 0); window.addEventListener("hashchange", () => setTimeout(late, 300));
+  new MutationObserver(() => { if (/^#all/.test(location.hash)) late(); }).observe(document.getElementById("view") || document.body, { childList: true });
+})();

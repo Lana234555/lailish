@@ -61,7 +61,7 @@
     if (!USE_EL) { // old iPhones open Web Audio only after a tiny sound inside a tap
       if (IOS && live && live.ac.state !== "running") { try { const b = live.ac.createBuffer(1, 1, 22050), src = live.ac.createBufferSource(); src.buffer = b; src.connect(live.ac.destination); src.start(0); } catch (e) {} }
       return; } if (!pool.length) for (let i = 0; i < 4; i++) { const a = new Audio(); a.setAttribute("playsinline", ""); pool.push(a); }
-    pool.forEach(a => { if (a.__u) return; a.__u = 1; try { a.src = SIL; const p = a.play(); p && p.catch && p.catch(() => {}); } catch (e) {} });
+    pool.forEach(a => { if (a.__u || !a.paused) return; try { a.src = SIL; const p = a.play(); if (p && p.then) p.then(() => { a.__u = 1; }).catch(() => {}); else a.__u = 1; } catch (e) {} }); // marked open only when the phone really allowed it
     ["tap", "nav", "ok", "no", "coin", "toggle"].forEach(n => render(cur, n)); }
   const T = () => ac.currentTime + .01;
   function dest(wet) { if (!wet) return out; const g = ac.createGain(); g.connect(out); const s = ac.createGain(); s.gain.value = wet; g.connect(s); s.connect(verb); return g; }
@@ -164,7 +164,8 @@
     vol(v) { if (v != null) { volume = v; if (out) out.gain.value = v; } return volume; },
     unlock() { const c = ctx(); unlockEls(); return c; }, ios: USE_EL, wav, ambient
   };
-  ["pointerdown", "touchend", "click"].forEach(ev => addEventListener(ev, () => { if (isOn()) { ctx(); unlockEls(); } }, { capture: true, passive: true }));
+  ["pointerup", "touchend", "click"].forEach(ev => addEventListener(ev, // iPhone: pointerdown does not count as permission for sound
+    () => { if (isOn()) { ctx(); unlockEls(); } }, { capture: true, passive: true }));
   if (window.SFX_PREVIEW) return;
 
   /* ---------- wiring: the whole app gets sounds without editing every page ---------- */
@@ -331,11 +332,7 @@
   // iPhone counts only touchend / pointerup / click as permission for sound (not pointerdown)
   let t0 = 0; const tap = () => { if (!started) { t0 = Date.now(); start(withSound); } else if (Date.now() - t0 > 700) end(); }; // one tap fires both pointerup and click
   ["pointerup", "touchend", "click"].forEach(ev => el.addEventListener(ev, tap));
-  // Lana 12-18 14:15: no "tap to enter" gate, the intro plays at once. Sound plays where the browser allows it without a tap
-  // (computer usually yes; iPhone blocks sound until the first touch, so there it is silent). Tap = skip.
-  el.classList.add("nogate");
-  if (!withSound) start(false);
-  else if (F && F.ios && !reduce) { const t = Date.now(), w = () => (introUrl || Date.now() - t > 500) ? start(true) : setTimeout(w, 40); w(); }
-  else start(true);
+  // Lana 12-18 14:21: keep «Торкнись, щоб увійти» (it is the only way phones allow the intro sound)
+  if (!withSound) start(false); // no sound wanted: no need to wait for a tap
   window.LAILISH_SPLASH = { end };
 })();
