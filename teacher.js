@@ -50,11 +50,12 @@
       <div class="tc-top"><button class="btn accent tc-add" data-go="teacher~new">➕ Додати урок</button>
         <div class="tc-kpi"><div><b>${ls.length}</b><small>уроків і тем</small></div><div><b>${words.length}</b><small>слів і фраз</small></div><div><b>${kn}</b><small>знаю</small></div><div><b>${inRev}</b><small>у повторенні</small></div></div></div>
       ${rv.length ? `<section class="tc-rev"><div class="tc-rev-h"><div><h2>🎯 На повторення зараз</h2><p class="muted">Я переглянула слова з усіх уроків: ось ті, що зараз найважливіше повторити.</p></div><div class="row tc-one" style="gap:6px"><button class="btn accent small" id="tcRevAdd">🔁 Повторити ці слова</button></div></div>
-        <div class="tc-chips">${rv.map((r, i) => `<span class="tc-chip ${r.x ? "in" : ""}" title="${esc(r.l.title)}"><b>${esc(r.w.en)}</b>${r.w.uk ? ` <span class="tuk">${esc(r.w.uk)}</span>` : ""}<small>${esc(r.why)}</small><button data-k="${i}" title="Я це знаю">✓</button></span>`).join("")}</div></section>` : ""}
+        <div class="tc-chips">${rv.map((r, i) => `<span class="tc-chip ${r.x ? "in" : ""}" title="${esc(r.l.title)}"><b>${esc(r.w.en)}</b>${r.w.uk ? ` <span class="tuk">${esc(r.w.uk)}</span>` : ""}<small>${esc(r.why)}</small><span class="tc-acts"><button data-k="${i}" class="tc-know" title="Я це знаю">✓ Знаю</button><button data-l="${i}" class="tc-learn${r.x ? " on" : ""}" title="Вчити: поставити на повторення">${r.x ? "✓ Вчу" : "＋ Вчити"}</button></span></span>`).join("")}</div></section>` : ""}
       <h2 class="sh-h">Останні уроки</h2><div class="tc-grid">${mine.map(card).join("") || `<p class="muted">Поки немає. Натисни «Додати урок».</p>`}</div>
       <h2 class="sh-h">Усі теми з дошки <small class="muted">(${board.length})</small></h2><div class="tc-grid">${board.map(card).join("")}</div>`;
     host.querySelectorAll("[data-t]").forEach(b => b.onclick = () => A.go("teacher~" + b.dataset.t));
     const ra = $("#tcRevAdd"); if (ra) ra.onclick = () => { rv.forEach(r => addWord(r.w.en, r.w.uk, r.l.title, true)); A.go("review"); }; // Lana 12-18: ONE button: words go to «Повторення» and it opens
+    host.querySelectorAll(".tc-chip [data-l]").forEach(b => b.onclick = () => { const r = rv[+b.dataset.l]; addWord(r.w.en, r.w.uk, r.l.title, true); toast(`«${r.w.en}»: вчу, вже в «Повторенні»`); EXTRA.teacher(host); }); // Lana 12-18: both marks on every word
     host.querySelectorAll(".tc-chip [data-k]").forEach(b => b.onclick = () => { const r = rv[+b.dataset.k]; setKnown(r.w.en, r.w.uk, true); toast(`«${r.w.en}»: знаю ✓`); EXTRA.teacher(host); });
   };
 
@@ -148,6 +149,7 @@ Include every vocabulary item and useful phrase (up to 80). No song lyrics.`, { 
   .tc-rev-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; } .tc-rev h2 { margin: 0 0 4px; font-size: 18px; } .tc-rev p { margin: 0 0 10px; font-size: 13px; }
   .tc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .tc-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 6px 6px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); font-size: 13px; } .tc-chip.in { border-color: rgba(94,234,212,.5); }
+  .tc-chip .tc-acts { display: inline-flex; gap: 6px; opacity: 1 !important; margin-left: 6px; } .tc-chip .tc-acts button { width: auto !important; height: 24px !important; border-radius: 10px !important; padding: 0 8px; font-size: 11px; white-space: nowrap; cursor: pointer; }
   .tc-chip span { opacity: .75; } .tc-chip small { font-size: 10.5px; color: #fde68a; } .tc-chip button { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(52,211,153,.5); background: transparent; color: #6ee7b7; cursor: pointer; font-size: 11px; padding: 0; }
   .tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 18px; }
   .tc-card { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
