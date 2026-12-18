@@ -117,13 +117,22 @@
     ["pop-phr", ".pop .wc-phr", "Це частина фрази", "Слово стоїть у стійкій фразі. Краще вчити фразу цілком: натисни «＋ фраза».", { chain: 1, say: "Це слово з фрази. Вчи її цілком." }],
     ["pop-add", ".pop [data-a=add], .pop [data-a=noop]", "Додай до вивчення", "«Вчити» відправить слово в «Повторення». Воно повернеться саме тоді, коли починаєш забувати: завтра, через 3 дні, тиждень… «Я знаю» прибере його зі списку нових.", { chain: 1, say: "Додай слово до вивчення, і я нагадаю його вчасно." }],
     ["tr", ".tr-line, .tuk:not(.on)", "Переклад схований", "Спершу спробуй зрозуміти без перекладу, так англійська запамʼятовується краще. Торкнись розмитого рядка, і переклад зʼявиться.", { say: "Переклад схований. Торкнись, щоб його побачити." }],
-    ["lhelp", ".ls-help", "Не памʼятаєш тему?", "Кнопка «?» нагадає коротке правило і поверне до завдання. А якщо тему ще не вчила, відкриє урок.", { say: "Забула правило? Натисни знак питання." }]
+    ["lhelp", ".ls-help", "Не памʼятаєш тему?", "Кнопка «?» нагадає коротке правило і поверне до завдання. А якщо тему ще не вчила, відкриє урок.", { say: "Забула правило? Натисни знак питання." }],
+    // home, menu, review, city (Lana 12-18 «Ок»: the same bubbles for the rest of the app)
+    ["start", "#mHome .mh-btn3d, #view .cd-cont", "Почни звідси", "«Почати» відкриває наступний крок твого плану на сьогодні. Кроки можна робити в будь-якому порядку.", { say: "Почни звідси. Я покажу наступний крок." }],
+    ["menu", "#mBar", "Нижнє меню", "Головна, Вчитися, Практика і Я. Кнопка з чотирма кружечками посередині відкриває всі сторінки.", { say: "Тут усі розділи. А посередині всі сторінки." }],
+    ["review", "#mHome .e-mini, #nav .rev-btn", "Повторення", "Сюди йдуть усі слова й фрази, які ти додаєш. Lailish сам нагадає їх, коли саме час повторити.", { say: "Тут живуть твої слова. Я нагадаю їх вчасно." }],
+    ["hero", "#robotHost", "Твій герой", "Торкнись героя, щоб поговорити англійською. Перетягни, якщо заважає. «Змінити персонажа» обирає іншого.", { say: "Це я! Торкнись мене, і поговоримо англійською." }],
+    ["rc", "#rv .rc-mode", "Як повторювати", "«Живе пригадування» повертає слова в реченнях. «Розминка» просто для тренування і розклад не змінює.", { say: "Обери, як повторювати слова." }],
+    ["mission", "#slChips button", "Місія дня", "Три справи в різних місцях міста, а в кінці скриня з монетами. Торкнись, щоб побачити, куди йти.", { say: "Сьогодні є місія! Три справи і скриня." }],
+    ["star", ".sl-star", "Фраза-зірка", "Торкнись зірки і вгадай, що насправді означає фраза. За правильну відповідь +2 монети.", { say: "Бачиш зірку? Там фраза." }],
+    ["gate", ".sl-gate", "Бос рівня", "Перевірка рівня: 10 питань, 3 життя і 90 секунд. Приходь, коли пройдеш кілька етапів.", { say: "Це бос рівня. Спершу пройди кілька етапів." }]
   ];
   let seen = {}; try { seen = Object.assign({}, JSON.parse(get("lana-tips") || "{}"), (A.S && A.S.tipsSeen) || {}); } catch (e) {}
   const save = () => { put("lana-tips", JSON.stringify(seen)); try { A.S.tipsSeen = seen; A.persist && A.persist(); } catch (e) {} };
   const off = () => get("lana-tips-off") === "1";
   let open = null, nextAt = Date.now() + 2500;
-  const busy = () => document.getElementById("tourOv") || document.querySelector(".m-name, .nm-ov, #mName, .ce-ov, .cl-ov, .award-ov") || /placement/.test(location.hash);
+  const busy = () => document.getElementById("tourOv") || document.querySelector("#gPanel.on, .gh-content.on, #nbHint:not([hidden])") || document.querySelector(".m-name, .nm-ov, #mName, .ce-ov, .cl-ov, .award-ov") || /placement/.test(location.hash);
   const visible = el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 40 || r.top > innerHeight - 30 || r.right < 0 || r.left > innerWidth) return null;
     const cs = getComputedStyle(el); if (cs.visibility === "hidden" || +cs.opacity === 0) return null;
     const x = Math.min(innerWidth - 2, Math.max(1, r.left + Math.min(r.width / 2, 20))), y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2)), top = document.elementFromPoint(x, y);
