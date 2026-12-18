@@ -31,7 +31,7 @@
     if (USE_EL) return true;
     if (!live) { try { live = graph(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { return null; } }
     ({ ac, out, verb, vg } = live);
-    if (ac.state === "suspended") ac.resume().catch(() => {});
+    if (ac.state !== "running") ac.resume().catch(() => {}); // iPhone also has "interrupted" (calls, session switches)
     return ac;
   }
   // ---- iPhone path: render → WAV → <audio> pool ----
@@ -59,7 +59,7 @@
   const SIL = "data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQgAAAAAAAAAAAAAAA==";
   function unlockEls() {
     if (!USE_EL) { // old iPhones open Web Audio only after a tiny sound inside a tap
-      if (IOS && live && !live.__u) { live.__u = 1; try { const b = live.ac.createBuffer(1, 1, 22050), src = live.ac.createBufferSource(); src.buffer = b; src.connect(live.ac.destination); src.start(0); } catch (e) {} }
+      if (IOS && live && live.ac.state !== "running") { try { const b = live.ac.createBuffer(1, 1, 22050), src = live.ac.createBufferSource(); src.buffer = b; src.connect(live.ac.destination); src.start(0); } catch (e) {} }
       return; } if (!pool.length) for (let i = 0; i < 4; i++) { const a = new Audio(); a.setAttribute("playsinline", ""); pool.push(a); }
     pool.forEach(a => { if (a.__u) return; a.__u = 1; try { a.src = SIL; const p = a.play(); p && p.catch && p.catch(() => {}); } catch (e) {} });
     ["tap", "nav", "ok", "no", "coin", "toggle"].forEach(n => render(cur, n)); }
@@ -151,9 +151,10 @@
     if (pk === "auto") { pk = null; auto = true; }
     if (!isOn() && !pk) return;
     const now = performance.now(); if (auto && (now - last < 260 || now < 4000)) return; // quiet while the app starts
-    const p = PACKS[pk || cur]; if (!p || !p[name] || !ctx()) return;
+    const p = PACKS[pk || cur]; if (!p || !p[name]) return;
+    if (!USE_EL) ambient(); // switch the session first, then wake the context (a switch can interrupt it)
+    if (!ctx()) return;
     last = now; if (USE_EL) return elPlay(pk || cur, name);
-    ambient();
     try { p[name](); } catch (e) {}
   }
   window.LailishSFX = {
@@ -216,85 +217,108 @@
   }, 450);
 })();
 
-/* splash.js — Lailish opening (Lana 12-17): a short "motion-design" intro every time the app opens.
-   Four dots fly in, lock into the logo, the diamond flashes, «Lailish» rises letter by letter, then the city is revealed.
-   Sounds are synthesised with Web Audio (whoosh, four plucks, chime, soft boom). Browsers may block sound before the
-   first tap; then the intro plays silently. Tap anywhere to skip. Loaded as the FIRST tag in <body>.
+/* splash.js — Lailish opening. Lana 12-18 picked intro A «Збірка» (After Effects style, sound designed to the frame):
+   four dots fly in with panned whooshes and land with plucks, a reverse riser into an impact (boom + flash + ring),
+   «Lailish» types in with little ticks, then the camera pushes through the logo into the city with a whoosh.
+   Phones play sound only after a touch, so with sound on the intro waits on «Торкнись, щоб увійти»; with sound off
+   (all sound / game sounds off) it plays at once, silently. Game-sound rule: respects the iPhone silent switch.
    Once per browser session (sessionStorage lana-splash); window.SPLASH_TEST forces it. */
 (() => {
   try { if (sessionStorage.getItem("lana-splash") && !window.SPLASH_TEST) return; sessionStorage.setItem("lana-splash", "1"); } catch (e) {}
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let muted = false; try { muted = localStorage.getItem("lana-mute") === "1"; } catch (e) {}
+  const F = window.LailishSFX, withSound = !muted && (!F || F.isOn());
   const D = [["#a78bfa", -1, -1], ["#7dd3fc", 1, -1], ["#60a5fa", -1, 1], ["#5eead4", 1, 1]];
   const el = document.createElement("div"); el.id = "lSplash"; el.setAttribute("aria-hidden", "true");
   el.innerHTML = `<div class="ls-stars">${Array.from({ length: 40 }, () => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${(Math.random() * 2).toFixed(2)}s;--s:${(1 + Math.random() * 2).toFixed(1)}px"></i>`).join("")}</div>
-    <div class="ls-mark"><svg class="ls-frame" viewBox="0 0 120 120"><rect x="4" y="4" width="112" height="112" rx="30" /></svg>
-      ${D.map(([c, x, y], i) => `<b class="ls-dot" style="--c:${c};--x:${x};--y:${y};--d:${i * 70}ms"></b>`).join("")}
+    <div class="ls-gate"><div class="ls-gm">${D.map(([c, x, y]) => `<i style="--c:${c};--x:${x};--y:${y}"></i>`).join("")}</div><span>Торкнись, щоб увійти</span></div>
+    <div class="ls-mark">${D.map(([c, x, y], i) => `<b class="ls-dot" style="--c:${c};--x:${x};--y:${y};--d:${i * 110}ms;--r:${(i % 2 ? 1 : -1) * 120}deg"></b>`).join("")}
       <span class="ls-dia"></span><span class="ls-ring"></span><span class="ls-flash"></span></div>
     <div class="ls-name">${[..."Lailish"].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join("")}</div>
     <div class="ls-tag">English, що звучить живо</div>`;
   const css = document.createElement("style"); css.textContent = `
-  #lSplash { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; overflow: hidden;
-    background: radial-gradient(120% 80% at 50% 40%, #241f47 0%, #12101f 55%, #08070f 100%); transition: opacity .6s ease, transform .7s cubic-bezier(.6,0,.4,1), filter .6s; }
-  #lSplash.out { opacity: 0; transform: scale(1.12); filter: blur(6px); pointer-events: none; }
+  #lSplash { position: fixed; inset: 0; z-index: 2147483600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; overflow: hidden; cursor: pointer;
+    -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    background: radial-gradient(120% 80% at 50% 40%, #241f47 0%, #12101f 55%, #08070f 100%); transition: opacity .55s ease, filter .55s; }
+  #lSplash.out { opacity: 0; filter: blur(6px); pointer-events: none; }
   .ls-stars i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: 0; animation: lsTw 2.4s ease-in-out infinite; }
+  .ls-gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; transition: opacity .2s; }
+  .ls-gm { position: relative; width: 70px; height: 70px; animation: lsBr 2.2s ease-in-out infinite; }
+  .ls-gm i { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: var(--c); left: calc(50% - 14px + var(--x) * 16px); top: calc(50% - 14px + var(--y) * 16px); box-shadow: 0 0 14px var(--c); }
+  .ls-gate span { font: 600 15px Inter, system-ui, sans-serif; letter-spacing: .08em; color: rgba(255,255,255,.82); animation: lsBl 1.6s ease-in-out infinite; }
+  #lSplash.run .ls-gate { opacity: 0; pointer-events: none; }
+  #lSplash:not(.run) .ls-mark, #lSplash:not(.run) .ls-name, #lSplash:not(.run) .ls-tag { visibility: hidden; }
   .ls-mark { position: relative; width: 132px; height: 132px; }
-  .ls-frame { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); fill: rgba(22,19,42,.9); stroke: rgba(255,255,255,.55); stroke-width: 1.6; stroke-dasharray: 420; stroke-dashoffset: 420; animation: lsDraw .7s .5s cubic-bezier(.6,0,.2,1) forwards, lsFill .5s .9s forwards; fill-opacity: 0; }
   .ls-dot { position: absolute; width: 40px; height: 40px; border-radius: 50%; left: calc(50% - 20px + var(--x) * 22px); top: calc(50% - 20px + var(--y) * 22px); background: var(--c);
-    box-shadow: 0 0 24px var(--c), 0 0 60px color-mix(in srgb, var(--c) 50%, transparent); opacity: 0; transform: translate(calc(var(--x) * 46vw), calc(var(--y) * 46vh)) scale(.4);
-    animation: lsFly .62s var(--d) cubic-bezier(.2,.9,.25,1.25) forwards, lsGlow 1.4s 1.2s ease-out forwards; }
-  .ls-dia { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 5px; background: #fff; transform: rotate(45deg) scale(0); animation: lsPop .5s .82s cubic-bezier(.3,1.6,.5,1) forwards; box-shadow: 0 0 18px #fff; }
-  .ls-ring { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); opacity: 0; animation: lsRing .9s .84s ease-out forwards; }
-  .ls-flash { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(125,211,252,.15) 35%, transparent 65%); opacity: 0; animation: lsFlash .7s .84s ease-out forwards; pointer-events: none; }
-  .ls-name { display: flex; font: 400 44px Unbounded, Montserrat, system-ui, sans-serif; letter-spacing: .02em; }
-  .ls-name span { display: inline-block; opacity: 0; transform: translateY(26px) scale(.9); filter: blur(8px); animation: lsRise .6s calc(1.05s + var(--i) * 55ms) cubic-bezier(.2,.8,.2,1) forwards;
-    background: linear-gradient(100deg, #fff 0%, #fff 40%, #c4b5fd 50%, #7dd3fc 56%, #fff 66%, #fff 100%); background-size: 600% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .ls-name.shine span { animation: lsShine 1.1s cubic-bezier(.4,0,.2,1) forwards; opacity: 1; transform: none; filter: none; }
-  .ls-tag { font: 500 14px Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.65); opacity: 0; transform: translateY(8px); animation: lsIn .6s 1.65s ease-out forwards; }
+    box-shadow: 0 0 24px var(--c), 0 0 60px color-mix(in srgb, var(--c) 50%, transparent); opacity: 0; }
+  .ls-dia { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 5px; background: #fff; transform: rotate(45deg) scale(0); box-shadow: 0 0 20px #fff; }
+  .ls-ring { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); opacity: 0; }
+  .ls-flash { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.7), rgba(125,211,252,.18) 35%, transparent 65%); opacity: 0; pointer-events: none; }
+  .ls-name { display: flex; font: 400 44px Unbounded, Montserrat, system-ui, sans-serif; letter-spacing: .02em; color: #fff; }
+  .ls-name span { display: inline-block; opacity: 0; }
+  .ls-tag { font: 500 13px Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.65); opacity: 0; }
+  #lSplash.run .ls-dot { animation: lsFly .6s var(--d) cubic-bezier(.2,.9,.25,1.25) forwards; }
+  #lSplash.run .ls-mark { animation: lsPunch .5s .85s cubic-bezier(.3,1.6,.5,1) both, lsPush .7s 2.55s cubic-bezier(.7,0,.9,.4) forwards; }
+  #lSplash.run .ls-dia { animation: lsPop .45s .85s cubic-bezier(.3,1.7,.5,1) forwards; }
+  #lSplash.run .ls-ring { animation: lsRing .9s .87s ease-out forwards; }
+  #lSplash.run .ls-flash { animation: lsFlash .7s .85s ease-out forwards; }
+  #lSplash.run .ls-name span { animation: lsRise .55s calc(1.15s + var(--i) * 60ms) cubic-bezier(.2,.8,.2,1) forwards; }
+  #lSplash.run .ls-name { animation: lsOut .45s 2.5s forwards; }
+  #lSplash.run .ls-tag { animation: lsIn .6s 1.75s forwards, lsOut .4s 2.5s forwards; }
   @keyframes lsTw { 50% { opacity: .8; } }
-  @keyframes lsFly { 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-  @keyframes lsGlow { to { box-shadow: 0 0 10px var(--c); } }
-  @keyframes lsDraw { to { stroke-dashoffset: 0; } }
-  @keyframes lsFill { to { fill-opacity: 1; stroke: rgba(255,255,255,.18); } }
+  @keyframes lsBr { 50% { transform: scale(1.08); } }
+  @keyframes lsBl { 50% { opacity: .45; } }
+  @keyframes lsFly { 0% { opacity: 0; transform: translate(calc(var(--x) * 46vw), calc(var(--y) * 46vh)) scale(.3) rotate(var(--r)); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes lsPunch { 30% { transform: scale(.86); } to { transform: scale(1); } }
+  @keyframes lsPush { from { transform: scale(1); } to { transform: scale(14); opacity: 0; filter: blur(6px); } }
   @keyframes lsPop { to { transform: rotate(45deg) scale(1); } }
-  @keyframes lsRing { 0% { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(9); } }
+  @keyframes lsRing { 0% { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(10); } }
   @keyframes lsFlash { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; } to { opacity: 0; transform: scale(1.3); } }
-  @keyframes lsRise { to { opacity: 1; transform: none; filter: none; } }
-  @keyframes lsShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
-  @keyframes lsIn { to { opacity: 1; transform: none; } }
-  @media (max-width: 720px) { .ls-mark { width: 112px; height: 112px; } .ls-dot { width: 34px; height: 34px; left: calc(50% - 17px + var(--x) * 19px); top: calc(50% - 17px + var(--y) * 19px); } .ls-name { font-size: 38px; } }
+  @keyframes lsRise { 0% { opacity: 0; transform: translateY(24px) scale(.9); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes lsIn { to { opacity: 1; } }
+  @keyframes lsOut { to { opacity: 0; transform: scale(1.15); } }
+  @media (max-width: 720px) { .ls-mark { width: 112px; height: 112px; } .ls-dot { width: 34px; height: 34px; left: calc(50% - 17px + var(--x) * 19px); top: calc(50% - 17px + var(--y) * 19px); } .ls-name { font-size: 36px; } }
+  @media (prefers-reduced-motion: reduce) { #lSplash.run .ls-dot { animation: lsIn .3s forwards; } #lSplash.run .ls-mark { animation: none; } }
   `;
   document.head.appendChild(css); document.body.prepend(el);
 
-  /* ---- sound: all synthesised, nothing to download ---- */
+  /* ---- sound design for intro A (synthesised, nothing to download) ---- */
   let ac = null;
-  const sound = () => {
-    if (muted) return;
+  function sound() {
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    const go = () => {
-      const t0 = ac.currentTime + .03, out = ac.createGain(); out.gain.value = .55; out.connect(ac.destination);
-      const noise = (at, dur, f0, f1, vol) => { const n = ac.sampleRate * dur, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; f.type = "bandpass"; f.Q.value = 1.2;
-        f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + dur * .6); g.gain.exponentialRampToValueAtTime(.001, at + dur);
-        s.connect(f).connect(g).connect(out); s.start(at); s.stop(at + dur); };
-      const tone = (at, fr, dur, vol, type = "sine", slide) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(fr, at); if (slide) o.frequency.exponentialRampToValueAtTime(slide, at + dur);
-        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.001, at + dur); o.connect(g).connect(out); o.start(at); o.stop(at + dur + .02); };
-      noise(t0, .55, 300, 4200, .35);                                   // whoosh in
-      [659, 784, 988, 1175].forEach((f, i) => { const at = t0 + .42 + i * .07; tone(at, f, .35, .22, "triangle"); tone(at, f * 2, .2, .05); }); // dots land
-      tone(t0 + .84, 110, .7, .5, "sine", 42);                          // soft boom
-      [1568, 2093, 2637, 3136].forEach((f, i) => tone(t0 + .86 + i * .045, f, 1.1, .07));       // chime
-      noise(t0 + 1.0, .9, 2500, 9000, .06);                             // shimmer
-      [523, 659, 784].forEach(f => tone(t0 + 1.05, f, 1.6, .06, "sine"));                        // soft chord under the name
-      noise(t0 + 2.35, .5, 5000, 400, .18);                             // whoosh out
-    };
-    if (ac.state === "running") go(); else ac.resume().then(() => ac.state === "running" && go()).catch(() => {});
-  };
-  sound();
+    const AS = navigator.audioSession; let back = null; // obey the silent switch like all game sounds, then give the session back to the voices
+    try { if (AS && AS.type !== "ambient") { back = AS.type; AS.type = "ambient"; setTimeout(() => { try { if (AS.type === "ambient") AS.type = back; } catch (e) {} }, 4200); } } catch (e) {}
+    const R = Math.random, N = m => 440 * Math.pow(2, (m - 69) / 12);
+    const out = ac.createGain(); out.gain.value = .9; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; out.connect(comp); comp.connect(ac.destination);
+    const verb = ac.createConvolver(); { const n = ac.sampleRate * 2.6, b = ac.createBuffer(2, n, ac.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / n, 2.8); } verb.buffer = b; }
+    const vg = ac.createGain(); vg.gain.value = .3; verb.connect(vg); vg.connect(out);
+    const nb = (() => { const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = R() * 2 - 1; return b; })();
+    const bus = (wet, pan) => { const g = ac.createGain(); let n = g; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; } n.connect(out); if (wet) { const s = ac.createGain(); s.gain.value = wet; n.connect(s); s.connect(verb); } return g; };
+    const tone = (t, f, d, v, type = "sine", to, wet = .3, pan = 0, lp = 8000) => { const o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d * .9);
+      fl.type = "lowpass"; fl.frequency.value = lp; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(fl); fl.connect(g); g.connect(bus(wet, pan)); o.start(t); o.stop(t + d + .05); };
+    const sw = (t, d, f0, f1, v, { q = 1.4, att = .5, wet = .25, pan = 0, pan1 = null, type = "bandpass" } = {}) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * att); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g);
+      let n = g; if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.setValueAtTime(pan, t); if (pan1 != null) p.pan.linearRampToValueAtTime(pan1, t + d); g.connect(p); n = p; } n.connect(out); if (wet) { const w = ac.createGain(); w.gain.value = wet; n.connect(w); w.connect(verb); } s.start(t, R() * 1.5); s.stop(t + d); };
+    const boom = (t, v, f) => { tone(t, f, 1.1, v, "sine", 32, .05); tone(t, f * 2, .25, v * .35, "triangle", f * .6, .05, 0, 1200); sw(t, .35, 3000, 200, v * .35, { type: "lowpass", q: .7, att: .02, wet: .3 }); };
+    const bell = (t, f, d, v, pan = 0) => [[1, 1], [2.76, .32], [5.4, .1], [8.9, .04]].forEach(([m, a], i) => tone(t, f * m, d / (1 + i * .8), v * a, "sine", 0, .5, pan, 14000));
+    const go = () => { const t = ac.currentTime + .06;
+      D.forEach(([c, x], i) => { const at = t + i * .11; sw(at, .5, 500, 5000, .22, { att: .85, pan: x * .9, pan1: x * .2, q: 2 }); tone(at + .38, N(76 + [0, 3, 7, 12][i]), .45, .16, "triangle", 0, .35, x * .4, 5000); });
+      sw(t + .35, .5, 1500, 12000, .18, { type: "highpass", att: .97, q: .5, wet: .4 });
+      boom(t + .85, 1, 95); bell(t + .86, N(88), 1.6, .1); bell(t + .9, N(95), 1.6, .06, .3); [64, 67, 71, 76].forEach(m => tone(t + .86, N(m), 1.8, .05, "sine", 0, .7));
+      sw(t + .88, 1.2, 4000, 12000, .07, { att: .1, q: .8, wet: .6 });
+      [..."Lailish"].forEach((_, i) => tone(t + 1.15 + i * .06, N(96 + (i % 3) * 2), .06, .05, "square", 0, .15, (i - 3) / 4, 6000));
+      sw(t + 2.45, .55, 300, 7000, .4, { att: .8, q: 1 }); tone(t + 2.95, 60, .6, .5, "sine", 30, .1); sw(t + 2.95, .6, 6000, 300, .15, { att: .05 }); };
+    try { const b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(0); } catch (e) {} // iPhone unlock
+    if (ac.state === "running") go(); else { let ok = false; const g2 = () => { if (!ok && ac.state === "running") { ok = true; go(); } };
+      ac.resume().then(g2).catch(() => {}); ac.onstatechange = g2; }
+  }
 
-  let done = false;
-  const end = () => { if (done) return; done = true; el.classList.add("out"); setTimeout(() => { el.remove(); css.remove(); try { ac && ac.close(); } catch (e) {} }, 750); };
-  setTimeout(() => el.querySelector(".ls-name").classList.add("shine"), 2000);
-  setTimeout(end, reduce ? 900 : 2700);
-  el.addEventListener("pointerdown", end);
+  let done = false, started = false;
+  const end = () => { if (done) return; done = true; el.classList.add("out"); setTimeout(() => { el.remove(); css.remove(); try { ac && ac.close(); } catch (e) {} }, 650); };
+  const start = (audio) => { if (started) return; started = true; if (audio) sound(); requestAnimationFrame(() => el.classList.add("run")); setTimeout(end, reduce ? 1400 : 3000); };
+  // iPhone counts only touchend / pointerup / click as permission for sound (not pointerdown)
+  let t0 = 0; const tap = () => { if (!started) { t0 = Date.now(); start(withSound); } else if (Date.now() - t0 > 700) end(); }; // one tap fires both pointerup and click
+  el.addEventListener("pointerup", tap); el.addEventListener("click", tap);
+  if (!withSound) start(false); // no sound wanted: no need to wait for a tap
   window.LAILISH_SPLASH = { end };
 })();

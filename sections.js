@@ -330,3 +330,23 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     bar.before(f); return true; };
   if (!fade()) { let n = 0; const t = setInterval(() => { if (fade() || ++n > 40) clearInterval(t); }, 250); }
 })();
+
+/* Lana 12-18 13:53: «дублі прибери і організуй в одному місці»: one menu row per page */
+(function () {
+  const A = window.APP; if (!A || !A.NAV) return;
+  const GONE = ["reading~listen", "reading~games", "account", "start", "notes"];
+  try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) {
+    const r = g[1][i]; if (GONE.includes(r[0])) g[1].splice(i, 1);
+    else if (r[0] === "reading") { r[2] = "Читання й слухання"; r[3] = "історії, казки, світи ігор: читай або слухай"; } } })); } catch (e) {}
+  try { Object.values(A.HUBS || {}).forEach(l => { for (let i = l.length - 1; i >= 0; i--) { const k = String(l[i][0]);
+    if (GONE.includes(k)) l.splice(i, 1); else if (k === "reading") l[i][1] = "📖 Читання й слухання"; } }); } catch (e) {}
+  try { A.NAV.GROUP_OF["reading~listen"] = A.NAV.GROUP_OF["reading~games"] = A.NAV.GROUP_OF.reading; } catch (e) {}
+  // «Як почати» lives in «Довідка»: tour button at the top of the help page
+  const tourBtn = () => { if (!/^#help/.test(location.hash) || document.getElementById("hcTour")) return;
+    const v = document.getElementById("view"); if (!v || !A.tour) return; const h = v.querySelector(":scope > h1.page-h, :scope > h1, .hc-wrap"); if (!h) return;
+    const d = document.createElement("div"); d.id = "hcTour"; d.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px";
+    d.innerHTML = `<button class="btn accent" type="button">▶ Екскурсія по додатку</button><button class="btn ghost" type="button" data-go="start">❓ Як почати</button>`;
+    d.firstChild.onclick = () => A.tour(); if (h.matches(".hc-wrap")) h.before(d); else h.after(d); };
+  window.addEventListener("hashchange", () => setTimeout(tourBtn, 400));
+  new MutationObserver(() => tourBtn()).observe(document.getElementById("view") || document.body, { childList: true });
+})();
