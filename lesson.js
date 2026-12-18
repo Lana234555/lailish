@@ -69,24 +69,48 @@
   const noHear = () => { try { return +(localStorage.getItem("lana-nohear-until") || 0) > Date.now(); } catch (e) { return false; } };
   window.lailishNoHear = noHear; // other screens can skip their listening steps too
   const laterStep = () => { const H = S().hearLater || []; if (!H.length || noHear()) return null; const h = H[0]; return { k: "order", hear: 1, later: 1, h: "🎧 Відкладене слухання", tiles: shuffle(String(h.a).replace(/[.!?]+$/, "").split(/\s+/)), a: String(h.a).replace(/[.!?]+$/, ""), say: h.say || h.a }; };
+  const ruleEn = l => { if (!/[A-Za-z]/.test(l)) return ""; let t = l.replace(/\([^)]*\)/g, " ").replace(/«[^»]*»/g, " ").replace(/[\u0400-\u04FFʼ]+[\u0400-\u04FFʼ'\-]*/g, " ").replace(/\s*(→|—|·)\s*/g, ". ").replace(/\s*\/\s*/g, ", ").replace(/[+]/g, " ").replace(/\s+/g, " ").replace(/(\s*[.,]\s*){2,}/g, ". ").replace(/([?!])\./g, "$1").replace(/^[\s.,]+|[\s,]+$/g, ""); return /[A-Za-z]{2}|\bI\b/.test(t) ? t : ""; };
+  // Lana 12-18: lesson = words → rule of the topic → grammar practice → everything mixed
+  function ruleSteps(unit, again) {
+    const rows = (unit.grammar || []).filter(r => r && r[0] && r[1]).map(([t, x]) => [String(t).replace(/<[^>]*>/g, ""), String(x).split(/<br\s*\/?>/i).map(l => l.replace(/<[^>]*>/g, "").trim()).filter(Boolean)]);
+    if (!rows.length) return [];
+    const en = ruleEn;
+    const card = (rs, k, n) => ({ k: "card", intro: 1, rule: { rows: rs, k, n, again }, en: "", uk: "", sec: "rule", say: rs.flatMap(r => r[1].map(en)).filter(Boolean).slice(0, 3).join(". ") });
+    if (again) return [card(rows.slice(0, 4), 1, 1)];
+    const cs = []; for (let i = 0; i < rows.length && cs.length < 3; i += 2) cs.push(rows.slice(i, i + 2));
+    return cs.map((rs, k) => card(rs, k + 1, cs.length));
+  }
+  function drillSteps(unit) {
+    const out = [], ex = unit.ex || [];
+    ex.filter(x => x.t === "gap").forEach(x => out.push(...gapSteps(x)));
+    ex.filter(x => x.t === "choice").forEach(x => (x.items || []).slice(0, 3).forEach(([q, o, a]) => out.push({ k: "choice", q: q || x.q, h: x.q, o, a: o[a], say: q && q.includes("_") ? q.replace(/_{2,}/, o[a]) : "" })));
+    ex.filter(x => x.t === "order").forEach(x => (x.items || []).filter(([sc]) => sc.includes(" / ")).slice(0, 2).forEach(([sc, ans]) => out.push({ k: "order", tiles: shuffle(sc.split(" / ").map(unbr).filter(Boolean)), a: unbr(ans), say: unbr(ans) })));
+    try { const D = window.DRILL; if (D) {
+      const ts = D.has(unit.id) ? D.tasksFor(unit, 99) : [], take = (key, n, h) => { const t = ts.find(x => x.key === key); if (t) t.items().slice(0, n).forEach(it => out.push({ k: "choice", q: it.q, h, o: shuffle(it.o), a: it.o[it.a], say: it.say })); };
+      take("d-pick0", 2, "Правильно чи помилка?"); take("d-form0", 3, "Заперечення і питання");
+      if (!ts.length) { const ap = (D.autoPick(unit)[0] || { items: () => [] }).items().slice(0, 3); ap.forEach(it => out.push({ k: "choice", q: it.q, h: "Правильно чи помилка?", o: shuffle(it.o), a: it.o[it.a], say: it.say })); }
+    } } catch (e) {}
+    const kinds = ["gap", "choice", "order"], pick = [], seen = new Set();
+    // keep a mix of kinds when trimming: take round-robin from each kind
+    const by = kinds.map(k => out.filter(x => x.k === k)); for (let r = 0; pick.length < 8 && by.some(b => b[r]); r++) by.forEach(b => { if (b[r] && pick.length < 8 && !seen.has(b[r])) { seen.add(b[r]); pick.push(b[r]); } });
+    return pick.map(x => Object.assign(x, { sec: "drill" }));
+  }
   function build(unit) {
-    const ex = unit.ex || [], steps = [];
-    steps.push(...wordSteps(unit));
-    const m = ex.find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) steps.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5) });
-    ex.filter(x => x.t === "gap").forEach(x => steps.push(...gapSteps(x)));
-    ex.filter(x => x.t === "choice").forEach(x => (x.items || []).slice(0, 3).forEach(([q, o, a]) => steps.push({ k: "choice", q: q || x.q, h: x.q, o, a: o[a], say: q && q.includes("_") ? q.replace(/_{2,}/, o[a]) : "" })));
-    ex.filter(x => x.t === "order").forEach(x => (x.items || []).filter(([sc]) => sc.includes(" / ")).slice(0, 2).forEach(([sc, ans]) => steps.push({ k: "order", tiles: shuffle(sc.split(" / ").map(unbr).filter(Boolean)), a: unbr(ans), say: unbr(ans) })));
-    (unit.test || []).forEach(([q, o, a]) => steps.push({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
+    const U0 = (S().units || {})[unit.id] || null, fresh = !U0 || U0.best == null;
+    const words = wordSteps(unit).map(x => Object.assign(x, { sec: "words" }));
+    const m = (unit.ex || []).find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) words.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5), sec: "words" });
+    const rules = ruleSteps(unit, !fresh), drills = drillSteps(unit);
+    const mix = (unit.test || []).slice(0, 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
+    try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; phItems(f ? f.level.id : "A1", ps).forEach((it, j) => mix.splice(Math.min(j * 3, mix.length), 0, { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" })); } catch (e) {}
     // Lana 12-17: listening: a phrase plays, she builds it from words or types it
-    const seen = new Set(), sents = steps.map(x => x.k === "order" ? x.a : x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t)).map(t => unbr(t)).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
-    const out = steps.slice(0, 16);
-    try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; phItems(f ? f.level.id : "A1", ps).forEach((it, j) => out.splice(Math.min(4 + j * 5, out.length), 0, { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" })); } catch (e) {}
-    if (sents[0]) out.splice(Math.min(6, out.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
-    if (sents[1]) out.splice(Math.min(12, out.length), 0, { k: "type", a: sents[1], say: sents[1] });
-    const res = out.slice(0, 18); { const lt = laterStep(); if (lt) res.splice(Math.min(3, res.length), 0, lt); }
+    const seen = new Set(), sents = [...drills, ...mix].map(x => x.k === "order" ? x.a : x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t)).map(t => unbr(t)).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
+    if (sents[0]) mix.splice(Math.min(2, mix.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
+    if (sents[1]) mix.push({ k: "type", a: sents[1], say: sents[1] });
+    { const lt = laterStep(); if (lt) mix.splice(Math.min(1, mix.length), 0, lt); }
+    mix.forEach(x => { x.sec = "mix"; });
     // first-time-user test 12-18: a never-seen topic starts with «look and listen» cards of the words it will ask, then the quiz
-    try { const U = (S().units || {})[unit.id]; if (!U || U.best == null) { const ws = res.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 3); res.unshift(...ws.map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en }))); } } catch (e) {}
-    return res;
+    const intro = fresh ? words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 3).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words" })) : [];
+    return [...intro, ...words, ...rules, ...drills, ...mix];
   }
 
   /* ---------- Lailish look: night houses that light up ---------- */
@@ -106,6 +130,7 @@
   }
   const LAMP = on => `<i class="lm${on ? " on" : ""}"><b></b></i>`;
   const ASK = { type: ["Listen and type it!", "Послухай і напиши"], card: ["Do you know this one?", "Знаєш це слово?"], word: ["What does it mean?", "Що означає?"], wordrev: ["How do you say it?", "Як сказати англійською?"], choice: ["Pick the right one!", "Обери відповідь"], gap: ["Fill the gaps!", "Заповни пропуски"], order: ["Build the sentence!", "Склади речення"], match: ["Find the pairs!", "Знайди пари"] };
+  const SEC = { words: "① Нові слова", rule: "② Правило", drill: "③ Відпрацювання", mix: "④ Усе разом" };
   const HAPPY = [["Nice one!", "Влучно!"], ["Yes! The window is lit!", "Так! Вікно засвітилось!"], ["Great job!", "Чудово!"], ["You got it!", "Саме так!"], ["Perfect!", "Ідеально!"]];
   const OOPS = [["Almost! Look:", "Майже! Дивись:"], ["Not this time. Here it is:", "Цього разу ні. Ось як:"]];
 
@@ -203,20 +228,22 @@
     const hearBox = t => `<div class="ls-card ls-hearbox"><button class="ls-hear" data-say="${esc(t)}" aria-label="Послухати ще раз">${spk()}</button><button class="ls-slow" data-slow="${esc(t)}" type="button">🐢 Повільно</button></div><button class="ls-hskip" data-hskip type="button">🔇 Не можу зараз слухати</button>`;
     if (s.k === "type") body = `${hearBox(s.say)}<input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши, що почула" aria-label="Напиши, що почула">`;
     if (s.k === "order") { L.line = []; body = `${s.hear ? hearBox(s.say) : ""}<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
-    if (s.k === "card") body = `<div class="ls-card ls-wcard">${s.pic ? `<div class="ls-wpic">${s.pic}</div>` : ""}<button class="ls-hear" data-say="${esc(s.say || s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div>${s.ipa ? `<div class="ls-ipa">${esc(s.ipa)}</div>` : ""}<button class="ls-reveal tuk" type="button">${esc(s.uk || "переклад ще не додано")}</button><small class="ls-rhint">торкнись, щоб побачити переклад</small>${s.ex ? `<div class="ls-ex">${esc(s.ex)}</div>` : ""}</div>`;
+    if (s.k === "card" && s.rule) { label = s.rule.again ? "Пригадай правило теми" : "Правило теми" + (s.rule.n > 1 ? ` · ${s.rule.k}/${s.rule.n}` : "");
+      body = `<div class="ls-card ls-rule"><div class="ls-rh">📘 ${s.rule.again ? "Пригадай правило" : "Правило"}${s.rule.n > 1 ? ` <small>${s.rule.k}/${s.rule.n}</small>` : ""}</div>${s.rule.rows.map(([t, ls]) => `<div class="ls-rrow"><b>${esc(t)}</b>${ls.map(l => { const e = ruleEn(l); return `<div class="ls-rl">${e ? `<button class="ls-hear xs" data-say="${esc(e)}" aria-label="Послухати">${spk()}</button>` : ""}<span>${esc(l)}</span></div>`; }).join("")}</div>`).join("")}</div>`; }
+    else if (s.k === "card") body = `<div class="ls-card ls-wcard">${s.pic ? `<div class="ls-wpic">${s.pic}</div>` : ""}<button class="ls-hear" data-say="${esc(s.say || s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div>${s.ipa ? `<div class="ls-ipa">${esc(s.ipa)}</div>` : ""}<button class="ls-reveal tuk" type="button">${esc(s.uk || "переклад ще не додано")}</button><small class="ls-rhint">торкнись, щоб побачити переклад</small>${s.ex ? `<div class="ls-ex">${esc(s.ex)}</div>` : ""}</div>`;
     if (s.k === "match") { L.m = { l: null, r: null, ok: 0 }; const R = shuffle(s.pairs.map((p, j) => [p[1], j]));
       body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
-    const again = L.i >= L.steps.length, ask = s.intro ? ["A new word! Look and listen.", "Нове слово! Подивись і послухай."] : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice); L.askB = [again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1])];
+    const again = L.i >= L.steps.length, ask = s.rule ? ["Here is the rule. Read and listen!", "Правило теми. Прочитай і послухай"] : s.intro ? ["A new word! Look and listen.", "Нове слово! Подивись і послухай."] : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice); L.askB = [again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1])];
     o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span>${topicUnit() ? `<button class="ls-snd ls-help" data-lhelp aria-label="Не пам'ятаю тему">?</button>` : ""}<button class="ls-snd" data-lsnd aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔈"}</button></div>
-      <div class="ls-body">${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}">${L.guest.hero ? `<img src="heroes/${esc(L.guest.hero)}-0.webp" alt="" onerror="this.remove()">` : ""}<b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)} ${esc(again ? "One more time!" : ask[0])}</b><span class="tuk">${esc(L.guest.uk)} ${esc(label || ask[1])}</span></div></div>` : bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
+      <div class="ls-body">${s.sec && SEC[s.sec] ? `<div class="ls-secp sp-${s.sec}">${SEC[s.sec]}</div>` : ""}${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}">${L.guest.hero ? `<img src="heroes/${esc(L.guest.hero)}-0.webp" alt="" onerror="this.remove()">` : ""}<b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)} ${esc(again ? "One more time!" : ask[0])}</b><span class="tuk">${esc(L.guest.uk)} ${esc(label || ask[1])}</span></div></div>` : bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
-    const lineMe = again ? "One more time!" : L.lastK !== s.k ? ask[0] : ""; L.lastK = s.k;
+    const kk = s.k + (s.rule ? "r" : s.sec === "drill" ? "d" : ""), lineMe = again ? "One more time!" : L.lastK !== kk ? ask[0] : ""; L.lastK = kk;
     if (L.i === 0 && L.guest && !L.greeted) { L.greeted = 1; const g = L.guest; setTimeout(() => greet(g, s.k === "word" ? s.en : lineMe), 300); }
     else if (s.k === "type" || s.hear) setTimeout(async () => { if (lineMe) await lead(lineMe); if (L && cur() === s) say(s.say); }, 250);
     else if (s.k === "word") setTimeout(() => lead(s.en), 250);
     else if (lineMe) setTimeout(() => lead(lineMe), 250);
     if (s.k === "match") o.querySelector(".ls-foot").innerHTML = `<p class="ls-tip">Торкнись слова, потім його пару</p>`;
-    if (s.k === "card" && s.intro) o.querySelector(".ls-foot").innerHTML = `<button class="ls-check" data-lcard="1"><span>Далі →</span></button>`;
+    if (s.k === "card" && s.intro) o.querySelector(".ls-foot").innerHTML = `<button class="ls-check" data-lcard="1"><span>${s.rule ? (s.rule.k < s.rule.n ? "Далі →" : "Зрозуміло, до вправ →") : "Далі →"}</span></button>`;
     else if (s.k === "card") o.querySelector(".ls-foot").innerHTML = `<div class="ls-two"><button class="ls-ghost" data-lcard="0"><span>Ще не знаю</span></button><button class="ls-check" data-lcard="1"><span>Знаю</span></button></div>`;
   }
   const spk = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
@@ -605,6 +632,14 @@
   .ls-hear::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(125,211,252,.5); opacity: 0; }
   .ls-hear.pulse::after { animation: ring .9s ease-out; } @keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
   .ls-hear.sm { width: 42px; height: 42px; } .ls-hear.sm svg { width: 19px; height: 19px; }
+  .ls-hear.xs { width: 30px; height: 30px; box-shadow: none; } .ls-hear.xs svg { width: 15px; height: 15px; }
+  .ls-secp { align-self: flex-start; width: fit-content; max-width: 100%; min-height: 0; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: 5px 11px; border-radius: 999px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); }
+  .ls-secp.sp-words { color: #7dd3fc; } .ls-secp.sp-rule { color: #ffd60a; } .ls-secp.sp-drill { color: #ff8a1a; } .ls-secp.sp-mix { color: #5eead4; }
+  .ls-rule { display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: left; border-color: rgba(255,214,10,.35); }
+  .ls-rh { font-weight: 800; font-size: 18px; color: #ffd60a; } .ls-rh small { font-weight: 600; color: rgba(255,255,255,.6); font-size: 13px; margin-left: 6px; }
+  .ls-rrow { align-self: stretch; text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+  .ls-rrow > b { font-size: 15px; color: #fff; }
+  .ls-rl { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 1.4; color: rgba(255,255,255,.92); } .ls-rl span { flex: 1; }
   .ls-q { flex-direction: row; align-items: center; gap: 12px; font-size: 20px; line-height: 1.45; }
   .ls-q span { flex: 1; }
   .ls-blank { display: inline-block; width: 54px; height: 1em; border-bottom: 2px dashed var(--lc); margin: 0 4px; vertical-align: -3px; }
