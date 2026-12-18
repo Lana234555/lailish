@@ -9,15 +9,30 @@
   const HERO = { nova: [1.05, "a", 1], mira: [.9, "a", 1.03], sol: [.92, "a", .97], kai: [1, "a", 1], leo: [1.12, "a", 1.12], bea: [.9, "a", 1.1], tom: [1.04, "b", 1.03], zara: [1.1, "a", .93], pip: [.9, "b", .88], lumi: [1.05, "b", 1.07], li: [1.05, "a", 1.15] };
   const base = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, "") + "kokoro/";
   let w = null, state = "off", readyP = null, seq = 0, gen = 0, ctx = null, src = null; const wait = {}, cache = new Map();
-  function start() {
+  /* Lana 12-18: the heroes' own lines (greetings, cheers, comments) are pre-recorded in their live voices (lines.json),
+     so they play at once on every device, also on an iPhone that cannot make the voice itself */
+  let LINES = null, linesP = null;
+  const norm = t => String(t || "").replace(/\s+/g, " ").trim().toLowerCase();
+  const cfetch = async u => { try { const c = await caches.open("lailish-voices-v1"); let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } return r; } catch (e) { return fetch(u); } };
+  const loadLines = () => linesP || (linesP = cfetch(base + "lines.json").then(r => r.ok ? r.json() : null).then(j => (LINES = j)).catch(() => null));
+  // Lana 12-18: voices download only after she agrees in the popup (or did before); iPhones get the recorded lines only (they cannot make the voice)
+  const okKey = "lana-voices-dl", got = () => { try { return localStorage.getItem(okKey) === "1"; } catch (e) { return false; } };
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
+  const failKey = "lana-kokoro-fail";
+  const failedHere = () => { try { return Date.now() - (+localStorage.getItem(failKey) || 0) < 3 * 864e5; } catch (e) { return false; } };
+  const markFail = () => { try { localStorage.setItem(failKey, String(Date.now())); } catch (e) {} };
+  function start(force) {
     if (readyP) return readyP;
+    if (!force && !got()) return Promise.resolve(false);
+    loadLines();
+    if (failedHere() || ios) { state = "fail"; return (readyP = Promise.resolve(false)); } // this device could not make the voice recently: only the recorded lines
     readyP = new Promise(res => {
       try { w = new Worker(base + "worker.js"); } catch (e) { state = "fail"; res(false); return; }
       state = "loading";
       w.onmessage = e => { const d = e.data;
         if (d.type === "ready") { // warm-up: a device that cannot make one short phrase in 20 s keeps its old voice, so nobody waits
           state = "ready"; const t0 = performance.now();
-          synth("Hi.", "li", 1).then(a => { const ms = performance.now() - t0; if (!a || !a.length || ms > 20000) { state = "fail"; window.KOKORO_ERR = window.KOKORO_ERR || "slow " + Math.round(ms); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: (a && a.length ? "цей пристрій створював фразу " + Math.round(ms / 1000) + " с" : "фразу не створено: " + (window.KOKORO_ERR || "без відповіді")) })); res(false); }
+          synth("Hi.", "li", 1).then(a => { const ms = performance.now() - t0; if (!a || !a.length || ms > 20000) { state = "fail"; markFail(); window.KOKORO_ERR = window.KOKORO_ERR || "slow " + Math.round(ms); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: (a && a.length ? "цей пристрій створював фразу " + Math.round(ms / 1000) + " с" : "фразу не створено: " + (window.KOKORO_ERR || "без відповіді")) })); res(false); }
             else { window.KOKORO_MS = Math.round(ms); res(true); document.dispatchEvent(new CustomEvent("kokoro-ready")); } }); }
         else if (d.type === "error") { state = "fail"; window.KOKORO_ERR = d.msg; res(false); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: d.msg })); }
         else if (d.type === "progress") document.dispatchEvent(new CustomEvent("kokoro-progress", { detail: d.done / d.parts }));
@@ -62,6 +77,19 @@
         const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
     });
   }
+  function playUrl(u, my) {
+    return new Promise(res => {
+      try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.playbackRate = el.defaultPlaybackRate = 1;
+        const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000); } catch (e) { res(false); }
+    });
+  }
+  // a recorded line of this hero → true when it played
+  async function line(text, hero) {
+    hero = heroOf(hero); if (!LINES) { await Promise.race([loadLines(), new Promise(r => setTimeout(r, 150))]); if (!LINES) return false; }
+    const b = LINES[hero] && LINES[hero][norm(text)]; if (!b) return false;
+    const my = ++gen; stopSrc(); return playUrl("data:audio/mpeg;base64," + b, my);
+  }
+  const hasLine = (text, hero) => !!(LINES && LINES[heroOf(hero)] && LINES[heroOf(hero)][norm(text)]);
   // sentences: generate the next one while the current one plays
   const sentences = t => (String(t).match(/[^.!?…]+[.!?…]+["”']?|\S[^.!?…]*$/g) || [t]).map(s => s.trim()).filter(Boolean).flatMap(s => s.length > 300 ? s.split(/(?<=[,;:])\s+/) : [s]);
   async function say(text, hero, rate = 1) {
@@ -83,5 +111,39 @@
   // unlock audio on the first tap (phones only play sound after a touch)
   const unlock = () => { try { el.src = URL.createObjectURL(wav(new Float32Array(2400))); const p = el.play(); p && p.catch && p.catch(() => {}); } catch (e) {} };
   document.addEventListener("pointerdown", function un() { document.removeEventListener("pointerdown", un, true); unlock(); }, true);
-  window.KOKORO = { prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
+  /* ---------- popup «Завантажити голоси героїв» ---------- */
+  function popup() {
+    if (got() || document.getElementById("vdl")) return;
+    try { if (Date.now() - (+localStorage.getItem("lana-voices-later") || 0) < 864e5) return; } catch (e) {}
+    const d = document.createElement("div"); d.id = "vdl"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Живі голоси героїв");
+    d.innerHTML = `<style>#vdl{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:min(92vw,420px);padding:16px 16px 14px;border-radius:22px;
+      background:rgba(26,23,50,.82);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);border:1px solid rgba(255,255,255,.18);color:#fff;font:15px/1.45 Nunito,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+      #vdl b{display:block;font-size:17px;margin-bottom:4px}#vdl p{margin:0 0 12px;color:rgba(255,255,255,.82)}#vdl .r{display:flex;gap:8px}
+      #vdl button{font:inherit;font-weight:800;min-height:44px;border-radius:999px;border:0;padding:0 18px;cursor:pointer}#vdl .y{flex:1;background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff}#vdl .n{background:rgba(255,255,255,.12);color:#fff}
+      #vdl .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden;margin:4px 0 6px}#vdl .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#ec4899);transition:width .3s}
+      @media(min-width:721px){#vdl{bottom:24px}}</style>
+      <b>Живі голоси героїв</b><p>Завантаж голоси всіх 11 героїв один раз (${ios ? "близько 21 МБ" : "близько 145 МБ"}), і вони звучатимуть живо й однаково, також без інтернету.</p>
+      <div class="r"><button class="y" type="button">Завантажити</button><button class="n" type="button">Пізніше</button></div>`;
+    document.body.appendChild(d);
+    // never on top of another step (name, tour, splash): wait until the screen is free
+    { const r = d.getBoundingClientRect(), pts = [[.08, .1], [.92, .1], [.5, .5], [.08, .9], [.92, .9]];
+      if (pts.some(([x, y]) => { const h = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return !h || !d.contains(h); })) { d.remove(); setTimeout(popup, 6000); return; } }
+    d.querySelector(".n").onclick = () => { try { localStorage.setItem("lana-voices-later", String(Date.now())); } catch (e) {} d.remove(); };
+    d.querySelector(".y").onclick = async () => {
+      try { localStorage.setItem(okKey, "1"); } catch (e) {} unlock();
+      d.querySelector(".r").outerHTML = `<div class="bar"><i></i></div><small class="st">Завантажую…</small>`;
+      const bar = d.querySelector(".bar i"), st = d.querySelector(".st"); let lp = 0, mp = ios ? 1 : 0;
+      const show = () => { bar.style.width = Math.round((lp * (ios ? 1 : .15) + mp * (ios ? 0 : .85)) * 100) + "%"; };
+      document.addEventListener("kokoro-progress", e => { mp = e.detail; show(); });
+      const L = loadLines().then(() => { lp = 1; show(); }); const M = start(true);
+      await L; await M; lp = 1; mp = 1; show();
+      st.textContent = LINES ? "Готово! Голоси героїв на пристрої." : "Не вдалося завантажити. Спробуй пізніше.";
+      if (!LINES) try { localStorage.removeItem(okKey); } catch (e) {}
+      setTimeout(() => d.remove(), 2500);
+    };
+  }
+  const later = () => setTimeout(popup, 4000);
+  if (document.readyState === "complete") later(); else addEventListener("load", later);
+
+  window.KOKORO = { popup, line, hasLine, loadLines, prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
 })();
