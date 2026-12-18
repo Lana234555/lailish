@@ -648,7 +648,10 @@
     openHero() { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "hero"); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },
     heroDone(i, r, n) { const h = A.City.info().hero; if (!h) return null; const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist(); return { earn, all }; }
   };
-  A.GAME = { ext: EXT, tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };
+  /* streetlife.js (street events, missions of the day, phrase stars, level boss) plugs into the game through this */
+  const UI = { showPanel, closePanel, npcHead, walkTo, buddy, toast: t => toast(t), esc, LCOL, persist: () => persist(), st, panelOn: () => houseOpen || !!(panel && panel.classList.contains("on")), dist: () => DIST[curBlock], walking: () => !!player.walk, hud: () => hud, panel: () => panel,
+    distCenter: d => { const k = Object.keys(DIST).find(k => DIST[k] === d); if (!k) return null; const [i, j] = k.split(",").map(Number); return [(BR[i][0] + BR[i][1]) / 2, (BR[j][0] + BR[j][1]) / 2]; }, zoom: () => zoom };
+  A.GAME = { ui: UI, ext: EXT, tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };
   if (C.levels.some(l => "#" + l.id === location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
   A.L = Object.assign(A.L || {}, {});
 

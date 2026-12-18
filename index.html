@@ -648,6 +648,10 @@ html.app-paused *, html.app-paused *::before, html.app-paused *::after { animati
   document.addEventListener("keydown", e => { if (e.key === "Escape") set(false); });
 })();
 </script>
+<script src="voice.js"></script>
+<script src="kokoro.js"></script>
+<script>/* Lana 12-18: live hero voices load quietly in the background after the first tap (once; then the browser keeps them) */
+document.addEventListener("pointerdown", function kk() { document.removeEventListener("pointerdown", kk, true); setTimeout(() => { try { window.KOKORO && KOKORO.start(); } catch (e) {} }, 2500); }, true);</script>
 <script src="content.js"></script>
 <script src="more.js"></script>
 <script src="board-words.js"></script>
@@ -751,7 +755,11 @@ getSample();
 // Lana 12-17: on the PHONE the characters were silent (no Claude voice there, and phone voices have other names) → on phones the best English
 // voice of the phone itself is used (iPhone Samantha/Siri-type, Android Google voices), never the joke/robot ones (Fred, Zarvox, Bells…)
 window.isPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
-window.niceVoice = (idx = 0) => {
+// Lana 12-18: voice choice lives in voice.js (per language, best natural voices, no pitch tricks). Browser voices are allowed on phones and on her own site;
+// inside claude.ai on a computer only the Claude voice speaks.
+window.browserVoiceOK = () => { try { return !!window.LVOICE && "speechSynthesis" in window && (window.isPhone() || !(window.claude && claude.use)) && window.LVOICE.hasAny(); } catch (e) { return false; } };
+window.niceVoice = (idx = 0) => { try { if (window.claude && claude.use && !window.isPhone()) return null; return window.LVOICE ? window.LVOICE.pick("en", idx) : null; } catch (e) { return null; } };
+window.niceVoiceOld = (idx = 0) => {
   try { const phone = window.isPhone(); if (window.claude && claude.use && !phone) return null;
     const all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
     let vs = all.filter(v => /natural|neural|online|google|siri|samantha|daniel|karen|moira|serena|premium|enhanced|aria|jenny|sonia|libby|ava|evan|zoe/i.test(v.name));
@@ -792,8 +800,7 @@ async function speak(text) {
   const B = window.APP && window.APP.BUDDY; if (B && B.say) return B.say(text, false);
   try {
     if ("speechSynthesis" in window && speechSynthesis.getVoices) {
-      const v = window.niceVoice(0);
-      if (v) { const u = new SpeechSynthesisUtterance(text); u.lang = v.lang; u.rate = .92; u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); return; }
+      if (window.browserVoiceOK()) { window.LVOICE.browserSay(text, 0, 1); return; }
     }
   } catch (e) {}
   try { const L = window.APP && APP.L; if (L && L.sayOne) return L.sayOne(text); if (ttsCap === undefined) ttsCap = window.claude?.use ? await claude.use("tts") : null; if (ttsCap) await ttsCap.speak(text, { language: "en" }); } catch (e) {}
@@ -1479,6 +1486,7 @@ route = parseHash(); City.start(); render();
 <script src="drill.js"></script>
 <script src="tasks.js"></script>
 <script src="game.js"></script>
+<script src="streetlife.js"></script>
 <script src="econ.js"></script>
 <script src="hero3d.js"></script>
 <script src="mascots.js"></script>

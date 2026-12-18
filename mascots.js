@@ -149,7 +149,7 @@
   A.mascotVoice = () => voiceOf(getId());
   A.MASCOT = { id: () => getId(), list: () => M.map(m => ({ id: m.id, name: m.name })), name: () => (M.find(m => m.id === getId()) || {}).name || "Біп",
     svg: (cls = "robot") => { const m = M.find(x => x.id === getId()) || M[0]; return svgOf(m.svg ? m : M[0], cls, m.name); }, voice: () => voiceOf(getId()), tier: id => TIER[id] || 0 };
-  const say = id => { const [v, r, t] = voiceOf(id); if (L.sayOne) L.sayOne(t, v, r, true); else A.speak && A.speak(t); return t; };
+  const say = id => { const [v, r, t] = voiceOf(id); if (L.sayOne) L.sayOne(t, v, r, true, id); else A.speak && A.speak(t); return t; };
 
   // home: swap in the chosen character, give it a voice, let Lana drag it anywhere
   let POS = null; try { localStorage.removeItem("lana-mascot-pos"); } catch (e) {} // Lana: on every page load the character starts in its corner

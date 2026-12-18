@@ -32,25 +32,38 @@ let stopFlag = false;
 let sayGen = 0;
 const chunks = text => { const out = []; let cur = ""; (String(text).match(/[^.!?]+[.!?]+["”']?|\S[^.!?]*$/g) || [text]).forEach(s => { if ((cur + s).length > 1400 && cur) { out.push(cur.trim()); cur = ""; } cur += s; }); if (cur.trim()) out.push(cur.trim()); return out; };
 A.chunks = chunks;
-async function sayOne(text, voice, rate = 1, keep) {
-  if (!keep && A.MASCOT) { const v = A.MASCOT.voice(); voice = v[0]; rate = Math.min(1.4, Math.max(.7, rate * (v[1] || 1))); }
-  const my = ++sayGen; try { speechSynthesis.cancel(); } catch (e) {}
+async function sayOne(text, voice, rate = 1, keep, hero) {
+  if (!keep && A.MASCOT) { const v = A.MASCOT.voice(); voice = v[0]; rate = Math.min(1.4, Math.max(.7, rate * (v[1] || 1))); hero = A.MASCOT.id(); }
+  const my = ++sayGen; try { speechSynthesis.cancel(); } catch (e) {} try { window.KOKORO && KOKORO.stop(); } catch (e) {}
   if (window.isMuted && window.isMuted()) return false;
   // only the one who speaks moves its mouth: a scene/dialog line (keep) does not make the home buddy talk too
-  const T0 = !keep && A.BUDDY && A.BUDDY.talk; T0 && T0(true); try { return await sayOne0(text, voice, rate, my); } finally { if (my === sayGen && T0) T0(false); }
+  const T0 = !keep && A.BUDDY && A.BUDDY.talk; T0 && T0(true); try { return await (hero ? sayHero(text, voice, rate, my, hero) : sayOne0(text, voice, rate, my)); } finally { if (my === sayGen && T0) T0(false); }
 }
+/* Lana 12-18: every hero speaks in its OWN live voice (kokoro.js, on the device, same on phone and computer).
+   English parts → the hero's live voice; Ukrainian parts → a Ukrainian voice (sayOne0). Until the live voices have loaded,
+   or if they fail, the old way speaks. */
+const heroKey = id => { id = String(id || "").replace(/^3d-/, ""); const K = window.KOKORO; return K && K.heroes.includes(id) ? id : (K ? "li" : null); };
+const heroRate = id => { try { const h = A.HERO3D && A.HERO3D.get(String(id).replace(/^3d-/, "")); if (h && h.voice) return h.voice[1] || 1; const v = A.mascotVoice && String(id) === A.MASCOT.id() ? A.mascotVoice() : null; return (v && v[1]) || 1; } catch (e) { return 1; } };
+async function sayHero(text, voice, rate, my, hero) {
+  const K = window.KOKORO, hk = heroKey(hero);
+  if (!K || !K.ready() || !hk || !window.LVOICE) { K && K.start && K.start(); return sayOne0(text, voice, rate, my); }
+  const rel = Math.min(1.35, Math.max(.65, rate / heroRate(hero)));
+  for (const p of LVOICE.segs(text)) {
+    if (my !== sayGen) return false;
+    if (p.lang === "en") { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my); }
+    else await sayOne0(p.text, voice, rate, my);
+  }
+  return my === sayGen;
+}
+window.sayHero = (text, hero, rate = 1) => sayOne(text, null, rate * heroRate(hero), true, hero);
 async function sayOne0(text, voice, rate, my) {
   const t = await (window.isPhone && window.isPhone() ? Promise.race([tts(), new Promise(r => setTimeout(() => r(null), 2500))]) : tts());
-  if (t) { try { const parts = chunks(text); await t.speak(parts.length > 1 ? parts.map(p => ({ text: p, voice: voice || "buttery", language: "en", rate })) : text, { voice: voice || "buttery", language: "en", rate }); return true; } catch (e) { if (my !== sayGen || (e && /stop|interrupt|replac|cancel|busy/i.test(e.code || ""))) return false; } } // any other failure (e.g. on the phone) → the phone's own natural voice
+  if (t) { try { const parts = chunks(text); await t.speak(window.LVOICE ? window.LVOICE.lines(text, voice, rate) : parts.map(p => ({ text: p, voice: voice || "buttery", language: "en", rate })), { voice: voice || "buttery", rate }); return true; } catch (e) { if (my !== sayGen || (e && /stop|interrupt|replac|cancel|busy/i.test(e.code || ""))) return false; } } // any other failure (e.g. on the phone) → the phone's own natural voice
   if (my !== sayGen) return false;
-  return new Promise(res => {
-    try {
-      const idx = ["buttery", "airy", "glassy", "rounded"].indexOf(voice || "buttery"), nv = window.niceVoice && window.niceVoice(idx);
-      if (!nv) { window.noVoiceHint && window.noVoiceHint(); res(false); return; } // never a robot voice
-      const u = new SpeechSynthesisUtterance(text); u.lang = nv.lang; u.rate = .95 * rate; u.voice = nv; u.pitch = [1, 1.2, .85, 1.05][Math.max(0, idx)];
-      u.onend = () => res(true); u.onerror = () => res(false); speechSynthesis.speak(u);
-    } catch (e) { res(false); }
-  });
+  // Lana 12-18: each English / Ukrainian part in a natural voice of its own language, no pitch tricks (voice.js)
+  const idx = Math.max(0, ["buttery", "airy", "glassy", "rounded"].indexOf(voice || "buttery"));
+  if (!window.browserVoiceOK || !window.browserVoiceOK()) { window.noVoiceHint && window.noVoiceHint(); return false; } // never a robot voice
+  return window.LVOICE.browserSay(text, idx, rate);
 }
 let sayRun = 0;
 async function sayLines(lines, rate, onLine) {
@@ -64,7 +77,7 @@ async function sayLines(lines, rate, onLine) {
 }
 addEventListener("hashchange", () => { if (sayRun) stopVoice(); });
 A.isSaying = () => !stopFlag && sayRun > 0;
-async function stopVoice() { stopFlag = true; sayRun++; try { const t = await tts(); t && t.stop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} }
+async function stopVoice() { stopFlag = true; sayRun++; try { const t = await tts(); t && t.stop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} try { window.LVOICE && LVOICE.stopBrowser(); } catch (e) {} try { window.KOKORO && KOKORO.stop(); } catch (e) {} }
 
 /* ---------- Microphone: dictation capability, Web Speech as fallback ---------- */
 let D = null, micCb = null, rec = null;

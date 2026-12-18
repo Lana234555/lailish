@@ -107,11 +107,13 @@
   // Lana 12-17: other characters greet her in each topic, but her chosen character leads and talks the most
   const GUESTS = [["Ruby", "#f472b6"], ["Leo", "#60a5fa"], ["Grace", "#fbbf24"], ["Oscar", "#4ade80"], ["Ivy", "#c084fc"], ["Noah", "#fb923c"], ["Chloe", "#2dd4bf"], ["Henry", "#f87171"]];
   const VOICES = ["buttery", "airy", "glassy", "rounded"];
+  // Lana 12-18: the guest resident speaks in another hero's own live voice, never the same as her character
+  const guestHero = () => { let me = ""; try { me = String(A.MASCOT.id()).replace(/^3d-/, ""); } catch (e) {} const hs = ["sol", "bea", "tom", "mira", "kai", "zara", "pip", "lumi", "leo", "nova"].filter(h => h !== me); return hs[new Date().getDate() % hs.length]; };
   const guestVoice = () => { let v = "buttery"; try { v = A.MASCOT.voice()[0]; } catch (e) {} return VOICES[(VOICES.indexOf(v) + 2) % 4]; };
   function talkAnim(on) { const w = document.querySelector("#lsn .ls-who:not(.gst)"); if (w) w.classList.toggle("talk", on); }
   async function lead(text) { if (!text) return; talkAnim(true); try { await say(text); } catch (e) {} setTimeout(() => talkAnim(false), 1600); }
   async function greet(g, then) { const gw = document.querySelector("#lsn .ls-who.gst"); if (gw) gw.classList.add("talk");
-    try { if (!(window.isMuted && window.isMuted()) && window.sayOne) await window.sayOne(g.en, guestVoice(), 1, true); } catch (e) {}
+    try { if (!(window.isMuted && window.isMuted()) && window.sayOne) await window.sayOne(g.en, guestVoice(), 1, true, guestHero()); } catch (e) {}
     if (gw) gw.classList.remove("talk"); if (L && L.guest === g) lead(then); }
   function open(id) {
     const f = A.findUnit(id); if (!f) return;

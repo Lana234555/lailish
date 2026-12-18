@@ -19,10 +19,10 @@
   function browserSay(text, voice, rate) {
     return new Promise(res => {
       try {
-        const idx = Math.max(0, ["buttery", "airy", "glassy", "rounded"].indexOf(voice)), nv = window.niceVoice && window.niceVoice(idx);
-        if (!nv) { window.noVoiceHint && window.noVoiceHint(); res(); return; } // never a robot voice
-        speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = nv.lang; u.rate = .92 * rate; u.voice = nv; u.pitch = [1, 1.25, .85, 1.08][idx];
-        u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 800 + text.length * 110);
+        // Lana 12-18: English and Ukrainian parts each in a natural voice of their own language, no pitch tricks (voice.js)
+        const idx = Math.max(0, ["buttery", "airy", "glassy", "rounded"].indexOf(voice));
+        if (!window.browserVoiceOK || !window.browserVoiceOK()) { window.noVoiceHint && window.noVoiceHint(); res(); return; } // never a robot voice
+        window.LVOICE.browserSay(text, idx, rate).then(res, res);
       } catch (e) { res(); }
     });
   }
@@ -31,8 +31,9 @@
     const my = ++run; lastSpeak = Date.now(); if (!keep) queue.length = 0;
     const [voice, rate0] = A.MASCOT.voice(), rate = Math.min(1.4, Math.max(.75, (rate0 || 1) * .95));
     talk(true); if (bub !== false) bubble(bub || [text, ""]);
+    if (A.L && A.L.sayOne && window.KOKORO) { try { await A.L.sayOne(text, voice, rate, true, A.MASCOT.id()); } catch (e) {} if (my === run) talk(false); return; } // Lana 12-18: the hero's own live voice (live.js sayHero)
     const t = await (window.isPhone && window.isPhone() ? Promise.race([tts(), new Promise(r => setTimeout(() => r(null), 2500))]) : tts()); let done = false;
-    if (t) { try { const parts = A.chunks ? A.chunks(text) : [text]; await t.speak(parts.length > 1 ? parts.map(p => ({ text: p, voice, language: "en", rate })) : text, { voice, language: "en", rate }); done = true; } catch (e) { done = !!(e && /stop|interrupt|replac|cancel|busy/i.test(e.code || "")); } }
+    if (t) { try { const parts = A.chunks ? A.chunks(text) : [text]; await t.speak(window.LVOICE ? window.LVOICE.lines(text, voice, rate) : parts.map(p => ({ text: p, voice, language: "en", rate })), { voice, rate }); done = true; } catch (e) { done = !!(e && /stop|interrupt|replac|cancel|busy/i.test(e.code || "")); } }
     if (!done && my === run) await browserSay(text, voice, rate);
     if (my === run) talk(false);
   }

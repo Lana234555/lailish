@@ -32,7 +32,7 @@
   const heroSVG = id => `<svg class="robot rp-svg" viewBox="0 0 220 260" aria-label="${esc(H(id).name)}">${A.HERO3D ? A.HERO3D.flat(H(id)) : ""}</svg>`;
   const st = () => { const S = A.S; S.roleplay = S.roleplay || {}; return S.roleplay; };
   const L = () => A.L || {};
-  const say = (hero, text) => { const v = H(hero).voice || ["buttery", 1]; return L().sayOne ? L().sayOne(text, v[0], v[1] || 1, true) : Promise.resolve(); };
+  const say = (hero, text) => { const v = H(hero).voice || ["buttery", 1]; return L().sayOne ? L().sayOne(text, v[0], v[1] || 1, true, hero) : Promise.resolve(); };
   const myLv = () => { try { const l = A.gLevel && A.gLevel(); return LVS.includes(l) ? l : "A1"; } catch (e) { return "A1"; } };
   let curLv = null;
 

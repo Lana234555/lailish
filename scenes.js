@@ -92,7 +92,7 @@
   // each hero speaks in its own voice; if both heroes of a scene share a voice, the second one talks a bit slower/deeper so they never sound the same
   let CAST = null;
   const vOf = who => { const v = (H(who).voice || ["buttery", 1]).slice(); if (CAST && CAST[1] === who && CAST[0] !== who && (H(CAST[0]).voice || [])[0] === v[0]) v[1] = (v[1] || 1) * ((H(CAST[0]).voice[1] || 1) >= 1 ? .88 : 1.12); return v; };
-  const say1 = (who, text, slow) => { const v = vOf(who); const r = Math.min(1.4, Math.max(.7, (v[1] || 1) * (slow ? .72 : 1))); return L().sayOne ? L().sayOne(text, v[0], r, true) : Promise.resolve(A.speak && A.speak(text, false)); };
+  const say1 = (who, text, slow) => { const v = vOf(who); const r = Math.min(1.4, Math.max(.7, (v[1] || 1) * (slow ? .72 : 1))); return L().sayOne ? L().sayOne(text, v[0], r, true, who) : Promise.resolve(A.speak && A.speak(text, false)); };
   /* mouth = voice: the hero's mouth moves only while the voice is really sounding (tts "speaking" state), not while it loads */
   let TT = null, LIVE = false, SPK = null; const SYNC = new Set();
   const sync = () => SYNC.forEach(f => f());
