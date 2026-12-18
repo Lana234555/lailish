@@ -15,11 +15,11 @@
       state = "loading";
       w.onmessage = e => { const d = e.data;
         if (d.type === "ready") { state = "ready"; res(true); document.dispatchEvent(new CustomEvent("kokoro-ready")); }
-        else if (d.type === "error") { state = "fail"; res(false); }
+        else if (d.type === "error") { state = "fail"; window.KOKORO_ERR = d.msg; res(false); document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: d.msg })); }
         else if (d.type === "progress") document.dispatchEvent(new CustomEvent("kokoro-progress", { detail: d.done / d.parts }));
         else if (d.type === "audio" && wait[d.id]) { wait[d.id](d.audio || null); delete wait[d.id]; } };
       w.onerror = () => { state = "fail"; res(false); };
-      w.postMessage({ type: "init", parts: PARTS });
+      w.postMessage({ type: "init", parts: PARTS, size: 92361271 });
     });
     return readyP;
   }
@@ -38,12 +38,22 @@
   function prefetch(texts, hero) { if (state !== "ready") return; hero = heroOf(hero);
     texts.forEach(t => { t = String(t || "").replace(/\s+/g, " ").trim(); if (!t || t.length > 160 || /[А-Яа-яІіЇїЄєҐґ]/.test(t)) return; const k = hero + "|1|" + t; if (cache.has(k) || pre.some(x => x[0] === t && x[1] === hero)) return; pre.push([t, hero]); });
     if (pre.length > 40) pre.splice(0, pre.length - 40); pump(); }
+  /* Lana 12-18 (iPhone: "can't listen"): Web Audio is silent on iPhones in silent mode and needs a fresh tap, so the sound
+     plays through one <audio> element that the first tap unlocks; audioSession "playback" also ignores the silent switch */
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  const el = new Audio(); el.preload = "auto"; el.setAttribute("playsinline", ""); let url = null;
+  function wav(a) {
+    const n = a.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w4 = (o, t) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w4(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w4(8, "WAVE"); w4(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 24000, true); v.setUint32(28, 48000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w4(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, a[i])) * 32767, true);
+    return new Blob([b], { type: "audio/wav" });
+  }
   function play(a, my) {
     return new Promise(res => {
       if (my !== gen || !a || !a.length) return res(my === gen);
-      try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume();
-        const b = ctx.createBuffer(1, a.length, 24000); b.copyToChannel ? b.copyToChannel(a, 0) : b.getChannelData(0).set(a);
-        src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.onended = () => res(my === gen); src.start(); } catch (e) { res(false); }
+      try { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wav(a)); el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = url;
+        const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), a.length / 24 + 3000); } catch (e) { res(false); }
     });
   }
   // sentences: generate the next one while the current one plays
@@ -56,7 +66,7 @@
     for (let i = 0; i < ss.length; i++) { const a = await next; if (my !== gen) return true; next = i + 1 < ss.length ? synth(ss[i + 1], hero, rate) : null; if (!a) return false; await play(a, my); if (my !== gen) return true; }
     return true;
   }
-  function stopSrc() { try { src && src.stop(); } catch (e) {} src = null; }
+  function stopSrc() { try { el.pause(); } catch (e) {} }
   function stop() { gen++; stopSrc(); }
   let pfT = 0;
   const scan = () => { clearTimeout(pfT); pfT = setTimeout(() => { try { if (state !== "ready" || document.hidden) return; let hero = "li"; try { hero = String(window.APP.MASCOT.id()).replace(/^3d-/, ""); } catch (e) {}
@@ -65,6 +75,7 @@
   new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener("kokoro-ready", scan);
   // unlock audio on the first tap (phones only play sound after a touch)
-  document.addEventListener("pointerdown", function un() { document.removeEventListener("pointerdown", un, true); try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {} }, true);
+  const unlock = () => { try { el.src = URL.createObjectURL(wav(new Float32Array(2400))); const p = el.play(); p && p.catch && p.catch(() => {}); } catch (e) {} };
+  document.addEventListener("pointerdown", function un() { document.removeEventListener("pointerdown", un, true); unlock(); }, true);
   window.KOKORO = { prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
 })();
