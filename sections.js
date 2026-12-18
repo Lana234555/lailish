@@ -595,3 +595,49 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   setTimeout(late, 0); window.addEventListener("hashchange", () => setTimeout(late, 300));
   new MutationObserver(() => { if (/^#all/.test(location.hash)) late(); }).observe(document.getElementById("view") || document.body, { childList: true });
 })();
+
+// ── DESKTOP HOME like the phone (Lana 12-18 17:45): top-nav icons = the phone bottom-bar icons (bigger, same stroke),
+// «Повторення» shows only the number of things waiting for review (no green tick), and «Уроки з тічером» +
+// «Грати в місті» are two tiles like the phone «Головне» tiles (gradient icon square, title, short line).
+(function () {
+  const A = window.APP; if (!A) return;
+  const IC = {
+    home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+    learn: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>',
+    practice: '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>',
+    all: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    review: '<path d="M20 12a8 8 0 0 1-13.7 5.7M4 12a8 8 0 0 1 13.7-5.7"/><path d="M18 3v4h-4M6 21v-4h4"/>'
+  };
+  const svg = k => `<svg class="nav-i dk-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const st = document.createElement("style"); st.id = "lxDesk";
+  st.textContent = `@media (min-width: 721px) {
+  #nav .dk-i { width: 20px !important; height: 20px !important; flex: none; }
+  #nav button { gap: 9px !important; font-size: 14px !important; }
+  #nav .rev-btn .rev-n, #nav .rev-btn .rev-n.zero { min-width: 24px; height: 24px; padding: 0 7px; background: #fff !important; color: #e11d48 !important; box-shadow: none !important; font: 800 12.5px Inter, sans-serif; }
+  html #view .hp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; width: 430px; max-width: 100%; box-sizing: border-box; }
+  html #view .hp-tiles .play-btn { position: relative !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; gap: 10px !important; width: auto !important; min-height: 116px; margin: 0 !important; padding: 14px !important; border-radius: 24px !important;
+    border: 1px solid rgba(255,255,255,.12) !important; background: linear-gradient(150deg, color-mix(in srgb, var(--t1) 30%, transparent), transparent 75%), rgba(22,19,42,.72) !important; backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); color: #fff !important; text-align: left !important; box-shadow: none !important; transform: none !important; animation: none !important; }
+  html #view .hp-tiles .play-btn:hover { border-color: rgba(255,255,255,.28) !important; }
+  html #view .hp-tiles .pb-ico { width: 44px !important; height: 44px !important; min-width: 0 !important; border-radius: 15px !important; display: grid !important; place-items: center; margin: 0 !important; background: linear-gradient(135deg, var(--t1), var(--t2)) !important; box-shadow: 0 6px 16px -6px var(--t1), inset 0 1px 0 rgba(255,255,255,.4) !important; color: #fff !important; }
+  html #view .hp-tiles .pb-ico svg { width: 24px !important; height: 24px !important; color: #fff !important; }
+  html #view .hp-tiles .play-btn > span:last-child { display: flex; flex-direction: column; gap: 3px; }
+  html #view .hp-tiles .play-btn b { font: 600 15px/1.2 Inter, sans-serif !important; }
+  html #view .hp-steps .hp-ico { width: 40px !important; height: 40px !important; flex: none; border-radius: 13px !important; display: grid !important; place-items: center; background: rgba(255,255,255,.08) !important; }
+  html #view .hp-steps .hp-ico svg { width: 22px !important; height: 22px !important; }
+  html #view .hp-tiles .play-btn small { font: 500 12px/1.3 Inter, sans-serif !important; opacity: .75; }
+  }`;
+  document.head.appendChild(st);
+  const desk = () => matchMedia("(min-width: 721px)").matches;
+  const navFix = () => { const n = document.getElementById("nav"); if (!n) return;
+    n.querySelectorAll("button[data-go]").forEach(b => { const k = b.dataset.go; if (!IC[k] || b.querySelector(".dk-i")) return; const old = b.querySelector("svg"); if (old) old.outerHTML = svg(k); else b.insertAdjacentHTML("afterbegin", svg(k)); });
+    const r = n.querySelector(".rev-btn .rev-n"); if (r && r.classList.contains("zero") && r.textContent.trim() !== "0") r.textContent = "0"; };
+  const TILE = { play: ["#38bdf8", "#818cf8", "game", "райони A1–C2"], teacher: ["#fbbf24", "#fb7185", "teacher", "наші теми й слова"] };
+  const tiles = () => { const v = document.getElementById("view"); if (!v || !desk()) return; const home = v.querySelector(".home2"); if (!home || home.querySelector(".hp-tiles")) return;
+    const p = home.querySelector(".hp-play"), t = home.querySelector(".home-tc"); if (!p || !t) return;
+    const w = document.createElement("div"); w.className = "hp-tiles"; p.before(w); w.append(t, p);
+    [[t, "teacher"], [p, "play"]].forEach(([b, k]) => { const c = TILE[k]; b.style.setProperty("--t1", c[0]); b.style.setProperty("--t2", c[1]);
+      const ico = b.querySelector(".pb-ico"); if (ico && A.ic) ico.innerHTML = A.ic(c[2]); const sm = b.querySelector("small"); if (sm) sm.textContent = c[3]; }); };
+  const run = () => { try { navFix(); tiles(); } catch (e) {} };
+  run(); const mo = new MutationObserver(run); ["nav", "view"].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true }); });
+  addEventListener("hashchange", () => setTimeout(run, 50));
+})();

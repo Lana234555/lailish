@@ -33,8 +33,7 @@
         <div class="ac-set"><span>Довідковий центр<small>Як грати, значки, монети, повторення, що нового.</small></span><button class="btn accent small" data-go="help">Відкрити</button></div>
         <div class="ac-set"><span>Екскурсія по додатку<small>Коротко покаже, що де.</small></span><button class="btn ghost small" id="stTour2">▶ Показати</button></div></section>
       <section class="ac-card" id="stSync"><h3>☁️ Синхронізація</h3>
-        <div class="ac-set"><span id="stSyncTx">Перевіряю…<small></small></span><button class="btn accent small" id="stSyncNow">🔄 Синхронізувати зараз</button></div>
-        <div class="ac-set" id="stSyncOutRow" hidden><span><small>Вийти з Google на цьому пристрої. Прогрес лишиться в базі.</small></span><button class="btn ghost small" id="stSyncOut">Вийти з Google</button></div></section>
+        <div class="ac-set"><span id="stSyncTx">Перевіряю…<small></small></span><button class="btn accent small" id="stSyncNow">🔄 Синхронізувати зараз</button></div></section>
       <section class="ac-card"><h3>📦 Перенести прогрес</h3>
         <div class="ac-set"><span>Забрати прогрес звідси<small>Слова, уроки, зірки, монети, персонаж і налаштування в одному коді. Скопіюй його й встав у іншій версії додатка (наприклад, на твоєму сайті).</small></span><button class="btn ghost small" id="stExp">📤 Отримати код</button></div>
         <div class="ac-set"><span>Вставити прогрес сюди<small>Встав код з іншої версії. Поточний прогрес на цьому пристрої заміниться.</small></span><button class="btn ghost small" id="stImp">📥 Вставити код</button></div>
@@ -43,16 +42,18 @@
         <div class="ac-set"><span>Вийти з акаунта<small>Прогрес збережеться. Увійти можна будь-коли однією кнопкою.</small></span><button class="btn ghost small st-out" id="stOut">Вийти</button></div>
         <div class="ac-set"><span>Видалити акаунт<small>Стирає весь прогрес, слова, зірки й монети назавжди. Скасувати не можна.</small></span><button class="btn ghost small st-out" data-del-acc>🗑 Видалити</button></div></section>
     </div>`;
-    const syncTx = () => { const el = $("#stSyncTx", host); if (!el || !A.SYNC) return; const i = A.SYNC.info(), u = i.user;
-      el.innerHTML = i.mode === "cloud" ? `✅ Синхронізація увімкнена<small>${u ? "Акаунт Google: " + esc(u.email || u.name) + ". " : ""}Прогрес зберігається в базі, тож комп'ютер і телефон бачать одне й те саме. Остання синхронізація: ${esc(i.when)}.</small>`
+    const syncTx = () => { const el = $("#stSyncTx", host); if (!el || !A.SYNC) return; const i = A.SYNC.info();
+      el.innerHTML = i.mode === "cloud" ? `✅ Синхронізація увімкнена<small>Комп'ютер і телефон бачать один прогрес. Остання синхронізація: ${esc(i.when)}.</small>`
         : i.mode === "off" ? `Підключаюсь…<small>Зачекай кілька секунд.</small>`
-        : i.mode === "signin" ? `📱 Прогрес поки лише в цьому браузері<small>Увійди через Google: прогрес з цього браузера сам завантажиться в базу, і далі буде на всіх пристроях, де ти увійдеш.</small>`
-        : `📱 Прогрес лише на цьому пристрої<small>${i.mode === "site" ? "У цій копії вхід ще не налаштований. Скористайся «Перенести прогрес» нижче." : "Увійди в Claude під своїм акаунтом (на телефоні теж), і прогрес почне синхронізуватися сам."}</small>`;
-      const b = $("#stSyncNow", host); if (b) { b.hidden = i.mode !== "cloud" && i.mode !== "signin"; b.textContent = i.mode === "signin" ? "Увійти через Google" : "🔄 Синхронізувати зараз"; }
-      const o = $("#stSyncOutRow", host); if (o) o.hidden = !(i.mode === "cloud" && u); };
+        : `📱 Прогрес лише на цьому пристрої<small>${i.mode === "site" ? "Ця копія відкрита поза Claude, тут хмари немає. Відкрий Lailish у Claude під своїм акаунтом, щоб прогрес був на всіх пристроях, або скористайся «Перенести прогрес» нижче." : "Увійди в Claude під своїм акаунтом (на телефоні теж), і прогрес почне синхронізуватися сам."}</small>`;
+      const b = $("#stSyncNow", host); if (b) b.hidden = i.mode !== "cloud"; };
     syncTx(); const onSync = () => { if (!host.isConnected) { document.removeEventListener("lailish-sync", onSync); return; } syncTx(); }; document.addEventListener("lailish-sync", onSync);
-    { const b = $("#stSyncNow", host); if (b) b.onclick = async () => { if (A.SYNC.mode() === "signin") { A.SYNC.signIn(); return; } b.disabled = true; await A.SYNC.now(); b.disabled = false; syncTx(); toast("Синхронізовано ✓"); }; }
-    { const o = $("#stSyncOut", host); if (o) o.onclick = async () => { await A.SYNC.signOut(); syncTx(); toast("Ти вийшла з Google. Прогрес лишився в базі"); }; }
+    { const b = $("#stSyncNow", host); if (b) b.onclick = async () => { b.disabled = true; await A.SYNC.now(); b.disabled = false; syncTx(); toast("Синхронізовано ✓"); }; }
+    { const row = $("#stLv", host), ask = $("#stLvAsk", host); if (row) row.onclick = e => { const b = e.target.closest("[data-lv]"); if (!b) return; const to = b.dataset.lv, cur = A.gLevel ? A.gLevel() : "A1";
+        if (to === cur) { ask.hidden = false; ask.innerHTML = `Твій рівень і так ${cur} ✓`; return; }
+        ask.hidden = false; ask.innerHTML = `Зробити <b>${to}</b> твоїм рівнем замість ${cur}? <button class="btn accent small" id="stLvY">✓ Так</button> <button class="btn ghost small" id="stLvN">Ні</button>`;
+        $("#stLvN", ask).onclick = () => { ask.hidden = true; };
+        $("#stLvY", ask).onclick = () => { put("lana-glevel", JSON.stringify(to)); A.S.placement = { level: to, date: A.today(), manual: 1, detail: [] }; persist(); A.refreshChrome && A.refreshChrome(); EXTRA.settings(host); }; }; }
     const XB = $("#stXfer", host);
     $("#stExp", host).onclick = () => { const ls = {}; try { Object.keys(localStorage).filter(k => /^lana/.test(k) && k !== "lana-english-v1" && k !== "lana-out").forEach(k => { const v = localStorage.getItem(k); if (v && v.length < 200000) ls[k] = v; }); } catch (e) {}
       const code = "LANA1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ S: A.S, ls }))));
