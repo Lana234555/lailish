@@ -160,9 +160,8 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.07)); border: 1px solid rgba(255,255,255,.18);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -6px 14px rgba(255,255,255,.05), 0 6px 18px rgba(0,0,0,.25);
     backdrop-filter: blur(10px) saturate(1.6); -webkit-backdrop-filter: blur(10px) saturate(1.6);
-    transition: transform .55s cubic-bezier(.34,1.45,.5,1), width .45s cubic-bezier(.34,1.3,.5,1), opacity .3s; opacity: 0; }
-  html #mBar .mb-ind.on { opacity: 1; } html #mBar .mb-ind.move { animation: mbSquish .55s ease; }
-  @keyframes mbSquish { 35% { scale: 1.18 .86; } 70% { scale: .96 1.04; } }
+    transition: transform .42s cubic-bezier(.25,.8,.25,1), width .42s cubic-bezier(.25,.8,.25,1), opacity .3s ease; opacity: 0; }
+  html #mBar .mb-ind.on { opacity: 1; }
   html #mBar .mb-logo i { display: none !important; } html #mBar .mb-logo .mb-all { display: block; width: 25px !important; height: 25px !important; }
   #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important; z-index: 2147483500 !important; max-width: calc(100vw - 32px); }
   #popHost { position: relative; z-index: 2147483350; } #popHost .pop { z-index: 2147483350 !important; max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
@@ -203,12 +202,13 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     const lg = bar.querySelector(".mb-logo"); if (lg && !lg.querySelector(".mb-all")) lg.insertAdjacentHTML("beforeend", `<svg class="mb-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/></svg>`);
     let ind = bar.querySelector(".mb-ind"); if (!ind) { ind = document.createElement("i"); ind.className = "mb-ind"; ind.setAttribute("aria-hidden", "true"); bar.prepend(ind); }
     let last = null;
-    const place = () => { const b = bar.querySelector('button[aria-current="true"]') || (bar.querySelector('.mb-logo[aria-expanded="true"]')); if (!b) { ind.classList.remove("on"); return; }
+    const place = (to) => { const b = (to && to.nodeType === 1 && to) || bar.querySelector('.mb-logo[aria-expanded="true"]') || bar.querySelector('button[aria-current="true"]'); if (!b) { ind.classList.remove("on"); return; }
       const br = bar.getBoundingClientRect(), r = b.getBoundingClientRect(); if (!r.width) return;
-      ind.style.width = r.width + "px"; ind.style.transform = `translateX(${r.left - br.left}px)`; ind.classList.add("on");
-      if (last && last !== b) { ind.classList.remove("move"); void ind.offsetWidth; ind.classList.add("move"); } last = b; };
-    new MutationObserver(place).observe(bar, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-expanded"] });
-    addEventListener("resize", place); setTimeout(place, 60);
+      ind.style.width = r.width + "px"; ind.style.transform = `translateX(${r.left - br.left}px)`; ind.classList.add("on"); last = b; };
+    // Lana 12-18: the drop moves the moment a button is tapped (also to «Усі сторінки»), gently, no bounce
+    bar.addEventListener("pointerdown", e => { const b = e.target.closest("button[data-m]"); if (b) place(b); });
+    new MutationObserver(() => place()).observe(bar, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-expanded"] });
+    addEventListener("resize", () => place()); setTimeout(() => place(), 60);
   })();
   // icon-only bottom menu: keep the names for screen readers and as a hover hint
   const mbl = () => document.querySelectorAll("#mBar > button[data-m]").forEach(b => { const t = (b.querySelector("span") || {}).textContent; if (t) { b.setAttribute("aria-label", t); b.title = t; } }); mbl(); setTimeout(mbl, 1500);
