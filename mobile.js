@@ -55,6 +55,20 @@
   .ft2-steps > div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08); } .ft2-steps > div:first-child { border-top: 0; }
   .ft2-steps i { font-style: normal; font-size: 20px; width: 28px; text-align: center; } .ft2-steps b { display: block; font-size: 14.5px; } .ft2-steps small { font-size: 12.5px; opacity: .65; }
   #ftR .rulebox { margin-top: 10px; }
+  #view .cs-list .cs-card em > * { display: none !important; } /* only our ›/▶/✓ mark (Lana 12-19: white icon was extra) */
+  /* ---- even 16px gaps between page blocks (Lana 12-19 rule «відступи скрізь однакові») ---- */
+  @media ${PH} {
+  #view .hub2:has(.vprog) { row-gap: 0 !important; } #view .hub2:has(.vprog) > :not(nav) { margin-top: 0 !important; margin-bottom: 0 !important; }
+  #view .hub2:has(.vprog) > :not(nav) + :not(nav) { margin-top: 16px !important; }
+  #view .hub2:has(.vprog) > .vgroup + .vgroup { margin-top: 8px !important; }
+  }
+  @media (min-width: 721px) {
+    #view .hub2:has(.vprog) { row-gap: 16px !important; align-content: start; align-items: start; }
+    #view .hub2:has(.vprog) > nav { grid-column: 1; grid-row: 1 / span 30; align-self: start; }
+    #view .hub2:has(.vprog) > :not(nav) { grid-column: 2; margin-top: 0 !important; margin-bottom: 0 !important; max-width: none !important; width: 100%; box-sizing: border-box; }
+    #view .hub2:has(.vprog) > .vgroup + .vgroup { margin-top: -8px !important; }
+  }
+  #view .unit-head + .st-wrap { margin-top: 16px !important; }
   /* ---- «Банк слів» (Lana 12-19: tidier, topics as a list like «Розслідування»), phone + desktop ---- */
   #view .unit-head:has(+ .bk-bar) .muted, #view .bk-hero ~ .lvl-stat, #view .unit-head:has(.bk-hero) .lvl-stat, #view .bk-bar, #view #bkBody > h3.bk-sh:first-child, #view #bkBody .bk-ladder { display: none !important; }
   #view .bk-hero { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 16px 20px; max-width: 560px; border-radius: 24px; background: var(--glass-bg, rgba(24,21,46,.38)); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); color: #fff; }
