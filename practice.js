@@ -95,11 +95,11 @@ function mountSpeak(P, sentences, opts = {}) {
   let i = 0, tries = 0;
   const draw = () => {
     const s = sentences[i];
-    P.innerHTML = `<div style="max-width:820px"><div class="row" style="justify-content:space-between"><span class="lbl">Речення ${i + 1} з ${sentences.length}</span><span class="row"><button class="btn small ghost" id="spPrev">←</button><button class="btn small ghost" id="spNext">→</button></span></div>
+    P.innerHTML = `<div style="max-width:820px"><div class="row" style="justify-content:space-between"><span class="lbl">Речення ${i + 1}/${sentences.length}</span><span class="row"><button class="btn small ghost" id="spPrev">←</button><button class="btn small ghost" id="spNext">→</button></span></div>
       <div class="say-target" id="spT" style="margin-top:12px">${esc(s)}</div>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="spPlay">${ICON.speak.replace("<svg", '<svg width="16" height="16"')} Послухати</button><button class="btn ghost" id="spSlow">Повільно</button>
       <button class="btn accent" id="spMic" ${hasMic() ? "" : "hidden"}>${MIC.replace("<svg", '<svg width="16" height="16"')} Прочитати вголос</button></div>
-      <form class="vd-form" id="spF" style="margin-top:12px" ${hasMic() ? "hidden" : ""}><input placeholder="Мікрофона немає: впиши, що ти сказала б" autocomplete="off"><button class="btn">Перевірити</button></form>
+      <form class="vd-form" id="spF" style="margin-top:12px" ${hasMic() ? "hidden" : ""}><input placeholder="Впиши речення" autocomplete="off" autocapitalize="off" lang="en"><button class="btn accent">Перевірити</button></form>
       <div class="heard" id="spH"></div><div id="spR" style="margin-top:12px"></div>
       ${hasMic() ? `<button class="btn small ghost" id="spType" style="margin-top:10px">Ввести текстом</button>` : ""}</div>`;
     $("#spPlay", P).onclick = () => sayOne(s, "buttery", 1); $("#spSlow", P).onclick = () => sayOne(s, "buttery", .72);

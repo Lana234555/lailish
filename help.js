@@ -5,6 +5,13 @@
   /* [id, icon, title, [ [question, answer], ... ], [ [go, label], ... ] ] */
   /* «Що нового»: RULE — every new feature gets a line here AND an answer in the matching section below (newest first) */
   const NEWS = [
+    ["19 грудня", "🦊 Свій голос у кожного улюбленця: Старий робот, Біп, Мурка, Фокс, Панда, Професор Ух, Пінгві, Софі, Макс, Хмаринка й Дінкі тепер говорять різними голосами за своїм характером. Їхні фрази записані наперед, тож звучать і на телефоні."],
+    ["19 грудня", "🔤 Неправильних дієслів тепер 210 (було 79). «Додати всі до вивчення» додає їх усі одним натиском. У кожного дієслова кнопка «Знаю» спершу неактивна, натисни, коли вже знаєш. Групи стоять рівно, як у таблиці, з однаковими кнопками «Вчити»."],
+    ["19 грудня", "🔊 Слово, яке ти сама натиснула послухати, тепер звучить завжди, навіть у беззвучному режимі. Кнопка звуку в уроці світиться, коли звуки увімкнені, і тьмяніє з перекресленим динаміком, коли вимкнені."],
+    ["19 грудня", "🏙️ У місті більше немає кнопки «Гардероб»: екран гри чистіший. Змінити вигляд героя можна в «Магазині» → «Гардероб героя»."],
+    ["19 грудня", "📖 Довідка на телефоні: картки гортаються разом зі сторінкою, без маленького віконця. Окремої кнопки «Нове» більше немає: нові розділи світяться жовтим тегом «Нове» прямо на картках."],
+    ["19 грудня", "⌨️ Англійська клавіатура: на телефоні в кожному полі для англійської відповіді одразу відкривається своя клавіатура Lailish з англійськими літерами, тож не треба перемикати мову. Кнопка «Звичайна» повертає клавіатуру телефона."],
+    ["19 грудня", "🎵 Твоя музика більше не зупиняється: якщо на телефоні грає музика, Lailish звучить разом із нею. Хочеш, щоб герої говорили навіть у беззвучному режимі: Налаштування → Звук → «Голоси в беззвучному режимі» → «Завжди» (тоді музика ставиться на паузу, поки герой говорить)."],
     ["19 грудня", "🇺🇦 Нова українська вимова: підказки героїв українською тепер читають природні українські голоси з правильними наголосами (коли́, кафе́, молоде́ць). Героїні говорять жіночим голосом, герої чоловічим. Звучить весело, жваво і однаково на телефоні та комп'ютері."],
     ["18 грудня", "🎭 Сцени: у героїв 6 живих дій. Окрім телефона й привітання, вони задумуються («Hmm…», «maybe»), сміються з жартів, дивуються («Wow!», «Really?») і п'ють каву, коли про неї говорять. Під час репліки рот рухається."],
     ["18 грудня", "🖥️ Головна на компʼютері тепер як на телефоні: у верхньому меню ті самі іконки, на «Повторенні» просто число того, що чекає повторення, а «Уроки з тічером» і «Грати в місті» стали двома плитками з кольоровими значками."],
@@ -197,6 +204,7 @@
       ["Де на телефоні вимкнути звук чи змінити день і ніч?", "Натисни шестерню вгорі Головної. Відкриються швидкі налаштування: увесь звук, день / ніч, звуки міста й музика, автовимова слів та інші кнопки з верхньої панелі комп'ютера. Те саме є в меню логотипа: кнопка «🔊 Звук · 🌗 День/ніч»."],
       ["Як перетягнути персонажа на телефоні?", "Затисни його пальцем і веди куди хочеш. Після перезапуску він повернеться на своє місце."],
       ["Хто такий Лі?", "Пухнастик на екрані «Прогрес», він показує твою серію днів. Без серії він спить, з першого дня радіє, з тижня стрибає, з місяця влаштовує вечірку, а за рік отримує корону. Натисни на нього, і він щось скаже."],
+      ["Чому тваринки й роботи говорять різними голосами?", "Кожен улюбленець отримав голос за своїм характером: Мурка ніжна й хитренька, Фокс кмітливий жартівник, Панда неквапливий, Професор Ух мудрий і повільний, Пінгві дзвінка, Дінкі гучний і смішний. Щоб чути їх на телефоні, натисни «Завантажити» у віконці «Живі голоси героїв»."],
       ["Хто читає українські підказки?", "Природні українські голоси: жіночий для героїнь і чоловічий для героїв. Наголоси в них перевірені за словником, а темп швидкий і веселий. Ці фрази записані наперед, тому звучать однаково на телефоні й на комп'ютері. Якщо якась українська фраза ще звучить старим голосом, напиши мені, і я її запишу."],
       ["Як завантажити голоси героїв?", "Коли з'явиться віконце «Живі голоси героїв», натисни «Завантажити». На комп'ютері це близько 145 МБ, на айфоні близько 21 МБ, і лише один раз: далі голоси зберігаються на пристрої. Якщо натиснула «Пізніше», віконце запропонує ще раз наступного дня."],
       ["Чому голос героя звучить по-іншому?", "У кожного героя тепер свій живий голос, який створюється прямо на твоєму пристрої: на телефоні й комп'ютері він однаковий. Перший раз голоси завантажуються у фоні приблизно хвилину, тоді може говорити звичайний голос. Українські слова завжди читає український голос."],
@@ -271,7 +279,7 @@
       ["На що витратити монети?", "Відкрити етап одразу (150 🪙), одяг і речі героя в гардеробі, маскоти. Деякі речі відкриваються тільки зірками ★."]
     ], [["shop", "🛍️ Магазин"], ["account", "🪙 Мої монети"]]],
     ["hero", "👕", "Герой і гардероб", [
-      ["Як змінити героя?", "У місті кнопка «Гардероб» (вішак). Там одяг, зачіски, колір волосся, шапки, окуляри й речі в руках."],
+      ["Як змінити героя?", "Відкрий «Магазин» → «Гардероб героя» (у місті кнопки гардеробу немає). Там одяг, зачіски, колір волосся, шапки, окуляри й речі в руках."],
       ["Чи можна приміряти?", "Так, приміряти безкоштовно. Платиш лише тоді, коли зберігаєш."],
       ["Не вистачає монет, що робити?", "Вікно підкаже, скільки ще треба і як найшвидше заробити, з урахуванням твого прогресу."],
       ["Що таке завдання жителів (пекар, художниця…)?", "Це додаткові короткі завдання, не етапи. Вони дають монети, а після них видно, що зараховано, скільком жителям ти допомогла сьогодні і кнопку «Йти до етапу» з твоїм наступним кроком."],
@@ -297,7 +305,7 @@
       ["Як виглядають живі герої?", "Усі 10 героїв намальовані як обʼємні мультяшні персонажі й показуються у «вікні відеодзвінка» з зеленою крапкою «онлайн». Герой моргає, рухає ротом, коли говорить, і злегка повертається за курсором. Обрати: Головна → 🎭 → «Живі герої». Якщо картинка не завантажилась, показується простий обʼємний 3D-варіант."],
       ["3D-герой не з'являється, що робити?", "На старих телефонах або без 3D-графіки (WebGL) замість об'ємного героя показується його плаский малюнок. Оновлення сторінки або інший браузер зазвичай допомагає."],
       ["Де Старий робот?", "Головна → «Змінити» → «Старий робот» серед безкоштовних. Це перший фіолетово-бірюзовий робот з табличкою EN."]
-    ], [["play", "👕 Гардероб у місті"]]],
+    ], [["shop", "👕 Гардероб у магазині"]]],
     ["review", "🧠", "Пригадай: повторення без зубріння", [
       ["Чому тут немає карток «Знаю / Не памʼятаю»?", "Бо перечитування й самооцінка майже не тренують памʼять. У «Пригадай» ти щоразу сама витягаєш слово з памʼяті в живому реченні, і саме це зміцнює памʼять."],
       ["Як це працює?", "Нове слово ти спершу вгадуєш зі змісту речення (варіанти зʼявляються після «Маю здогадку»). Далі вставляєш його в пропуск, потім пишеш сама з підказками (перша літера, звук, варіанти), а згодом складаєш своє речення. Фрази повертаються як ситуації: «що ти скажеш тут?»."],
@@ -351,6 +359,9 @@
     ], [["reading", "📖 Тексти"], ["chat", "💬 Практика"], ["hear", "🎧 Слухати"], ["bank", "📚 Банк слів"]]],
     ["settings", "⚙️", "Налаштування, звук, збереження", [
       ["Де налаштування?", "Плитка «Мій профіль» внизу лівої панелі → іконка шестерні ⚙️. Там ім'я, мета на день, якість міста, день і ніч, автовимова, звук, довідка й вихід."],
+      ["Чому на телефоні своя клавіатура?", "Сайт не може сам перемкнути мову клавіатури телефона, тому в полях для англійських відповідей Lailish показує свою англійську клавіатуру. «123» = цифри й знаки, «⇧» = велика літера, «Готово» перевіряє чи надсилає. Хочеш клавіатуру телефона: кнопка «Звичайна» або Налаштування → Звук → «Клавіатура для відповідей»."],
+      ["Чому слово не звучить?", "Кнопка 🔊 біля слова звучить завжди, навіть у беззвучному режимі iPhone (музика на мить ставиться на паузу). Якщо тиша, перевір гучність телефона і чи не вимкнено «Увесь звук» у Налаштуваннях. Кнопка звуку вгорі уроку вмикає лише ігрові звуки уроку: світиться = увімкнено, тьмяна й перекреслена = вимкнено."],
+      ["Lailish зупиняє мою музику?", "Ні. Lailish грає разом із твоєю музикою (Spotify, Apple Music тощо). Якщо на iPhone увімкнений беззвучний режим, ігрові звуки й репліки героїв мовчать, а слово, яке ти сама натиснула послухати, звучить. Щоб герої говорили й тоді: Налаштування → Звук → «Голоси в беззвучному режимі» → «Завжди», але тоді музика ставиться на паузу, поки герой говорить."],
       ["Місто гальмує, що робити?", "Налаштування → Якість міста → «Економна». «Авто» вибирає саме."],
       ["Чому розділ на мить показує «Завантажую розділ…»?", "Щоб додаток стартував швидко, великі розділи (Тексти й історії, Бібліотека, Сцени, Розмова з героєм) вантажаться тільки коли ти їх відкриваєш уперше. Це секунда, далі розділ працює одразу."],
       ["Чому в списку тільки 20 карток?", "Щоб додаток не гальмував, довгі списки (банк слів, мої слова, зошит, бібліотека, справи, завдання) спершу показують 20 карток. Гортай донизу, і наступні 20 з'являться самі. Або натисни кнопку «Показати ще 20». Пошук завжди шукає по всьому списку."],
@@ -391,15 +402,18 @@
   EXTRA.help = (host, arg) => {
     const ALL = [["map", "🗺️", "Що є в Lailish", [], []]].concat(SEC);
     let cur = arg && ALL.some(s => s[0] === arg) ? arg : "map";
-    host.innerHTML = `<div class="hc-wrap"><div class="hc-headline"><h1 class="page-h">Довідковий центр</h1><button class="hc-newbtn" data-hcn="news">🆕 <span class="hn-l">Що нового</span><span class="hn-s">Нове</span> <em>${NEWS.length}</em></button></div>
+    host.innerHTML = `<div class="hc-wrap"><div class="hc-headline"><h1 class="page-h">Довідковий центр</h1></div>
       <div class="hc-search"><span>🔎</span><input id="hcQ" type="search" placeholder="Пошук: монети, замочок, книжка…" autocomplete="off"></div>
       <div class="hc-2">
-        <nav class="hc-menu" aria-label="Розділи довідки">${ALL.map(([id, ic, t, qa]) => `<button data-hc="${id}"><i>${ic}</i><span>${esc(t)}</span>${qa.length ? `<em>${qa.length}</em>` : ""}</button>`).join("")}</nav>
+        <nav class="hc-menu" aria-label="Розділи довідки">${ALL.map(([id, ic, t, qa]) => `<button data-hc="${id}"><i>${ic}</i><span>${esc(t)}</span>${id === "news" ? `<em class="hc-tag">Нове</em>` : qa.length ? `<em>${qa.length}</em>` : ""}</button>`).join("")}</nav>
         <div class="hc-pane" id="hcPane"></div>
       </div></div>`;
     const pane = $("#hcPane", host), q = $("#hcQ", host);
+    /* Lana 12-19: «Нове» is only a glowing tag on the blocks that changed (two newest news days), not a separate button */
+    const days = [...new Set(NEWS.map(n => n[0]))].slice(0, 1), fresh = NEWS.filter(n => days.includes(n[0])).map(n => n[1].toLowerCase()).join(" ");
+    const isNew = n => fresh.includes("«" + n.toLowerCase() + "»");
     const secHTML = ([id, ic, t, qa, go]) => id === "map"
-      ? `<h2>🗺️ Що є в Lailish</h2><p class="hc-sub">Усі розділи додатка. Натисни на картку, щоб перейти.</p><div class="hc-map">${MAPX.map(([e, n, d, g]) => `<button class="hc-card" data-go="${g}"><i>${e}</i><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join("")}</div>`
+      ? `<h2>🗺️ Що є в Lailish</h2><p class="hc-sub">Усі розділи додатка. Натисни на картку, щоб перейти.</p><div class="hc-map">${MAPX.map(([e, n, d, g]) => `<button class="hc-card${isNew(n) ? " new" : ""}" data-go="${g}"><i>${e}</i>${isNew(n) ? `<em class="hc-tag">Нове</em>` : ""}<b>${esc(n)}</b><small>${esc(d)}</small></button>`).join("")}</div>`
       : `<h2>${ic} ${esc(t)}</h2>${id === "news" ? `<p class="hc-sub">Нове зверху. Тут кожна зміна в додатку.</p><div class="hc-grid">${qa.map(([d, x]) => `<div class="hc-new"><b>${esc(d)}</b><span>${esc(x)}</span></div>`).join("")}</div>`
         : `<div class="hc-grid">${qa.map(([qq, aa]) => `<div class="hc-qa"><b>${esc(qq)}</b><p>${esc(aa)}</p></div>`).join("")}</div>`}
         ${go.length ? `<div class="hc-go">${go.map(([g, l]) => `<button class="btn ghost small" data-go="${g}">${esc(l)}</button>`).join("")}</div>` : ""}`;
@@ -408,7 +422,7 @@
       host.querySelectorAll(".hc-menu button").forEach(b => b.setAttribute("aria-current", b.dataset.hc === id));
       pane.innerHTML = `<section class="hc-sec">${secHTML(ALL[i])}</section>
         <div class="hc-pn">${prev ? `<button class="btn ghost" data-pn="${prev[0]}">‹ ${prev[1]} ${esc(prev[2])}</button>` : "<span></span>"}${next ? `<button class="btn accent" data-pn="${next[0]}">${next[1]} ${esc(next[2])} ›</button>` : ""}</div>`;
-      pane.scrollTop = 0; const mb = host.querySelector(`.hc-menu [data-hc="${id}"]`); mb && mb.scrollIntoView && mb.scrollIntoView({ block: "nearest", inline: "center" });
+      pane.scrollTop = 0; if (innerWidth <= 720) { const m = host.querySelector(".hc-menu"), y = m.getBoundingClientRect().top + scrollY - 12; if (scrollY > y) scrollTo({ top: y, behavior: "smooth" }); } const mb = host.querySelector(`.hc-menu [data-hc="${id}"]`); mb && mb.scrollIntoView && mb.scrollIntoView({ block: "nearest", inline: "center" });
     };
     host.querySelector(".hc-menu").onclick = e => { const b = e.target.closest("[data-hc]"); if (b) { q.value = ""; show(b.dataset.hc); } };
     pane.addEventListener("click", e => { const b = e.target.closest("[data-pn]"); if (b) show(b.dataset.pn); });
@@ -419,9 +433,9 @@
       host.querySelectorAll(".hc-menu button").forEach(b => b.setAttribute("aria-current", "false"));
       pane.innerHTML = `<section class="hc-sec"><h2>🔎 Знайдено: ${hits.length}</h2>${hits.length ? '<div class="hc-grid">' + hits.map(([id, ic, t, a1, a2]) => `<div class="hc-qa"><small class="hc-from">${ic} ${esc(t)}</small><b>${esc(a1)}</b><p>${esc(a2)}</p></div>`).join("") + "</div>" : `<p class="hc-sub">Нічого не знайшла. Спробуй інше слово, наприклад «зірки» або «місто».</p>`}</section>`;
     };
-    host.querySelector(".hc-newbtn").onclick = () => { q.value = ""; show("news"); };
     /* the page itself stays put: only the menu and the answers scroll inside */
     const fit = () => { const w = host.querySelector(".hc-wrap"); if (!w || !w.isConnected) { removeEventListener("resize", fit); return; }
+      if (innerWidth <= 720) { w.style.height = ""; return; } /* phone: cards scroll with the page (Lana 12-19) */
       const v = document.getElementById("view"), phone = innerWidth < 760 || !v || getComputedStyle(v).position !== "absolute";
       const top = w.getBoundingClientRect().top + (phone ? scrollY : -v.getBoundingClientRect().top), room = (phone ? innerHeight : v.clientHeight) - top - (phone ? 8 : 26);
       w.style.height = Math.max(phone ? 420 : 360, room) + "px";
@@ -456,10 +470,23 @@
   .hc-card i { font-style: normal; font-size: 26px; } .hc-card b { font-size: 14.5px; } .hc-card small { opacity: .75; line-height: 1.4; font-size: 12.5px; }
   .hc-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .hc-pn { display: flex; justify-content: space-between; gap: 10px; margin: 12px 0 4px; flex-wrap: wrap; }
+  .hc-tag { font-style: normal; display: inline-block; justify-self: start; width: max-content; padding: 2px 8px; border-radius: 999px; font: 700 10.5px Inter, sans-serif; letter-spacing: .03em; color: #1a1530 !important; opacity: 1 !important; background: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.75); animation: hcGlow 2.4s ease-in-out infinite; }
+  .hc-card { position: relative; } .hc-card .hc-tag { position: absolute; top: 10px; right: 10px; }
+  .hc-card.new { border-color: rgba(251,191,36,.55) !important; box-shadow: 0 0 0 1px rgba(251,191,36,.25), 0 0 18px -6px rgba(251,191,36,.6); }
+  @keyframes hcGlow { 50% { box-shadow: 0 0 18px rgba(251,191,36,1); } }
+  @media (prefers-reduced-motion: reduce) { .hc-tag { animation: none; } }
+  @media (max-width: 720px) {
+    #view:has(.hc-wrap), .stage.inner #view:has(.hc-wrap) { overflow: visible !important; }
+    .hc-wrap { height: auto !important; display: block; } .hc-wrap .hc-headline { display: none; }
+    .hc-wrap .hc-2 { display: block; } .hc-wrap .hc-menu { margin-bottom: 10px; }
+    .hc-wrap .hc-pane { max-height: none; overflow: visible; }
+    .hc-menu button em.hc-tag { display: inline-block !important; margin-left: 6px; }
+    #hcTour { margin: 0 0 12px !important; } #hcTour .btn { flex: 1; justify-content: center; }
+  }
   @media (max-width: 760px) {
     .hc-2 { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 8px; } .hc-wrap .hc-headline { padding-right: 50px; gap: 8px; } .hc-newbtn .hn-l { display: none; } .hc-newbtn .hn-s { display: inline; } .hc-wrap .hc-headline h1.page-h { font-size: 20px !important; white-space: nowrap; } .hc-newbtn { height: 34px; padding: 0 10px; font-size: 12.5px; gap: 5px; white-space: nowrap; flex: none; } .hc-newbtn em { display: none; }
     .hc-menu { display: flex; overflow-x: auto; max-height: none; z-index: 3; background: rgba(18,16,34,.92); padding: 6px; }
-    .hc-menu button { flex: none; white-space: nowrap; padding: 8px 12px; border-radius: 999px; } .hc-menu button em { display: none; }
+    .hc-menu button { flex: none; white-space: nowrap; padding: 8px 12px; border-radius: 999px; } .hc-menu button em:not(.hc-tag) { display: none; }
     .hc-sec { padding: 14px 16px; }
     .hc-map { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; } .hc-card { padding: 10px; } .hc-card i { font-size: 20px; } .hc-card b { font-size: 13.5px; } .hc-card small { font-size: 11.5px; }
   }`;

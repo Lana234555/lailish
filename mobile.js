@@ -266,6 +266,48 @@
     .m-gtabs button { flex: none; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #fff; font: 500 13px Inter, sans-serif; cursor: pointer; }
     .m-gtabs button[aria-pressed="true"] { background: var(--grad, linear-gradient(135deg,#a78bfa,#5eead4)); color: #17142b; border-color: transparent; }
     .m-ghide { display: none !important; } .m-gs { display: none; } .m-gtabs ~ h2.m-gh { display: none !important; }
+    /* speaking page (Lana 12-19 «організуй нормально»): no gaps, buttons in a tidy grid, input not cut, glass «Перевірити» */
+    #view .hub2 .unit-head:has(+ .seg), #view .hub2 .unit-head { margin-bottom: var(--m-s3) !important; }
+    #view .hub2 .unit-head .row:has(.seg) { margin-top: var(--m-s3) !important; }
+    #view .hub2 .seg + .panel, #view .hub2 .seg ~ .panel { margin-top: var(--m-s3) !important; }
+    #view .panel:has(#spT) [hidden] { display: none !important; }
+    #view .panel:has(#spT) > div > .row:has(#spPlay) { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--m-s2); margin-top: var(--m-s4) !important; }
+    #view .panel:has(#spT) > div > .row:has(#spPlay) .btn { justify-content: center; margin: 0 !important; }
+    #view .panel:has(#spT) #spMic { grid-column: 1 / -1; min-height: 48px; }
+    #view .panel:has(#spT) .vd-form { display: flex; gap: var(--m-s2); margin-top: var(--m-s3) !important; }
+    #view .panel:has(#spT) .vd-form input { flex: 1; min-width: 0; font-size: 16px !important; }
+    #view .panel:has(#spT) .vd-form .btn { flex: none; background: var(--grad) !important; color: #17142b !important; border: 0 !important; }
+    #view .panel:has(#spT) :is(#spH, #spR):empty { display: none !important; }
+    #view .panel:has(#spT) #spType { display: block; margin: var(--m-s3) auto 0 !important; border: 0 !important; background: none !important; text-decoration: underline; text-underline-offset: 3px; opacity: .85; }
+    /* cases «Розслідування» (Lana 12-19): 2 columns, the solved count stands out, section titles start next to their icon */
+    #view h2.sec-h:not(:has(button, a)) { justify-content: flex-start !important; align-items: center; }
+    #view:has(.cs-list) .unit-head .lvl-stat { margin-top: var(--m-s3) !important; }
+    #view:has(.cs-list) .unit-head .lvl-stat > div { display: inline-flex; align-items: center; gap: var(--m-s3); padding: 10px 18px; border-radius: var(--m-r-pill); background: var(--glass-bg); border: 1px solid rgba(251,191,36,.6); box-shadow: 0 0 18px -4px rgba(251,191,36,.55); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+    #view:has(.cs-list) .unit-head .lvl-stat .lbl { margin: 0 !important; color: #fde68a !important; opacity: 1 !important; }
+    #view:has(.cs-list) .unit-head .lvl-stat .num { font-size: 30px !important; line-height: 1 !important; color: #fbbf24 !important; text-shadow: 0 0 14px rgba(251,191,36,.6); }
+    #view .cs-list { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--m-s3) !important; }
+    #view .cs-list .cs-card { margin: 0 !important; padding: 14px !important; min-width: 0; }
+    #view .cs-list .cs-card .cs-emo { font-size: 30px !important; width: auto !important; height: auto !important; }
+    #view .cs-list .cs-card b { font-size: 15px !important; line-height: 1.25; overflow-wrap: anywhere; }
+    #view .cs-list .cs-card small { font-size: 12.5px !important; }
+    /* «Моя історія» (Lana 12-19 «організуй нормально»): no long intro, even stat tiles, tabs on one line, chips in one scrolling row, room above the bottom bar */
+    #view .hs-wrap { padding-bottom: 120px; }
+    #view .hs-wrap .hs-lead { display: none !important; }
+    #view .hs-kpi { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: var(--m-s2) !important; }
+    #view .hs-kpi button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 76px; padding: 12px !important; }
+    #view .hs-kpi button span { font-size: 12.5px !important; white-space: nowrap; }
+    #view .hs-kpi .k-week span { font-size: 0 !important; } #view .hs-kpi .k-week span::after { content: "за тиждень"; font-size: 12.5px; }
+    #view .hs-tabs button { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-left: 6px !important; padding-right: 6px !important; font-size: 13px !important; min-width: 0; }
+    #view .hs-tabs button small { display: inline !important; margin: 0 !important; }
+    #view .hs-chips { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--m-gut)); margin-right: calc(-1 * var(--m-gut)); padding: 0 var(--m-gut); }
+    #view .hs-chips::-webkit-scrollbar { display: none; } #view .hs-chips button { flex: none; white-space: nowrap; }
+    /* character picker (Lana 12-19 «дублі»): one row of pills only (the page's own group chips), no intro text, no «безкоштовно» badge inside the free group */
+    #view:has(.m-gtabs) > .m-head > nav.m-gnav { display: none !important; }
+    #view:has(.m-gtabs) > .m-head.m-head2 { height: var(--m-head-h); flex-wrap: nowrap; padding: 0 var(--m-s2); }
+    #view:has(.m-gtabs) > .m-head.m-head2 > :is(.mk, h1, .mh-ic) { margin: 0; }
+    #view:has(.m-gtabs) .unit-head p.muted, #view .m-card .m-tier.free { display: none !important; }
+    #view .m-gtabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--m-s2); overflow: visible !important; }
+    #view .m-gtabs button { min-width: 0; padding-left: 6px !important; padding-right: 6px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; }
     .m-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; margin-top: 8px !important; }
     .m-card { padding: 10px 6px !important; border-radius: 18px !important; contain-intrinsic-size: auto 240px !important; }
     .m-card .m-pic { width: 100px; height: 112px; } .m-card .m-pic svg, .m-card .m-old svg { width: 96px; }

@@ -6,7 +6,9 @@
   const PARTS = 5;
   // hero → [voice file, speed, accent a=American b=British]. Nova B, Mira B, Sol A chosen by Lana 12-18.
   // Lana 12-18: each hero sounds like its own TYPE of person (age, temperament) → [speed, accent a/b, pitch]. Mixes in lailish-voices/tools/heroes.json
-  const HERO = { nova: [1.05, "a", 1], mira: [.9, "a", 1.03], sol: [.92, "a", .97], kai: [1, "a", 1], leo: [1.12, "a", 1.12], bea: [.9, "a", 1.1], tom: [1.04, "b", 1.03], zara: [1.1, "a", .93], pip: [.9, "b", .88], lumi: [1.05, "b", 1.07], li: [1.05, "a", 1.15] };
+  const HERO = { nova: [1.05, "a", 1], mira: [.9, "a", 1.03], sol: [.92, "a", .97], kai: [1, "a", 1], leo: [1.12, "a", 1.12], bea: [.9, "a", 1.1], tom: [1.04, "b", 1.03], zara: [1.1, "a", .93], pip: [.9, "b", .88], lumi: [1.05, "b", 1.07], li: [1.05, "a", 1.15],
+    /* Lana 12-19: coin and free buddies get their own voices too (animals sounded the same) */
+    classic: [0.95, "a", 0.95], bip: [1.08, "a", 1.1], cat: [0.97, "a", 1.08], fox: [1.08, "b", 1.05], panda: [0.88, "a", 0.92], owl: [0.88, "b", 0.9], penguin: [1.08, "a", 1.12], artist: [0.98, "b", 1.1], music: [1.02, "a", 1.04], cloud: [0.86, "a", 1.05], dino: [1.04, "a", 1.0] };
   const base = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, "") + "kokoro/";
   let w = null, state = "off", readyP = null, seq = 0, gen = 0, ctx = null, src = null; const wait = {}, cache = new Map();
   /* Lana 12-18: the heroes' own lines (greetings, cheers, comments) are pre-recorded in their live voices (lines.json),
@@ -14,7 +16,10 @@
   let LINES = null, linesP = null;
   const norm = t => String(t || "").replace(/\s+/g, " ").trim().toLowerCase();
   const cfetch = async u => { try { const c = await caches.open("lailish-voices-v1"); let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } return r; } catch (e) { return fetch(u); } };
-  const loadLines = () => linesP || (linesP = cfetch(base + "lines.json").then(r => r.ok ? r.json() : null).then(j => (LINES = j)).catch(() => null));
+  const getJ = f => cfetch(base + f).then(r => r.ok ? r.json() : null).catch(() => null);
+  /* voices.json grew (buddies got voices 12-19): drop the old cached copy once so the worker loads the new one */
+  try { if (localStorage.getItem("lana-vv") !== "2" && window.caches) caches.open("lailish-voices-v1").then(c => c.delete(base + "voices.json")).then(() => { try { localStorage.setItem("lana-vv", "2"); } catch (e) {} }).catch(() => {}); } catch (e) {}
+  const loadLines = () => linesP || (linesP = Promise.all([getJ("lines.json"), getJ("lines2.json")]).then(([a, b]) => (LINES = a || b ? Object.assign({}, a || {}, b || {}) : null)));
   // Lana 12-18: voices download only after she agrees in the popup (or did before); iPhones get the recorded lines only (they cannot make the voice)
   const okKey = "lana-voices-dl", got = () => { try { return localStorage.getItem(okKey) === "1"; } catch (e) { return false; } };
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
@@ -61,8 +66,15 @@
     if (pre.length > 40) pre.splice(0, pre.length - 40); pump(); }
   /* Lana 12-18 (iPhone: "can't listen"): Web Audio is silent on iPhones in silent mode and needs a fresh tap, so the sound
      plays through one <audio> element that the first tap unlocks; audioSession "playback" also ignores the silent switch */
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  /* Lana 12-19: her own music must keep playing, so voices share the "ambient" session with everything else. Only with
+     Settings → «Голоси в беззвучному режимі» on do they take "playback" while they talk (that pauses other music) */
+  const AS = navigator.audioSession; let asT = 0;
+  const sess = talk => { if (!AS) return; clearTimeout(asT); const LA = window.LailishAudio, want = talk && LA && (LA.wantLoud ? LA.wantLoud() : LA.silentVoices()) ? "playback" : "ambient"; if (want === "playback" && LA.keepLoud) LA.keepLoud(4000);
+    if (want === "ambient" && talk === false) { asT = setTimeout(() => { try { if (AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} }, 600); return; }
+    try { if (AS.type !== want) AS.type = want; } catch (e) {} };
+  sess(null);
   const el = new Audio(); el.preload = "auto"; el.setAttribute("playsinline", ""); let url = null;
+  ["ended", "pause", "error"].forEach(ev => el.addEventListener(ev, () => sess(false)));
   function wav(a) {
     const n = a.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w4 = (o, t) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, t.charCodeAt(i)); };
     w4(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w4(8, "WAVE"); w4(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -74,13 +86,13 @@
     return new Promise(res => {
       if (my !== gen || !a || !a.length) return res(my === gen);
       try { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wav(a)); el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = url; const pr = a.pitch || 1; el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = false; el.playbackRate = el.defaultPlaybackRate = pr;
-        const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
+        sess(true); const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
     });
   }
   function playUrl(u, my) {
     return new Promise(res => {
       try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.playbackRate = el.defaultPlaybackRate = 1;
-        const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000); } catch (e) { res(false); }
+        sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000); } catch (e) { res(false); }
     });
   }
   // a recorded line of this hero → true when it played
@@ -137,7 +149,7 @@
       #vdl button{font:inherit;font-weight:800;min-height:44px;border-radius:999px;border:0;padding:0 18px;cursor:pointer}#vdl .y{flex:1;background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff}#vdl .n{background:rgba(255,255,255,.12);color:#fff}
       #vdl .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden;margin:4px 0 6px}#vdl .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#ec4899);transition:width .3s}
       @media(min-width:721px){#vdl{bottom:24px}}</style>
-      <b>Живі голоси героїв</b><p>Завантаж голоси всіх 11 героїв один раз (${ios ? "близько 21 МБ" : "близько 145 МБ"}), і вони звучатимуть живо й однаково, також без інтернету.</p>
+      <b>Живі голоси героїв</b><p>Завантаж голоси всіх героїв один раз (${ios ? "близько 43 МБ" : "близько 175 МБ"}), і вони звучатимуть живо й однаково, також без інтернету.</p>
       <div class="r"><button class="y" type="button">Завантажити</button><button class="n" type="button">Пізніше</button></div>`;
     document.body.appendChild(d);
     // never on top of another step (name, tour, splash): wait until the screen is free
