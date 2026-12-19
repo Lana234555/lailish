@@ -34,6 +34,27 @@
   /* ---------- styles ---------- */
   const css = document.createElement("style"); css.id = "mobileCss"; css.textContent = `
   #mBar, #mSheet, #mHome { display: none; }
+  /* ---- speaking «Вільна розмова» / «Своє речення» (Lana 12-19 picked A for both): lesson-card look, all widths ---- */
+  .ft2 { max-width: 560px; margin: 0 auto; color: #fff; }
+  .ft2-who { display: flex; gap: 10px; align-items: flex-start; margin: 2px 0 12px; } .ft2-av { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, #f472b6, #a78bfa); }
+  .ft2-bub { padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); } .ft2-bub b { display: block; font: 700 16px/1.35 Inter, sans-serif; } .ft2-bub span { display: block; margin-top: 3px; font-size: 13px; opacity: .7; }
+  .ft2-card { padding: 14px 16px; border-radius: 22px; background: rgba(24,21,46,.38); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); }
+  .ft2-lbl { font: 700 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .6; margin-bottom: 8px; }
+  .ft2-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ft2-chip { padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: 500 13px Inter, sans-serif; cursor: pointer; }
+  .ft2-link { display: block; margin: 10px auto 0; border: 0; background: none; color: #c7d2fe; font: 600 13px Inter, sans-serif; cursor: pointer; }
+  .ft2-ring { --p: 0; width: 112px; height: 112px; margin: 16px auto 4px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#fbbf24 calc(var(--p) * 360deg), rgba(255,255,255,.12) 0); transition: background .3s; }
+  .ft2-ring.ok { background: conic-gradient(#5eead4 calc(var(--p) * 360deg), rgba(255,255,255,.12) 0); }
+  .ft2-ring > div { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; align-content: center; background: #1b1734; } .ft2-ring b { font: 800 22px Inter, sans-serif; } .ft2-ring small { font-size: 10.5px; opacity: .65; }
+  .ft2-mic { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 12px auto 6px; border: 0; background: none; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; }
+  .ft2-mic i { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: #fb923c; box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 0 28px rgba(251,146,60,.6); } .ft2-mic.rec i { animation: lsMicP 1s ease-in-out infinite; }
+  @keyframes lsMicP { 50% { transform: scale(1.08); } }
+  .ft2-x { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font: 500 16px/1.45 Inter, sans-serif; resize: vertical; }
+  .ft2-card .ft2-x { margin: 0 0 10px; }
+  .ft2-go { display: block; width: 100%; min-height: 52px; margin: 16px 0 6px; border-radius: 999px !important; font-size: 15px !important; justify-content: center; }
+  .ft2-steps { border-radius: 22px; overflow: hidden; background: rgba(24,21,46,.38); border: 1px solid rgba(255,255,255,.18); }
+  .ft2-steps > div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08); } .ft2-steps > div:first-child { border-top: 0; }
+  .ft2-steps i { font-style: normal; font-size: 20px; width: 28px; text-align: center; } .ft2-steps b { display: block; font-size: 14.5px; } .ft2-steps small { font-size: 12.5px; opacity: .65; }
+  #ftR .rulebox { margin-top: 10px; }
   /* ---- #me «Мій прогрес» on desktop (Lana 12-18: the page had no styles on the computer). Same glass, wide layout. ---- */
   @media (min-width: 721px) {
     #view .mp-page { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; max-width: 1080px; margin: 0 auto; padding: 4px 0 40px; color: #fff; }

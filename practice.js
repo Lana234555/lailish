@@ -143,21 +143,33 @@ EXTRA.speak = host => {
       P.innerHTML = `<div class="sp-start" style="text-align:center;padding:24px 8px"><div class="sp-big" style="font-size:52px;line-height:1">🎤</div><h2 style="margin:12px 0 6px">Читання вголос · ${LV}</h2><p class="muted">${n} речень твого рівня. Послухай, натисни на мікрофон і скажи речення. Слова, які вийшли, стануть зеленими.</p><button class="btn accent" id="spGo1">Почати</button></div>`;
       $("#spGo1", P).onclick = start; return; }
     if (mode === "read") mountSpeak(P, shuffle(sent()).slice(0, 15));
-    if (mode === "own") { P.innerHTML = `<form class="vd-form" id="ownF"><input placeholder="Встав речення англійською, наприклад з пісні" autocomplete="off"><button class="btn">Тренувати</button></form>`; $("#ownF").onsubmit = e => { e.preventDefault(); const v = e.currentTarget.querySelector("input").value.trim(); if (v) mountSpeak(P, v.split(/(?<=[.!?])\s+/).filter(Boolean)); }; }
+    if (mode === "own") ownSentence(P);
     if (mode === "free") freeTalk(P);
   };
   $("#spMode").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; $("#spMode").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); run(); };
   run();
 };
-function freeTalk(P) {
-  let topic = FREE_TOPICS[A.L.dayNum() % FREE_TOPICS.length];
-  P.innerHTML = `<div style="max-width:820px"><div class="lbl">Тема</div><div class="say-target" id="ftT" style="margin:6px 0 10px">${esc(topic)}</div>
-   <div class="row"><button class="btn small ghost" id="ftN">Інша тема</button></div>
-   <textarea class="big" id="ftX" style="margin-top:14px;min-height:110px" placeholder="Натисни мікрофон і говори 30–60 секунд. Або пиши тут."></textarea>
-   <div class="row" style="margin-top:10px"><button class="micbtn" id="ftMic" aria-label="Говорити" ${hasMic() ? "" : "hidden"}>${MIC}</button><button class="btn accent" id="ftC">Перевірити</button></div><div id="ftR" style="margin-top:14px"></div></div>`;
-  $("#ftN", P).onclick = () => { topic = FREE_TOPICS[Math.floor(Math.random() * FREE_TOPICS.length)]; $("#ftT", P).textContent = topic; };
+const FREE_HINTS = [["My favourite song is…", "I love it because…", "It makes me feel…"], ["I would like to build…", "It would help people…", "First, I would…"], ["Recently I drew…", "I used…", "I'm proud of…"], ["Last weekend I…", "Then I…", "The best part was…"], ["In five years I will…", "I hope to…", "I'm going to…"], ["Kyiv is bigger than…", "I think … is more beautiful", "The best thing about it is…"], ["Every morning I…", "After that I…", "I never…"], ["I can't live without…", "I use it to…", "It's better than…"]];
+const FREE_UK = ["Розкажи про улюблену пісню і чому вона тобі подобається", "Розкажи про сайт, який хотіла б зробити", "Опиши малюнок, який ти нещодавно намалювала", "Що ти робила минулих вихідних?", "Яким буде твоє життя через п'ять років?", "Порівняй Київ з іншим містом, яке знаєш", "Розкажи про свій ранок", "Без якого застосунку ти не можеш жити і чому?"];
+function freeTalk(P) { // Lana 12-19 picked «А · картка-тема з таймером»
+  let ti = A.L.dayNum() % FREE_TOPICS.length, topic = FREE_TOPICS[ti];
+  const mic = hasMic();
+  P.innerHTML = `<div class="ft2"><div class="ft2-who"><div class="ft2-av">🎤</div><div class="ft2-bub"><b id="ftT">${esc(topic)}</b><span class="tuk" id="ftU">${esc(FREE_UK[ti] || "")}</span></div></div>
+   <div class="ft2-card"><div class="ft2-lbl">Підказки</div><div class="ft2-chips" id="ftH"></div><button class="ft2-link" id="ftN" type="button">↻ Інша тема</button></div>
+   <div class="ft2-ring" id="ftRing" style="--p:0"><div><b id="ftTime">0:00</b><small>говори 30–60 с</small></div></div>
+   ${mic ? `<button class="ls-mic ft2-mic" id="ftMic" type="button"><i>${MIC.replace("<svg", '<svg width="30" height="30"')}</i><span>Натисни і говори</span></button>` : ""}
+   <textarea class="ft2-x" id="ftX" ${mic ? "hidden" : ""} placeholder="${mic ? "Тут з'явиться, що ти сказала" : "Мікрофона немає: напиши 3–5 речень"}"></textarea>
+   ${mic ? `<button class="ft2-link" id="ftW" type="button">✎ Написати замість цього</button>` : ""}
+   <button class="btn accent ft2-go" id="ftC">Готово, перевір</button><div id="ftR"></div></div>`;
+  const hints = () => { $("#ftH", P).innerHTML = (FREE_HINTS[ti] || []).map(h => `<button class="ft2-chip" type="button">${esc(h)}</button>`).join(""); };
+  hints(); $("#ftH", P).onclick = e => { const b = e.target.closest(".ft2-chip"); if (b) sayOne(b.textContent.replace(/…/g, ""), "buttery", .9); };
+  $("#ftN", P).onclick = () => { ti = (ti + 1 + Math.floor(Math.random() * (FREE_TOPICS.length - 1))) % FREE_TOPICS.length; topic = FREE_TOPICS[ti]; $("#ftT", P).textContent = topic; $("#ftU", P).textContent = FREE_UK[ti] || ""; $("#ftU", P).classList.remove("on"); hints(); };
+  const w = $("#ftW", P); if (w) w.onclick = () => { $("#ftX", P).hidden = false; w.hidden = true; $("#ftX", P).focus(); };
+  const mb = $("#ftMic", P); let sec = 0;
+  if (mb) { const t = setInterval(() => { if (!mb.isConnected) { clearInterval(t); return; } if (!mb.classList.contains("rec")) return; sec++; const r = $("#ftRing", P); r.style.setProperty("--p", Math.min(1, sec / 60)); r.classList.toggle("ok", sec >= 30); $("#ftTime", P).textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }, 1000); }
+  mb && mb.addEventListener("click", () => { $("#ftX", P).hidden = false; });
   const X = $("#ftX", P);
-  bindMic($("#ftMic", P), { partial: t => { X.value = t; }, done: t => { X.value = t; } });
+  if (mb) bindMic(mb, { partial: t => { X.value = t; }, done: t => { X.value = t; } });
   $("#ftC", P).onclick = async e => {
     const txt = X.value.trim(); if (!txt) { toast("Спершу скажи або напиши щось"); return; }
     const b = e.currentTarget, R = $("#ftR", P); b.disabled = true; R.innerHTML = `<p class="typing">Перевіряю…</p>`;
@@ -174,6 +186,33 @@ function freeTalk(P) {
       bump("speak"); persist();
     } catch (er) { aiErr(R, er); }
     b.disabled = false;
+  };
+}
+function ownSentence(P) { // Lana 12-19 picked «А · речення стає уроком»: the sentence becomes 4 lesson cards, then goes to «Повторення»
+  const mic = hasMic();
+  P.innerHTML = `<div class="ft2"><div class="ft2-card"><div class="ft2-lbl">Встав або скажи речення</div><textarea class="ft2-x" id="owX" rows="2" lang="en" autocapitalize="off" placeholder="Наприклад, рядок з пісні або фраза для роботи"></textarea>
+    <div class="ft2-chips">${mic ? `<button class="ft2-chip" id="owMic" type="button">🎙 Сказати</button>` : ""}<button class="ft2-chip" id="owPaste" type="button">📋 Вставити</button></div></div>
+    <div class="ft2-lbl" style="margin:16px 4px 8px">Що буде далі</div>
+    <div class="ft2-steps"><div><i>🔊</i><span><b>Послухай</b><small>герой прочитає звичайно і повільно</small></span></div><div><i>🧩</i><span><b>Збери з плиток</b><small>щоб запам'ятати порядок слів</small></span></div><div><i>🎙</i><span><b>Скажи вголос</b><small>зелені слова вийшли</small></span></div><div><i>🔁</i><span><b>У Повторення</b><small>повернеться саме, без зубріння</small></span></div></div>
+    <button class="btn accent ft2-go" id="owGo">Тренувати як урок</button></div>`;
+  const X = $("#owX", P), m = $("#owMic", P);
+  if (m) bindMic(m, { partial: t => { X.value = t; }, done: t => { X.value = t; } });
+  $("#owPaste", P).onclick = async () => { try { const t = await navigator.clipboard.readText(); if (t) X.value = t.trim(); } catch (e) { X.focus(); toast("Встав текст у поле"); } };
+  $("#owGo", P).onclick = async () => {
+    const list = X.value.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => /[a-z]/i.test(x) && x.split(" ").length >= 2).slice(0, 3);
+    if (!list.length) { toast("Спершу встав або скажи речення англійською"); return; }
+    if (!A.LESSON || !A.LESSON.openSet) { mountSpeak(P, list); return; }
+    const b = $("#owGo", P); b.disabled = true; let uk = [];
+    try { const r = await Promise.race([ai(`Translate each English sentence into natural Ukrainian. Return JSON {"uk": [..]} in the same order.\n${JSON.stringify(list)}`), new Promise((_, no) => setTimeout(() => no("t"), 5000))]); uk = (r && r.uk) || []; } catch (e) {}
+    b.disabled = false;
+    const items = [];
+    list.forEach((t, k) => { const clean = t.replace(/[.!?]+$/, "");
+      items.push({ raw: { k: "card", intro: 1, en: t, uk: uk[k] || "", say: t } });
+      if (clean.split(/\s+/).length <= 12) items.push({ raw: { k: "order", hear: 1, tiles: shuffle(clean.split(/\s+/)), a: clean, say: t } });
+      items.push({ raw: { k: "speak", say: t } }); });
+    A.LESSON.openSet({ items, lvl: LV, title: "Своє речення", seed: 13,
+      done: (r, n) => { list.forEach((t, k) => addWord(t, uk[k] || "", "своє речення", true)); bump("speak"); persist(); const pc = Math.round(r / Math.max(1, n) * 100);
+        return { msg: "Речення вже в «Повторенні»", stars: pc >= 95 ? 3 : pc >= 80 ? 2 : pc >= 60 ? 1 : 0, earn: r }; } });
   };
 }
 UNIT_TABS.speak = (P, unit) => mountSpeak(P, unit.text.paras.flatMap(p => p[0].split(/(?<=[.!?])\s+/)).filter(Boolean));
