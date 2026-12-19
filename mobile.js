@@ -55,6 +55,52 @@
   .ft2-steps > div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08); } .ft2-steps > div:first-child { border-top: 0; }
   .ft2-steps i { font-style: normal; font-size: 20px; width: 28px; text-align: center; } .ft2-steps b { display: block; font-size: 14.5px; } .ft2-steps small { font-size: 12.5px; opacity: .65; }
   #ftR .rulebox { margin-top: 10px; }
+  /* ---- desktop mirror of the 12-19 phone tidy-ups (Lana 12-19: «на компʼютері теж організовуй все паралельно з телефоном») ---- */
+  @media (min-width: 721px) {
+    #view .m-gtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 18px; }
+    #view .m-gtabs button { display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: rgba(255,255,255,.88); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+    #view .m-gtabs button:hover { background: rgba(255,255,255,.13); }
+    #view .m-gtabs button[aria-pressed="true"] { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1c1838; border-color: transparent; }
+    #view .m-ghide { display: none !important; } #view .m-gtabs ~ h2.m-gh { display: none !important; }
+    #view:has(.m-gtabs) .unit-head p.muted, #view .m-card .m-tier.free { display: none !important; }
+    #view .m-card .m-tier { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    #view:has(.cs-hero) .unit-head .lvl-stat, #view #xv:has(.cs-list) .unit-head .lead { display: none !important; }
+    #view .unit-head:has(.cs-hero) { display: block; }
+    #view .cs-hero { display: flex; align-items: center; gap: 18px; max-width: 560px; margin-top: 14px; padding: 16px 22px; border-radius: 24px; background: var(--glass-bg); border: var(--glass-border); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+    #view .cs-hero .ch-n { font: 800 48px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fbbf24; text-shadow: 0 0 16px rgba(251,191,36,.6); min-width: 44px; text-align: center; }
+    #view .cs-hero .ch-t { flex: 1; min-width: 0; } #view .cs-hero .ch-t > b { font: 700 17px Inter, sans-serif; }
+    #view .cs-hero .ch-bar { height: 8px; margin: 8px 0 6px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } #view .cs-hero .ch-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #fbbf24, #fb7185); }
+    #view .cs-hero small { font-size: 13px; opacity: .75; }
+    #view #xv:has(.cs-list) { display: flex; flex-direction: column; }
+    #view #xv:has(.cs-list) > .unit-head { order: 0; }
+    #view #xv:has(.cs-list) > #csF { order: 1; margin: 18px 0 12px !important; }
+    #view #xv:has(.cs-list) > h2.sec-h:not(.cs-new-h) { display: none !important; }
+    #view #xv:has(.cs-list) > .cs-list { order: 2; }
+    #view #xv:has(.cs-list) > h2.cs-new-h { order: 3; margin-top: 28px !important; } #view #xv:has(.cs-list) > .cs-new { order: 4; }
+    #view .cs-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 !important; margin-top: 0 !important; border-radius: 24px; overflow: hidden; background: var(--glass-bg); border: var(--glass-border); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+    #view .cs-list .cs-card { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 14px; row-gap: 2px; align-items: center; min-height: 0 !important; margin: 0 !important; padding: 14px 18px !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.08) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; text-align: left; }
+    #view .cs-list .cs-card:nth-child(odd) { border-right: 1px solid rgba(255,255,255,.08) !important; }
+    #view .cs-list .cs-card:nth-child(-n+2) { border-top: 0 !important; }
+    #view .cs-list .cs-card:hover { background: rgba(255,255,255,.06) !important; }
+    #view .cs-list .cs-card .cs-emo { grid-row: 1 / 3; grid-column: 1; font-size: 28px !important; width: auto !important; height: auto !important; margin: 0 !important; text-align: center; }
+    #view .cs-list .cs-card > span:not(.cs-emo) { display: none !important; }
+    #view .cs-list .cs-card b { grid-column: 2; grid-row: 1; margin: 0 !important; font-size: 15.5px !important; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #view .cs-list .cs-card small { grid-column: 2; grid-row: 2; margin: 0 !important; font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #view .cs-list .cs-card em { grid-column: 3; grid-row: 1 / 3; margin: 0 !important; font-size: 0 !important; }
+    #view .cs-list .cs-card em::after { content: "›"; font-size: 22px; opacity: .5; }
+    #view .cs-list .cs-card.done em::after { content: "✓"; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(94,234,212,.2); color: #5eead4; font: 800 13px Inter, sans-serif; opacity: 1; }
+    #view .cs-list .cs-card.next { background: rgba(251,191,36,.1) !important; }
+    #view .cs-list .cs-card.next em::after { content: "▶"; color: #fbbf24; font-size: 16px; opacity: 1; }
+    #view .cs-list .cs-card.next small::after { content: " · ти тут"; color: #fbbf24; }
+    #view .hs-wrap .hs-lead { display: none !important; }
+    #view .hs-kpi .k-week span { font-size: 0 !important; } #view .hs-kpi .k-week span::after { content: "за тиждень"; font-size: 13px; }
+    #view .hs-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px !important; max-width: 560px; }
+    #view .hs-tabs button { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+    #view .hs-tabs button .lxw, #view .hs-tabs button > i { display: none !important; }
+    #view .hs-tabs button small { display: inline-grid !important; place-items: center; min-width: 20px; height: 20px; margin: 0 !important; padding: 0 6px; border-radius: 10px; background: rgba(255,255,255,.16); font: 700 11.5px Inter, sans-serif !important; opacity: 1 !important; }
+    #view .hs-tabs button[aria-pressed="true"] small { background: rgba(23,20,43,.22); }
+    #view h2.sec-h:not(:has(button, a)) { justify-content: flex-start !important; align-items: center; }
+  }
   /* ---- #me «Мій прогрес» on desktop (Lana 12-18: the page had no styles on the computer). Same glass, wide layout. ---- */
   @media (min-width: 721px) {
     #view .mp-page { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; max-width: 1080px; margin: 0 auto; padding: 4px 0 40px; color: #fff; }
@@ -754,7 +800,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); casesHero(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); if (phone()) { homeApp(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());

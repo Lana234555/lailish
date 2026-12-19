@@ -599,7 +599,9 @@
     hud = document.createElement("div"); hud.id = "gHud"; hud.innerHTML = `
       <div class="g-card g-stats"><div class="g-me">L</div><div><div id="gDist" class="g-dist">Місто</div><div class="g-nums"><span>🪙 <b id="gCoins">0</b></span><span>★ <b id="gStars">0</b></span></div></div></div>
       <div class="g-card g-tools"><button id="gZin" aria-label="Наблизити">＋</button><button id="gZout" aria-label="Віддалити">－</button><button id="gMap" aria-label="Огляд міста" title="Огляд міста">◎</button><button id="gMe" aria-label="До мене" title="До мене">⌖</button><button id="gSet" aria-label="Налаштування: звук, день і ніч" title="Налаштування: звук, день і ніч"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button id="gHelp" aria-label="Що означають значки" title="Що означають значки">?</button><button id="gExit" class="g-exit">Вийти</button></div>
-      <div class="g-hint" id="gHint">Стрілки / WASD — ходити · Пробіл — стрибок · Enter — зайти в будинок · ＋/－ — масштаб. <b>Натисни на номер</b> — завдання відкриється одразу. Кнопка <b>?</b> вгорі пояснює всі значки.</div>
+      <button id="gMore" class="g-card" aria-label="Меню міста" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div id="gMenu" class="g-card" role="menu" hidden><button data-m="map" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Огляд міста</span></button><button data-m="set" role="menuitem"><i class="gm-gear"></i><span>Звук і день/ніч</span></button><button data-m="help" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span>Що означають значки</span></button><button data-m="exit" class="gm-exit" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Вийти з міста</span></button></div>
+      <div class="g-hint" id="gHint">Стрілки / WASD — ходити · Пробіл — стрибок · Enter — зайти в будинок · ＋/－ — масштаб. <b>Натисни на номер</b> — завдання відкриється одразу. Кнопка <b>⋯</b> вгорі → «Що означають значки».</div>
       <div id="gPanel" class="gq" role="dialog" aria-label="Завдання"></div>`;
     document.body.appendChild(hud); panel = side = $("#gPanel", hud);
     house = document.createElement("div"); house.id = "gHouse"; hud.appendChild(house);
@@ -608,6 +610,14 @@
     $("#gZin", hud).onclick = () => zoom = Z(zoom * 1.25); $("#gZout", hud).onclick = () => zoom = Z(zoom / 1.25);
     $("#gMap", hud).onclick = () => { zoom = 1; follow = false; focus = [WS / 2, WS / 2]; }; $("#gMe", hud).onclick = () => { follow = true; zoom = Math.max(zoom, 2.2); };
     $("#gExit", hud).onclick = () => go("home"); const gL = $("#gLook", hud); if (gL) gL.onclick = () => A.WARDROBE ? A.WARDROBE.open() : lookPanel(); $("#gHelp", hud).onclick = legend; $("#gSet", hud).onclick = setPanel;
+    { /* phone top bar = one ⋯ button + menu (Lana 12-19, variant A) */
+      const mb = $("#gMore", hud), mn = $("#gMenu", hud); const gs = $("#gSet svg", hud), gi = $(".gm-gear", mn); if (gs && gi) gi.replaceWith(gs.cloneNode(true));
+      const shut = () => { mn.hidden = true; mb.setAttribute("aria-expanded", "false"); };
+      mb.onclick = e => { e.stopPropagation(); mn.hidden = !mn.hidden; mb.setAttribute("aria-expanded", String(!mn.hidden)); };
+      mn.onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; e.stopPropagation(); shut(); const t = $({ map: "#gMap", set: "#gSet", help: "#gHelp", exit: "#gExit" }[b.dataset.m] || "#none", hud); if (t) t.click(); };
+      document.addEventListener("pointerdown", e => { if (!mn.hidden && !mn.contains(e.target) && e.target !== mb && !mb.contains(e.target)) shut(); }, true);
+      window.addEventListener("hashchange", shut);
+    }
     setTimeout(() => { const h = $("#gHint", hud); if (h) h.classList.add("fade"); }, 9000);
   }
   function enter() {
@@ -754,6 +764,27 @@
   .gs-seg { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; } .gs-seg button { flex: 1; min-height: 38px; padding: 0 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 13px Inter, sans-serif; cursor: pointer; } .gs-seg button.on { background: linear-gradient(135deg,#a78bfa,#7dd3fc); color: #1b1530; border-color: transparent; }
   .gs-all { margin-top: 4px; min-height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: #c4b5fd; font: 600 13px Inter, sans-serif; cursor: pointer; }
   #gHud .g-tools #gSet svg { width: 18px; height: 18px; vertical-align: middle; }
+  /* one ⋯ button instead of the tools row, phone AND computer (Lana 12-19, variant A; «на компʼютері паралельно з телефоном») */
+  #gMenu { display: none; }
+  @media (min-width: 0px) {
+    html body #gHud .g-tools { display: none !important; }
+    #gHud #gMore { display: grid; place-items: center; position: absolute; pointer-events: auto; top: calc(10px + var(--sat, 0px)); right: calc(8px + var(--sar, 0px)); left: auto; width: 48px; height: 48px; padding: 0; border-radius: 24px; color: #fff; cursor: pointer; }
+    #gHud #gMore svg { width: 20px; height: 20px; }
+    #gHud #gMenu:not([hidden]) { display: block; position: absolute; pointer-events: auto; z-index: 5; top: calc(66px + var(--sat, 0px)); right: calc(8px + var(--sar, 0px)); left: auto; width: 230px; padding: 6px; border-radius: 20px; }
+    #gHud #gMenu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: #fff; font: 600 14px Inter, sans-serif; text-align: left; text-shadow: 0 1px 3px rgba(0,0,0,.55); cursor: pointer; }
+    #gHud #gMenu button + button { border-top: 1px solid rgba(255,255,255,.08); border-radius: 0 0 14px 14px; }
+    #gHud #gMenu button:active { background: rgba(255,255,255,.1); }
+    #gHud #gMenu svg { width: 20px; height: 20px; flex: 0 0 20px; }
+    #gHud #gMenu .gm-exit { color: #ffb4c8; }
+    html body #gHud .g-stats { top: calc(10px + var(--sat, 0px)) !important; left: calc(8px + var(--sal, 0px)) !important; max-width: calc(100vw - 72px - var(--sal, 0px) - var(--sar, 0px)); }
+    html body #gHud .g-stage { top: calc(66px + var(--sat, 0px)) !important; }
+  }
+  @media (min-width: 721px) {
+    #gHud #gMore { top: calc(16px + var(--sat, 0px)); right: calc(16px + var(--sar, 0px)); }
+    #gHud #gMenu:not([hidden]) { top: calc(72px + var(--sat, 0px)); right: calc(16px + var(--sar, 0px)); }
+    html body #gHud .g-stats { top: calc(16px + var(--sat, 0px)) !important; left: calc(16px + var(--sal, 0px)) !important; }
+    #gHud #gMore:hover, #gHud #gMenu button:hover { background-color: rgba(255,255,255,.1); }
+  }
   @media (max-width: 640px) { #gHud .g-tools .g-wd span { display: none; } #gHud .g-tools .g-wd { padding: 0 !important; min-width: 36px; justify-content: center; }
     #gHud .g-tools { top: 10px; left: 8px; right: 8px; justify-content: space-between; gap: 4px; } #gHud .g-tools button { min-width: 36px; height: 36px; } #gHud .g-stats { top: 66px; left: 8px; padding: 6px 14px 6px 6px; } #gHud .g-stage { top: 122px; left: 8px; } #gHud .g-hint { top: 196px; } }
   .gq-done { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(74,222,128,.14); border: 1px solid rgba(74,222,128,.4); color: #bbf7d0; font-size: 13px; line-height: 1.45; }
