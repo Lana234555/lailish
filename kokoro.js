@@ -61,8 +61,15 @@
     if (pre.length > 40) pre.splice(0, pre.length - 40); pump(); }
   /* Lana 12-18 (iPhone: "can't listen"): Web Audio is silent on iPhones in silent mode and needs a fresh tap, so the sound
      plays through one <audio> element that the first tap unlocks; audioSession "playback" also ignores the silent switch */
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  /* Lana 12-19: her own music must keep playing, so voices share the "ambient" session with everything else. Only with
+     Settings → «Голоси в беззвучному режимі» on do they take "playback" while they talk (that pauses other music) */
+  const AS = navigator.audioSession; let asT = 0;
+  const sess = talk => { if (!AS) return; clearTimeout(asT); const want = talk && window.LailishAudio && LailishAudio.silentVoices() ? "playback" : "ambient";
+    if (want === "ambient" && talk === false) { asT = setTimeout(() => { try { if (AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} }, 600); return; }
+    try { if (AS.type !== want) AS.type = want; } catch (e) {} };
+  sess(null);
   const el = new Audio(); el.preload = "auto"; el.setAttribute("playsinline", ""); let url = null;
+  ["ended", "pause", "error"].forEach(ev => el.addEventListener(ev, () => sess(false)));
   function wav(a) {
     const n = a.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w4 = (o, t) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, t.charCodeAt(i)); };
     w4(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w4(8, "WAVE"); w4(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -74,13 +81,13 @@
     return new Promise(res => {
       if (my !== gen || !a || !a.length) return res(my === gen);
       try { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(wav(a)); el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = url; const pr = a.pitch || 1; el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = false; el.playbackRate = el.defaultPlaybackRate = pr;
-        const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
+        sess(true); const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
     });
   }
   function playUrl(u, my) {
     return new Promise(res => {
       try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.playbackRate = el.defaultPlaybackRate = 1;
-        const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000); } catch (e) { res(false); }
+        sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000); } catch (e) { res(false); }
     });
   }
   // a recorded line of this hero → true when it played

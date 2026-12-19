@@ -1,3 +1,10 @@
+/* Lana 12-19: «коли в мене грає музика і я вмикаю додаток, музика перестає грати — так не має бути».
+   On iPhone the page's audio session decides that. "ambient" = Lailish plays ALONG with her music (Spotify, Apple Music…)
+   and never pauses it. Every sound in the app keeps it. Only if she turns on Settings → «Голоси в беззвучному режимі»
+   (lana-vsilent = 1) do hero voices switch to "playback" for the moment they talk (that one does pause other music). */
+(function () { const AS = navigator.audioSession;
+  window.LailishAudio = { silentVoices() { try { return localStorage.getItem("lana-vsilent") === "1"; } catch (e) { return false; } }, base: "ambient" };
+  try { if (AS && AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} })();
 /* sfx.js — Lailish game sounds. All synthesised live with Web Audio: no audio files, nothing copied.
    Three packs to choose from (Lana picks): crystal · arcade · piano.
    API: LailishSFX.play(name)  names: loader, loading, tap, nav, open, toggle, ok, no, coin, star, unlock, levelup, streak
@@ -17,7 +24,7 @@
     const el = this; talking.add(el); const off = () => talking.delete(el); el.addEventListener("ended", off, { once: true }); el.addEventListener("pause", off, { once: true }); el.addEventListener("error", off, { once: true });
     return op.apply(this, arguments); }; }
   function ambient() { if (!AS || [...talking].some(e => !e.paused && !e.ended)) return; try { if (AS.type !== "ambient") { asBack = AS.type; AS.type = "ambient"; } clearTimeout(asT);
-    asT = setTimeout(() => { try { if (asBack && AS.type === "ambient") AS.type = asBack; } catch (e) {} asBack = null; }, 3600); } catch (e) {} }
+    asT = setTimeout(() => { try { if (asBack && AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} asBack = null; }, 3600); } catch (e) {} }
   function graph(c) { // master chain for context c (live or offline)
     ac = c; out = c.createGain(); out.gain.value = volume;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
@@ -289,7 +296,7 @@
   function sound(off) {
     if (off) ac = off; else try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     const AS = navigator.audioSession; let back = null; // obey the silent switch like all game sounds, then give the session back to the voices
-    try { if (!off && AS && AS.type !== "ambient") { back = AS.type; AS.type = "ambient"; setTimeout(() => { try { if (AS.type === "ambient") AS.type = back; } catch (e) {} }, 4200); } } catch (e) {}
+    try { if (!off && AS && AS.type !== "ambient") { back = AS.type; AS.type = "ambient"; setTimeout(() => { try { if (AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} }, 4200); } } catch (e) {}
     const R = Math.random, N = m => 440 * Math.pow(2, (m - 69) / 12);
     const out = ac.createGain(); out.gain.value = .9; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; out.connect(comp); comp.connect(ac.destination);
     const verb = ac.createConvolver(); { const n = ac.sampleRate * 2.6, b = ac.createBuffer(2, n, ac.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / n, 2.8); } verb.buffer = b; }
