@@ -166,3 +166,37 @@
   window.LailishKB = { own, set(v) { try { localStorage.setItem("lana-enkb", v ? "own" : "sys"); } catch (e) {} if (!v) hide(false); mark(document); }, mark };
   if (document.readyState !== "loading") mark(document); else document.addEventListener("DOMContentLoaded", () => mark(document));
 })();
+
+/* ---------- PHONE FIT (Lana 12-19 04:51: «теги виглядають зліплено… пройдись по всім екранам») ----------
+   Small layout fixes that must hold on every phone width (320–430). Loaded after mobile.js rules, so html-prefixed. */
+(function () {
+  const st = document.createElement("style"); st.id = "phoneFit"; st.textContent = `
+  @media (max-width: 720px) {
+    /* «Моя історія»: the counts are already in the three tiles above, so the tabs keep just the words with air around them;
+       filter chips wrap onto a second line instead of running off the screen edge */
+    html #view .hs-tabs { padding: 5px !important; gap: 5px !important; }
+    html #view .hs-tabs button small { display: none !important; }
+    html #view .hs-tabs button { font-size: 13.5px !important; padding: 0 8px !important; }
+    html #view .hs-chips { flex-wrap: wrap !important; overflow: visible !important; margin-left: 0 !important; margin-right: 0 !important; padding: 0 !important; gap: 8px !important; }
+    /* «Говоріння» · «Вільна розмова» fits one screen: timer ring and mic side by side, a bit smaller */
+    /* same 16px gap under the page header on hub pages (an empty hidden title kept a 12px margin) */
+    html #view #xv > .unit-head { margin-bottom:0 !important; }
+    html #view .gm-hide { margin:0 !important; } html #view .gm-hide + .gm-deck { margin-top:0 !important; }
+    html #view .chatbox .row > div:empty { display:none; }
+    html #view #spMode { margin-top:0 !important; display:flex !important; width:100%; box-sizing:border-box; flex-wrap:nowrap !important; }
+    html #view #spMode > button { flex:1 1 0; min-width:0; white-space:nowrap; padding-left:4px !important; padding-right:4px !important; font-size:13px !important; }
+    html #spP .ft2 { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 28px; }
+    html #spP .ft2 > * { flex: 0 0 100%; }
+    html #spP .ft2 > .ft2-ring { flex: none; width: 96px; height: 96px; margin: 12px 0 0; }
+    html #spP .ft2 > .ft2-ring > div { width: 80px; height: 80px; } html #spP .ft2-ring b { font-size: 20px; } html #spP .ft2-ring small { font-size: 9.5px; }
+    html #spP .ft2 > .ft2-mic { flex: none; width: auto; margin: 12px 0 0; gap: 6px; } html #spP .ft2-mic i { width: 72px; height: 72px; } html #spP .ft2-mic span { font-size: 12.5px; }
+    html #spP .ft2 > .ft2-go { margin: 12px 0 4px; }
+    html #spP .ft2-who { margin-bottom: 10px; } html #spP .ft2-card { padding: 12px 14px; }
+  }
+  @media (max-width: 360px) {
+    html #view #spMode > button { font-size: 11.5px !important; padding: 0 2px !important; letter-spacing: -.2px; }
+    html #view .m-gtabs button, html #view .ac-seg button { font-size: 12px !important; padding-left: 6px !important; padding-right: 6px !important; letter-spacing: -.2px; white-space: nowrap; }
+    html #view .hs-tabs button { font-size: 12.5px !important; padding: 0 4px !important; }
+  }`;
+  (document.head || document.documentElement).appendChild(st);
+})();

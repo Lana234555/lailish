@@ -130,11 +130,14 @@ EXTRA.speak = host => {
   LV = myPLv(); lvPicked = false; /* Lana 12-19: no level picker, the platform knows her level from progress */
   const sent = () => C.levels.filter(l => l.id === LV || (LV === "A2" && l.id === "A1")).flatMap(l => l.units.flatMap(u => u.text.paras.flatMap(p => p[0].split(/(?<=[.!?])\s+/)))).filter(s => s.split(" ").length >= 5 && s.split(" ").length <= 18);
   host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">Говоріння</h1><p class="lead">Читай речення вголос: кожне слово перевіряється, проблемні підсвічуються, і ти отримуєш завдання повторити. Або говори вільно на тему, і AI виправить помилки.</p></div></div>
-  <div class="seg" id="spMode" style="margin-top:16px"><button data-m="read" aria-pressed="true">Читання вголос</button><button data-m="free">Вільна розмова</button><button data-m="own">Своє речення</button></div>
+  <div class="seg" id="spMode" style="margin-top:16px"><button data-m="plan" aria-pressed="true">Тема дня</button><button data-m="read">Вголос</button><button data-m="free">Розмова</button><button data-m="own">Своє</button></div>
   <div class="panel" id="spP" style="margin-top:12px"></div>`;
-  let mode = "read";
+  let mode = "plan";
   const P = $("#spP");
   const run = () => {
+    if (mode === "plan") { /* Lana 12-19: «Тема дня» = ready-made plan of 5 steps (speakplan.js, loader bundle "speakplan") */
+      P.innerHTML = `<div class="ld-wait" role="status"><i></i><span>Завантажую тему…</span></div>`;
+      (function w(k) { return A.need ? A.need("speakplan") : k > 100 ? Promise.resolve() : new Promise(r => setTimeout(r, 60)).then(() => w(k + 1)); })(0).then(() => { if (mode === "plan" && P.isConnected && A.SPEAKPLAN) A.SPEAKPLAN.mount(P); }); return; }
     if (mode === "read" && A.LESSON && A.LESSON.openSet) { // Lana 12-19: speaking = the same cards as the game, level from her progress
       const n = 10, start = () => { const list = shuffle(sent()).slice(0, n);
         A.LESSON.openSet({ items: list.map(t => ({ raw: { k: "speak", say: t } })), lvl: LV, title: "Говоріння · " + LV, seed: 11,

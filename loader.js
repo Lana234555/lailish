@@ -14,7 +14,8 @@
     reading: { files: ["texts.js", "stories-a.js", "stories-b.js", "stories-c.js", "games.js", "covers.js", "reading.js"], routes: ["reading"], deps: ["library"] },
     scenes: { files: ["scenes-ab.js", "scenes-c.js", "scenes.js"], routes: ["scenes"], deps: ["library"] },
     roleplay: { files: ["roleplay.js"], routes: ["roleplay"] },
-    phrases: { files: ["phrases-data.js", "phrases-more.js", "phrases.js"], routes: ["phrases"] } // «Фрази цілком» (12-17)
+    phrases: { files: ["phrases-data.js", "phrases-more.js", "phrases.js"], routes: ["phrases"] }, // «Фрази цілком» (12-17)
+    speakplan: { files: ["speakplan.js"], routes: [] } // «Говоріння» → «Тема дня» (12-19)
   };
   const P = {};
   const script = src => new Promise(res => { const s = document.createElement("script"); s.src = src; s.async = false; s.onload = res; s.onerror = res; document.body.appendChild(s); });
