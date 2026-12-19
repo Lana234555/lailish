@@ -53,7 +53,7 @@ async function sayHero(text, voice, rate, my, hero) {
   let rel = Math.min(1.35, Math.max(.65, rate / heroRate(hero))); rel = Math.abs(rel - 1) <= .06 ? 1 : Math.round(rel * 20) / 20; // normal pace = 1, so words prepared ahead (kokoro prefetch) play at once
   for (const p of LVOICE.segs(text)) {
     if (my !== sayGen) return false;
-    if (p.lang !== "en") { await sayOne0(p.text, voice, rate, my, hero); continue; }
+    if (p.lang !== "en") { if (K.ukLine && await K.ukLine(p.text, genderOf(hero) || "f")) continue; if (my !== sayGen) return false; await sayOne0(p.text, voice, rate, my, hero); continue; }
     if (rel === 1 && K.line && await K.line(p.text, hk)) continue; // the hero's own recorded line
     if (my !== sayGen) return false;
     if (K.ready()) { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my, hero); }

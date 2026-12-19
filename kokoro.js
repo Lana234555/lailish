@@ -89,6 +89,19 @@
     const b = LINES[hero] && LINES[hero][norm(text)]; if (!b) return false;
     const my = ++gen; stopSrc(); return playUrl("data:audio/mpeg;base64," + b, my);
   }
+  // Ukrainian phrases recorded with the natural Ukrainian voices (HolosTTS; f = female, m = male hero)
+  let UK = null, ukP = null;
+  const loadUk = () => ukP || (ukP = cfetch(base + "uk.json").then(r => r.ok ? r.json() : null).then(j => (UK = j)).catch(() => null));
+  const ukSents = t => (String(t).match(/[^.!?…]+[.!?…]+|\S[^.!?…]*$/g) || []).map(s => s.trim()).filter(Boolean);
+  async function ukLine(text, g) {
+    if (!UK) { await Promise.race([loadUk(), new Promise(r => setTimeout(r, 2500))]); if (!UK) return false; }
+    const B = UK[g === "m" ? "m" : "f"] || {}; const whole = B[norm(text)];
+    const list = whole ? [whole] : ukSents(text).map(s => B[norm(s)]);
+    if (!list.length || list.some(x => !x)) return false;
+    const my = ++gen; stopSrc();
+    for (const b of list) { const ok = await playUrl("data:audio/mpeg;base64," + b, my); if (!ok || my !== gen) return ok; }
+    return true;
+  }
   const hasLine = (text, hero) => !!(LINES && LINES[heroOf(hero)] && LINES[heroOf(hero)][norm(text)]);
   // sentences: generate the next one while the current one plays
   const sentences = t => (String(t).match(/[^.!?…]+[.!?…]+["”']?|\S[^.!?…]*$/g) || [t]).map(s => s.trim()).filter(Boolean).flatMap(s => s.length > 300 ? s.split(/(?<=[,;:])\s+/) : [s]);
@@ -147,5 +160,6 @@
   const later = () => setTimeout(popup, 4000);
   if (document.readyState === "complete") later(); else addEventListener("load", later);
 
-  window.KOKORO = { popup, line, hasLine, loadLines, prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
+  setTimeout(() => { try { loadUk(); } catch (e) {} }, 3000);
+  window.KOKORO = { popup, line, ukLine, loadUk, hasLine, loadLines, prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
 })();
