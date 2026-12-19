@@ -113,19 +113,21 @@
   function gmDue() { const now = d0(), out = []; Object.keys(S().gm || {}).forEach(u => { const R = gmOf(u); if (!R) return; Object.keys(S().gm[u]).forEach(k => { if (!R[k]) return; const r = gmR(u, k); if (r.b && r.n <= now && r.rv !== now) out.push([u, +k, r.n]); }); }); return out.sort((a, b) => a[2] - b[2]); }
   /* Lana 12-19: easy topic = practised 3–4 times and done; hard topic = longer, judged from her first-try answers */
   const gmAcc = u => { let ok = 0, n = 0; Object.values(gmSt(u)).forEach(r => { ok += r.ok || 0; n += r.tot || 0; }); return n ? { a: ok / n, n } : { a: null, n: 0 }; };
-  const gmDays = u => { const q = gmAcc(u); if (q.n >= 6 && q.a >= .85) return 3; if (q.n >= 6 && q.a < .7) return 7; return GD; };
+  // Lana 12-19 07:50: a topic lasts until it is practised, not a number of days. Mastered rule = enough first-try right answers
+  const gmMast = (u, k) => { const r = gmSt(u)[k] || {}, ok = r.ok || 0, n = r.tot || 0, a = n ? ok / n : 0; return (ok >= 3 && a >= .85) || (ok >= 5 && a >= .7) || ok >= 8; };
+  const gmReady = (u, k) => ((gmSt(u)[k] || {}).ok || 0) >= 2; // practised enough to bring the next rules
   function gmFocus(want, lv) { // the one topic of these days
     const P = S().gmPlan = S().gmPlan || {}, now = d0();
     const allIn = u => (gmOf(u) || []).every((_, k) => gmIn(u, k));
-    if (P.u && gmOf(P.u) && !(allIn(P.u) && now >= P.start + (gmDays(P.u) - 1) * DAY)) return P;
-    const pick = (want && gmOf(want) && !allIn(want)) ? want : gmUnits(lv).find(u => !allIn(u));
+    if (P.u && gmOf(P.u) && !(allIn(P.u) && (gmOf(P.u) || []).every((_, k) => gmMast(P.u, k)))) return P;
+    const pick = (want && gmOf(want) && !(allIn(want) && gmOf(want).every((_, k) => gmMast(want, k)))) ? want : gmUnits(lv).find(u => !allIn(u));
     if (!pick) return P; if (P.u !== pick || !P.start) { P.u = pick; P.start = now; P.days = {}; }
     return P;
   }
   function gmToday(P) { // new rules allowed today for the focus topic
-    if (!P || !P.u) return []; const R = gmOf(P.u) || [], per = Math.max(1, Math.ceil(R.length / (gmDays(P.u) - 1))), now = d0();
-    const gave = (P.days || {})[now] || 0, left = per - gave; if (left <= 0) return [];
-    return R.map((_, k) => k).filter(k => !gmIn(P.u, k)).slice(0, left);
+    if (!P || !P.u) return []; const R = gmOf(P.u) || [], ks = R.map((_, k) => k);
+    if (!ks.filter(k => gmIn(P.u, k)).every(k => gmReady(P.u, k))) return []; // first practise the rules already met
+    return ks.filter(k => !gmIn(P.u, k)).slice(0, 2);
   }
   const gmMeet = r => Math.min(8, r.b || 0); // meetings done (intro = 1)
   function gmRuleSteps(u, k, mode) { // mode: new | rev | prac
@@ -142,8 +144,8 @@
     const out = [], due = gmDue().slice(0, maxRev || 3), P = gmFocus(unitId, lv), nw = gmToday(P);
     due.forEach(([u, k]) => out.push(...gmRuleSteps(u, k, "rev")));
     nw.forEach(k => out.push(...gmRuleSteps(P.u, k, "new")));
-    if (!out.length && P.u && !(P.pd || {})[d0()]) { const R = gmOf(P.u) || [], seenK = R.map((_, k) => k).filter(k => gmIn(P.u, k)); shuffle(seenK).slice(0, 2).forEach(k => out.push(...gmRuleSteps(P.u, k, "prac").map(x => Object.assign(x, { gmPrac: 1 })))); }
-    if (unitId && P.u && P.u !== unitId && gmOf(unitId) && !gmIn(unitId, 0)) { const fu = A.findUnit(P.u), fr = P.start + gmDays(P.u) * DAY; out.unshift({ k: "card", intro: 1, en: "", uk: "", sec: "rule", info: { t: fu ? fu.unit.title : "", when: new Date(fr).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) } }); }
+    if (P.u && !nw.length && out.filter(x => x.sec === "rule").length < 3) { const R = gmOf(P.u) || [], seenK = R.map((_, k) => k).filter(k => gmIn(P.u, k) && !gmMast(P.u, k) && !nw.includes(k) && !due.some(d => d[0] === P.u && d[1] === k)); shuffle(seenK).sort((a, b) => ((gmSt(P.u)[a] || {}).ok || 0) - ((gmSt(P.u)[b] || {}).ok || 0)).slice(0, 2).forEach(k => out.push(...gmRuleSteps(P.u, k, "prac").map(x => Object.assign(x, { gmPrac: 1 })))); }
+    if (unitId && P.u && P.u !== unitId && gmOf(unitId) && !gmIn(unitId, 0)) { const fu = A.findUnit(P.u), R = gmOf(P.u) || [], m = R.filter((_, k) => gmMast(P.u, k)).length; out.unshift({ k: "card", intro: 1, en: "", uk: "", sec: "rule", info: { t: fu ? fu.unit.title : "", m, n: R.length } }); }
     return out;
   }
   function gmMark(s, ok) { // called once per step on the first answer
@@ -167,7 +169,7 @@
     const m = (unit.ex || []).find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) words.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5), sec: "words" });
     const gm = gmSteps(unit), rules = gm ? gm.filter(x => x.sec === "rule") : ruleSteps(unit, !fresh), drills = gm ? gm.filter(x => x.sec === "drill") : drillSteps(unit), gmAll = gm || [...rules, ...drills];
     const mix = (unit.test || []).slice(0, gm ? 2 : 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
-    try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; phItems(f ? f.level.id : "A1", gm ? ps.slice(0, 1) : ps).forEach((it, j) => mix.splice(Math.min(j * 3, mix.length), 0, { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" })); } catch (e) {}
+    try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; const plv = f ? f.level.id : "A1"; phItems(plv, gm ? ps.slice(0, 1) : ps).forEach((it, j) => { const at = Math.min(j * 3, mix.length), q = { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" }, c = phNew(it.ph) && phCard(plv, it.ph); mix.splice(at, 0, ...(c ? [c, q] : [q])); }); } catch (e) {}
     // Lana 12-17: listening: a phrase plays, she builds it from words or types it
     const seen = new Set(), sents = [...drills, ...mix].map(x => x.k === "order" ? x.a : x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t)).map(t => unbr(t)).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
     if (sents[0]) mix.splice(Math.min(2, mix.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
@@ -290,7 +292,7 @@
       if ((s.k === "order" && s.hear) || s.k === "type") { const qi = L.queue[L.i]; L.skipped = L.skipped || {}; L.skipped[qi] = 1; if (!s.later) { const H = (S().hearLater || []).filter(x => x.a !== s.a); H.unshift({ a: s.a, say: s.say, at: Date.now() }); S().hearLater = H.slice(0, 20); try { A.persist(); } catch (e) {} } L.i++; if (L.i >= L.queue.length) { (L.cfg ? finishSet : finish)(); return; } return draw(); } }
     else { const p = o.querySelector(".ls-nohear"); if (p) p.remove(); }
     const blank = q => esc(q).replace(/_{2,}/g, '<span class="ls-blank"></span>');
-    let body = "", label = s.intro ? "Подивись і послухай нове слово" : "";
+    let body = "", label = s.intro ? (s.phr ? "Нова фраза: подивись і послухай" : "Подивись і послухай нове слово") : "";
     if (s.k === "word") body = `<div class="ls-card"><button class="ls-hear" data-say="${esc(s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div></div>${opts(s.o)}`;
     if (s.k === "wordrev") body = `<div class="ls-card"><div class="ls-big uk">${esc(s.uk)}</div></div>${opts(s.o)}`;
     if (s.k === "choice") { if (!s.test && s.h) label = s.h; body = `<div class="ls-card ls-q">${s.q && /[A-Za-z]/.test(s.q) ? `<button class="ls-hear sm" data-say="${esc(/_{2,}/.test(s.q) ? s.q.replace(/_{2,}/g, "…") : (s.say || s.q))}" aria-label="Послухати">${spk()}</button>` : ""}<span>${blank(s.q)}</span></div>${opts(s.o)}`; }
@@ -300,7 +302,7 @@
     if (s.k === "speak") { L.heard = ""; const mic = A.L && A.L.hasMic && A.L.hasMic(); label = "Прочитай речення вголос"; // Lana 12-19: speaking as the same cards as the game
       body = `<div class="ls-card ls-q ls-spk"><button class="ls-hear sm" data-say="${esc(s.say)}" aria-label="Послухати">${spk()}</button><span class="ls-spt">${esc(s.say)}</span></div><div class="ls-spbar"><button class="ls-slow" data-slow="${esc(s.say)}" type="button">🐢 Повільно</button></div>${mic ? `<button class="ls-mic" type="button"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span>Натисни і скажи</span></button><p class="ls-heard"></p>` : ""}<input class="ls-type ls-sptype" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" placeholder="${mic ? "Або впиши, що сказала" : "Мікрофона немає: впиши речення"}">`; }
     if (s.k === "order") { L.line = []; body = `${s.hear ? hearBox(s.say) : ""}<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
-    if (s.k === "card" && s.info) { label = "Граматика по черзі"; body = `<div class="ls-card ls-rule"><div class="ls-rh">🗓 Одна граматика за раз</div><div class="ls-rrow"><p class="ls-rx">Зараз ти закріплюєш граматику теми «${esc(s.info.t)}». Нові правила цієї теми почнуться приблизно ${esc(s.info.when)}. Слова й завдання цієї теми можна проходити вже зараз.</p></div></div>`; }
+    if (s.k === "card" && s.info) { label = "Граматика по черзі"; body = `<div class="ls-card ls-rule"><div class="ls-rh">🗓 Одна граматика за раз</div><div class="ls-rrow"><p class="ls-rx">Зараз ти закріплюєш граматику теми «${esc(s.info.t)}». Відпрацьовано правил: ${s.info.m} з ${s.info.n}. Щойно відпрацюєш їх усі, почнеться граматика наступної теми. Слова й завдання цієї теми можна проходити вже зараз.</p></div></div>`; }
     else if (s.k === "card" && s.rule) { label = s.rule.gm ? `${s.rule.mode === "rev" ? "Повторення" : s.rule.mode === "prac" ? "Ще раз" : "Нове правило"} · зустріч ${Math.min(8, s.rule.meet || 1)} з 8` : s.rule.again ? "Пригадай правило теми" : "Правило теми" + (s.rule.n > 1 ? ` · ${s.rule.k}/${s.rule.n}` : "");
       if (s.rule.gm) { const g = s.rule.gm, M = s.rule.mode; body = `<div class="ls-card ls-rule"><div class="ls-rh">📘 ${M === "rev" ? "Повторення правила" : M === "prac" ? "Ще раз відпрацюй" : "Нове правило"} <small>${s.rule.k}/${s.rule.n}</small><span class="ls-meet" title="Зустріч з правилом">${Math.min(8, s.rule.meet || 1)}/8</span></div>${s.rule.topic ? `<div class="ls-rtopic">${esc(s.rule.topic)}</div>` : ""}<div class="ls-rrow"><b>${esc(g.t)}</b><p class="ls-rx">${esc(g.x)}</p>${g.ex.map(l => `<div class="ls-rl"><button class="ls-hear xs" data-say="${esc(unbr(l).replace(/[✗]/g, ""))}" aria-label="Послухати">${spk()}</button><span>${esc(l)}</span></div>`).join("")}</div></div>`; }
       else body = `<div class="ls-card ls-rule"><div class="ls-rh">📘 ${s.rule.again ? "Пригадай правило" : "Правило"}${s.rule.n > 1 ? ` <small>${s.rule.k}/${s.rule.n}</small>` : ""}</div>${s.rule.rows.map(([t, ls]) => `<div class="ls-rrow"><b>${esc(t)}</b>${ls.map(l => { const e = ruleEn(l); return `<div class="ls-rl">${e ? `<button class="ls-hear xs" data-say="${esc(e)}" aria-label="Послухати">${spk()}</button>` : ""}<span>${esc(l)}</span></div>`; }).join("")}</div>`).join("")}</div>`; }
@@ -324,7 +326,11 @@
     else if (s.k === "card") { const H = L.cardHist || [], kn = H.filter(x => x.ok).length, lr = H.length - kn; // Lana 12-18: swipe cards «переверни і в купку»
       o.querySelector(".ls-foot").innerHTML = `<div class="sw-btns"><button class="sw-b l" data-lcard="0" aria-label="Вчити"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span>Вчити <b>${lr}</b></span></button><button class="sw-b u" data-lundo type="button" aria-label="Повернути останню картку"${H.length ? "" : " disabled"}><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></i><span>Назад</span></button><button class="sw-b k" data-lcard="1" aria-label="Знаю"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg></i><span>Знаю <b>${kn}</b></span></button></div>`;
       if (L.undoFrom) { const c = o.querySelector(".ls-wcard"); c.style.transition = "none"; c.style.transform = `translateX(${L.undoFrom * 110}vw) rotate(${L.undoFrom * 20}deg)`; requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = ""; c.style.transform = ""; })); L.undoFrom = 0; } }
+    try { o.querySelectorAll(".ls-q > span, .ls-gapq").forEach(wrapW); } catch (e) {}
   }
+  // Lana 12-19: tap any English word in a task → card with translation + «＋ Вчити» (index.html openWordPop on .w)
+  function wrapW(el) { if (!el) return; const tok = t => String(t).split(/([A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*)/).map((x, i) => i % 2 ? `<span class="w">${esc(x)}</span>` : esc(x)).join(""); const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = []; while (tw.nextNode()) ns.push(tw.currentNode);
+    ns.forEach(n => { const pe = n.parentElement; if (!/[A-Za-z]{2}/.test(n.nodeValue) || !pe || pe.closest(".w, .tuk, button.ls-hear, .ls-tile, [data-say]")) return; const sp = document.createElement("span"); sp.innerHTML = tok(n.nodeValue); n.replaceWith(...sp.childNodes); }); }
   const spk = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
   const opts = o => `<div class="ls-opts">${o.map((t, j) => `<button class="ls-opt" data-o="${j}"><span>${esc(t)}</span><i class="ls-mark"></i></button>`).join("")}</div>`;
   function gapHtml(s) { let b = -1; return s.s.split(/(\{[^}]*\})/).map(p => p.startsWith("{") ? (b++, `<button class="ls-slot${L.fill[b] != null ? " full" : ""}" data-slot="${b}">${L.fill[b] != null ? esc(s.bank[L.fill[b]]) : "&nbsp;"}</button>`) : esc(p)).join(""); }
@@ -443,6 +449,9 @@
     const ans = !ok && right ? `<div class="ls-ans on bad"><span>Правильно</span><b>${esc(right)}</b>${L.req[qi] && !L.solved[qi] ? `<small>повернеться в кінці уроку</small>` : ""}</div>` : ok && s.k === "word" ? `<div class="ls-ans on good"><span>${esc(s.en)}</span><b class="tuk">${esc(s.uk)}</b></div>` : `<div class="ls-ans"></div>`;
     o.querySelector(".ls-foot").innerHTML = `${ans}<button class="ls-check ls-next ${ok ? "good" : "bad"}" data-lnext><span>${ok ? "Далі" : "Зрозуміло, далі"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
     if (s.k === "word" && ok) try { if (A.addWord && !(window.isKnown && window.isKnown(s.en))) A.addWord(s.en, s.uk, "", true); } catch (e) {}
+    // Lana 12-19: a word or phrase she didn't know goes to «Повторення» by itself
+    if (!ok) try { if (A.addWord) { if ((s.k === "word" || s.k === "wordrev") && s.en) A.addWord(s.en, s.uk, "", true); else if (s.ph) { const lv = (L.f && L.f.level && L.f.level.id) || (L.cfg && L.cfg.lvl) || "A1", p = ((PHD() || {})[lv] || []).find(x => x.en === s.ph); if (p) A.addWord(p.en, p.uk, p.ex || "", true); } } } catch (e) {}
+    try { o.querySelectorAll(".ls-opts .ls-opt > span, .ls-ans b:not(.tuk), .ls-ans > span").forEach(wrapW); } catch (e) {}
   }
   // word cards (Lana 12-17): one card per screen, «Знаю» / «Ще не знаю», «не знаю» comes back once at the end
   function cardAnswer(ok) {
@@ -517,13 +526,13 @@
   // Lana 12-17: every task is a mix: its own questions + a phrase, a grammar question and a short reading from the same topic (listening is added by openSet mix)
   function mixIn(lvl, unit, base, seed) {
     const out = (base || []).slice(0, 6), add = []; if (!unit) return out;
-    try { const ps = phrasesOf(lvl, unit.id); if (ps.length) add.push(Object.assign(phItems(lvl, [ps[(seed || 0) % ps.length]])[0], { h: "💬 Фраза цілком" })); } catch (e) {}
+    try { const ps = phrasesOf(lvl, unit.id); if (ps.length) { const it = Object.assign(phItems(lvl, [ps[(seed || 0) % ps.length]])[0], { h: "💬 Фраза цілком" }), c = phNew(it.ph) && phCard(lvl, it.ph); add.push(c ? [Object.assign({ card: 1 }, c), it] : it); } } catch (e) {}
     const T = unit.test || []; if (T.length) { const [q, o, a] = T[(seed || 0) % T.length]; add.push({ q, o, a, h: "📐 Граматика", say: /_{2,}/.test(q) ? q.replace(/_{2,}/, o[a]) : "" }); }
     const P = ((unit.text || {}).paras || []).map(p => String(p[0] || "").replace(/^[A-Z]:\s*/, "")).filter(p => p.split(/\s+/).length >= 5);
     if (P.length) { const p = P[(seed || 0) % P.length], ws = p.match(/[A-Za-z']{4,}/g) || [], pool = [...new Set(P.join(" ").match(/[A-Za-z']{4,}/g) || [])];
       const w = ws[(seed || 0) % Math.max(1, ws.length)]; const other = shuffle(pool.filter(x => x.toLowerCase() !== (w || "").toLowerCase())).slice(0, 2);
       if (w && other.length === 2) add.push({ q: p.replace(new RegExp("\\b" + w + "\\b"), "___"), o: [w, ...other], a: 0, h: `📖 Прочитай з тексту «${(unit.text || {}).title || unit.title}» і встав слово`, say: p }); }
-    add.forEach((x, j) => out.splice(Math.min(1 + j * 2, out.length), 0, x)); return out;
+    add.forEach((x, j) => out.splice(Math.min(1 + j * 2, out.length), 0, ...(Array.isArray(x) ? x : [x]))); return out;
   }
   function playTask(t, lvl) {
     if (!GX()) return; if (!tOpen(t)) { { const c = curN(lvlOf(t)); A.toast(`Спершу пройди завдання ${c}. Після нього відкриється наступне 🔓`); const w = document.querySelector(`#view .lp-w.now`); if (w) { w.scrollIntoView({ block: "center", behavior: "smooth" }); } }; return; }
@@ -553,13 +562,17 @@
   function phrasesOf(lvl, uid) { const D = PHD(); const l = A.C.levels.find(x => x.id === lvl); if (!D || !D[lvl] || !l) return []; const n = l.units.length, k = l.units.findIndex(u => u.id === uid); if (k < 0) return [];
     return D[lvl].filter((p, j) => j % n === k); }
   function phMark(en, good) { const P = S().phr = S().phr || {}, r = P[en] = P[en] || { ok: 0 }; r.ok = good ? (r.ok || 0) + 1 : Math.max(0, (r.ok || 0) - 1); if (good) r.at = A.today(); r.seen = 1; }
+  // Lana 12-19: a phrase she never met is shown first (look & listen card), only then asked
+  const phNew = en => !((S().phr || {})[en]);
+  const phCard = (lvl, en) => { const p = ((PHD() || {})[lvl] || []).find(x => x.en === en); return p ? { k: "card", intro: 1, phr: 1, en: p.en, uk: p.uk, ex: p.ex || "", say: p.ex || p.en } : null; };
+  const withIntro = (lvl, its) => its.flatMap(it => { const c = it.ph && phNew(it.ph) ? phCard(lvl, it.ph) : null; return c ? [Object.assign({ card: 1 }, c), it] : [it]; });
   function phItems(lvl, ps) { const D = (PHD() || {})[lvl] || [];
     return ps.map(p => { const other = shuffle(D.filter(x => x.en !== p.en)).slice(0, 2).map(x => x.uk); const o = [p.uk, p.lit && p.lit !== p.uk ? p.lit : other[1], other[0]].filter(Boolean);
       return { q: `Що насправді означає «${p.en}»?`, o, a: 0, say: p.ex || p.en, ph: p.en }; }); }
   function phChip(lvl, uid) { const ps = phrasesOf(lvl, uid); if (!ps.length) return ""; const d = ps.filter(phLearned).length, sl = ps.filter(p => p.reg === "slang").length;
     return `<button class="lp-ph${d === ps.length ? " on" : ""}" data-lph="${esc(uid)}" data-lvl="${lvl}"><span>💬</span><b>Фрази${sl ? " і сленг" : ""}</b><small>${d}/${ps.length}</small></button>`; }
   function playPhrases(lvl, uid) { const ps = phrasesOf(lvl, uid); if (!ps.length) return;
-    openSet({ lvl, mix: true, col: "#5eead4", title: `Фрази й сленг · ${(A.findUnit(uid) || { unit: {} }).unit.title || lvl}`, ask: "Фраза цілком", items: phItems(lvl, ps), again: () => phItems(lvl, ps), seed: 9,
+    openSet({ lvl, mix: true, col: "#5eead4", title: `Фрази й сленг · ${(A.findUnit(uid) || { unit: {} }).unit.title || lvl}`, ask: "Фраза цілком", items: withIntro(lvl, phItems(lvl, ps)), again: () => phItems(lvl, ps), seed: 9,
       done: (r, n) => ({ earn: r, msg: r === n ? "Усі фрази твої!" : `Правильно ${r} з ${n}. Фраза вивчена після 2 правильних відповідей` }) }); }
   function textsOf(lvl) { const T = (window.READ_TEXTS || []).filter(t => t.lvl === lvl && !t.game); return T.filter(t => !t.story).concat(T.filter(t => t.story)); }
   function stopHtml(lvl, gi) { const T = textsOf(lvl); if (!T.length) return ""; const t = T[Math.floor(gi / 2) % T.length], listen = gi % 2 === 1, r = (S().reading || {})[t.id] || {}, dn = !!r[listen ? "listen" : "read"];
@@ -702,7 +715,7 @@
 
   /* ---------- styles ---------- */
   const css = document.createElement("style"); css.id = "lessonCss"; css.textContent = `
-  #lsn { display: none; }
+  #lsn { display: none; } body.lsn-open #popHost .pop { z-index: 2147483350 !important; } /* word card above the lesson (Lana 12-19) */
   #lsn.on { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 400; color: #fff; font-family: var(--f-ui, system-ui); overflow: hidden;
     background: radial-gradient(90% 50% at 85% 0%, rgba(167,139,250,.28), transparent 60%), radial-gradient(70% 40% at 0% 30%, rgba(94,234,212,.12), transparent 60%), linear-gradient(180deg, #141230, #0d0c1f 75%); animation: lsIn .3s ease; }
   @keyframes lsIn { from { opacity: 0; transform: scale(.98); } }
