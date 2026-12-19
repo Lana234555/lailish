@@ -66,13 +66,15 @@
    (autocapitalize=off + spellcheck=false), gaps, lesson/recall/chat/roleplay boxes, or anything with data-en. */
 (function () {
   const coarse = () => matchMedia("(pointer: coarse)").matches;
-  const SEL = 'input[autocapitalize="off"][spellcheck="false"], textarea[autocapitalize="off"][spellcheck="false"], .gap-in, .ord-in, .ls-type, #chT, #rpT, #rcT, #newEn, #hrQ, [data-en]';
+  /* Lana 12-19 03:51: «клавіатура має бути тільки там, де пишеться ім'я, все інше стандартна телефона»: the Lailish keyboard
+     opens ONLY in the name fields (first-visit name card, Settings, account). Every answer field uses the phone keyboard. */
+  const SEL = '#mnIn, #stName, #acName, [data-enkb]';
   const own = () => { try { return localStorage.getItem("lana-enkb") !== "sys"; } catch (e) { return true; } };
-  const isEn = el => !!el && el.nodeType === 1 && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|)$/.test(el.getAttribute("type") || ""))) && el.matches(SEL) && !el.matches("[data-uk]");
+  const isEn = el => !!el && el.nodeType === 1 && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|)$/.test(el.getAttribute("type") || ""))) && el.matches(SEL);
   const on = () => coarse() && own();
   function mark(root) {
     (root.querySelectorAll ? root : document).querySelectorAll(SEL).forEach(el => { if (!isEn(el)) return;
-      if (el.lang !== "en") el.lang = "en"; if (!el.hasAttribute("autocorrect")) el.setAttribute("autocorrect", "off");
+      
       if (on()) { if (el.getAttribute("inputmode") !== "none") { el.dataset.ekIm = el.getAttribute("inputmode") || ""; el.setAttribute("inputmode", "none"); } }
       else if (el.getAttribute("inputmode") === "none" && "ekIm" in el.dataset) { if (el.dataset.ekIm) el.setAttribute("inputmode", el.dataset.ekIm); else el.removeAttribute("inputmode"); } });
   }
@@ -109,7 +111,7 @@
     const rows = L.map(r => [...r].map(ch => ch === "⇧" ? k("⇧", "w sh" + (shift ? " on" : "")) : ch === "⌫" ? k("⌫", "w") : k(ch, "", shift && !layer ? ch.toUpperCase() : ch)).join(""));
     kb.innerHTML = `<div class="ek-top"><i>EN · English</i><b data-k="sys">Звичайна</b><b data-k="hide">Сховати ▾</b></div>` +
       rows.map(r => `<div class="ek-row">${r}</div>`).join("") +
-      `<div class="ek-row">${k("lay", "w", layer ? "ABC" : "123")}${k("'", "", "'")}${k(" ", "sp", "space")}${k(",")}${k(".")}${k("enter", "go", cur && cur.tagName === "TEXTAREA" ? "Надіслати" : "Готово")}</div>`;
+      `<div class="ek-row">${k("lay", "w", layer ? "ABC" : "123")}${k("'", "", "'")}${k(" ", "sp", "space")}${k(",")}${k(".")}${k("enter", "go", "Готово")}</div>`;
   }
   function build() { if (kb) return; kb = document.createElement("div"); kb.id = "enKb"; kb.setAttribute("aria-label", "Англійська клавіатура"); document.body.appendChild(kb);
     kb.addEventListener("pointerdown", down); kb.addEventListener("mousedown", e => e.preventDefault()); kb.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
