@@ -58,3 +58,109 @@
   .cs-story .tr-line, .fn-q + .tr-line { font-family: Inter, sans-serif; color: inherit; }
   `; document.head.appendChild(css);
 })();
+
+/* ---------- Lana 12-19: «клавіатура має відкриватися англійською» ----------
+   A web page can't switch the phone's own keyboard language, so on touch screens every English answer field gets
+   Lailish's own English keyboard (the phone keyboard is kept away with inputmode="none"). Settings → «Клавіатура для
+   відповідей» or the «Звичайна» key gives the phone keyboard back (lana-enkb = "sys"). Fields: answer inputs
+   (autocapitalize=off + spellcheck=false), gaps, lesson/recall/chat/roleplay boxes, or anything with data-en. */
+(function () {
+  const coarse = () => matchMedia("(pointer: coarse)").matches;
+  const SEL = 'input[autocapitalize="off"][spellcheck="false"], textarea[autocapitalize="off"][spellcheck="false"], .gap-in, .ord-in, .ls-type, #chT, #rpT, #rcT, #newEn, #hrQ, [data-en]';
+  const own = () => { try { return localStorage.getItem("lana-enkb") !== "sys"; } catch (e) { return true; } };
+  const isEn = el => !!el && el.nodeType === 1 && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|)$/.test(el.getAttribute("type") || ""))) && el.matches(SEL) && !el.matches("[data-uk]");
+  const on = () => coarse() && own();
+  function mark(root) {
+    (root.querySelectorAll ? root : document).querySelectorAll(SEL).forEach(el => { if (!isEn(el)) return;
+      if (el.lang !== "en") el.lang = "en"; if (!el.hasAttribute("autocorrect")) el.setAttribute("autocorrect", "off");
+      if (on()) { if (el.getAttribute("inputmode") !== "none") { el.dataset.ekIm = el.getAttribute("inputmode") || ""; el.setAttribute("inputmode", "none"); } }
+      else if (el.getAttribute("inputmode") === "none" && "ekIm" in el.dataset) { if (el.dataset.ekIm) el.setAttribute("inputmode", el.dataset.ekIm); else el.removeAttribute("inputmode"); } });
+  }
+  let mq = 0; new MutationObserver(() => { if (!mq) mq = requestAnimationFrame(() => { mq = 0; mark(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+
+  const L1 = ["qwertyuiop", "asdfghjkl", "⇧zxcvbnm⌫"], L2 = ["1234567890", "-/:;()!\"&", "@#?,.'%⌫"];
+  let kb = null, cur = null, layer = 0, shift = false, fx = null, fxOld = null;
+  const css = document.createElement("style"); css.textContent = `
+  #enKb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483000; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+    background: var(--glass-bg, rgba(24,21,46,.38)); -webkit-backdrop-filter: var(--glass-blur, blur(6px) saturate(140%)); backdrop-filter: var(--glass-blur, blur(6px) saturate(140%));
+    border-top: var(--glass-border, 1px solid rgba(255,255,255,.18)); color: #fff; font-family: var(--f-ui, system-ui, -apple-system, sans-serif);
+    transform: translateY(105%); transition: transform .18s ease; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #enKb.on { transform: none; }
+  #enKb .ek-top { display: flex; align-items: center; gap: 8px; padding: 0 6px 6px; font: 600 12px/1 inherit; }
+  #enKb .ek-top i { font-style: normal; opacity: .9; text-shadow: 0 1px 3px rgba(0,0,0,.55); flex: 1; letter-spacing: .04em; }
+  #enKb .ek-top b { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.18); font-weight: 600; }
+  #enKb .ek-row { display: flex; justify-content: center; gap: 5px; margin: 0 0 7px; }
+  #enKb .ek-row:last-child { margin-bottom: 0; }
+  #enKb .ek-k { flex: 1 1 0; max-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.16); font: 500 21px/1 inherit; text-shadow: 0 1px 3px rgba(0,0,0,.55); box-sizing: border-box; }
+  #enKb .ek-k.w { max-width: 62px; flex-grow: 1.45; font-size: 17px; background: rgba(255,255,255,.09); }
+  #enKb .ek-k.sp { max-width: none; flex-grow: 5; font-size: 14px; opacity: .95; }
+  #enKb .ek-k.go { max-width: 86px; flex-grow: 1.9; background: #8b5cf6; border-color: #a78bfa; font-size: 15px; font-weight: 700; }
+  #enKb .ek-k.sh.on { background: #fff; color: #1e1b3a; text-shadow: none; }
+  #enKb .ek-k.dn { background: rgba(255,255,255,.4); transform: scale(.94); }
+  #enKb .ek-k.go.dn { background: #a78bfa; }
+  html.ekb-on #mBar { visibility: hidden !important; }
+  html.ekb-on body { padding-bottom: var(--ekb, 0px) !important; }
+  @media (min-width: 560px) { #enKb .ek-k { max-width: 56px; height: 50px; } #enKb .ek-k.w { max-width: 80px; } #enKb .ek-k.go { max-width: 110px; } }`;
+  document.head.appendChild(css);
+  const k = (t, c = "", lbl) => `<b class="ek-k ${c}" data-k="${t.replace(/"/g, "&quot;")}">${lbl || t}</b>`;
+  function draw() {
+    if (!kb) return; const L = layer ? L2 : L1;
+    const rows = L.map(r => [...r].map(ch => ch === "⇧" ? k("⇧", "w sh" + (shift ? " on" : "")) : ch === "⌫" ? k("⌫", "w") : k(ch, "", shift && !layer ? ch.toUpperCase() : ch)).join(""));
+    kb.innerHTML = `<div class="ek-top"><i>EN · English</i><b data-k="sys">Звичайна</b><b data-k="hide">Сховати ▾</b></div>` +
+      rows.map(r => `<div class="ek-row">${r}</div>`).join("") +
+      `<div class="ek-row">${k("lay", "w", layer ? "ABC" : "123")}${k("'", "", "'")}${k(" ", "sp", "space")}${k(",")}${k(".")}${k("enter", "go", cur && cur.tagName === "TEXTAREA" ? "Надіслати" : "Готово")}</div>`;
+  }
+  function build() { if (kb) return; kb = document.createElement("div"); kb.id = "enKb"; kb.setAttribute("aria-label", "Англійська клавіатура"); document.body.appendChild(kb);
+    kb.addEventListener("pointerdown", down); kb.addEventListener("mousedown", e => e.preventDefault()); kb.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => kb.addEventListener(ev, up)); }
+  const fire = (el, data, type) => { try { el.dispatchEvent(new InputEvent("input", { bubbles: true, data, inputType: type })); } catch (e) { el.dispatchEvent(new Event("input", { bubbles: true })); } };
+  function ins(t) { const el = cur; if (!el || el.readOnly || el.disabled) return;
+    let s = el.selectionStart, e = el.selectionEnd; if (s == null) s = e = el.value.length;
+    if (el.maxLength > 0 && el.value.length - (e - s) + t.length > el.maxLength) return;
+    el.setRangeText(t, s, e, "end"); fire(el, t, "insertText"); }
+  function del() { const el = cur; if (!el || el.readOnly || el.disabled) return; let s = el.selectionStart, e = el.selectionEnd; if (s == null) s = e = el.value.length;
+    if (s === e) { if (!s) return; s = s - 1; if (s > 0 && /[\uDC00-\uDFFF]/.test(el.value[s])) s--; } el.setRangeText("", s, e, "end"); fire(el, null, "deleteContentBackward"); }
+  function enter() { const el = cur; if (!el) return; const o = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
+    const ev = new KeyboardEvent("keydown", o); const ok = el.dispatchEvent(ev); el.dispatchEvent(new KeyboardEvent("keyup", o));
+    if (ok && !ev.defaultPrevented) { if (el.form && el.form.requestSubmit) el.form.requestSubmit(); else hide(true); } }
+  let rep = 0, repT = 0, dn = null;
+  function down(e) { e.preventDefault(); const b = e.target.closest("[data-k]"); if (!b) return; const v = b.dataset.k;
+    if (dn) dn.classList.remove("dn"); dn = b; b.classList.add("dn");
+    if (v === "hide") return hide(true);
+    if (v === "sys") { try { localStorage.setItem("lana-enkb", "sys"); } catch (x) {} const el = cur; hide(false); mark(document); if (el) { el.blur(); setTimeout(() => el.focus(), 60); } window.APP && APP.toast && APP.toast("Звичайна клавіатура. Повернути англійську: Налаштування → Звук"); return; }
+    if (v === "lay") { layer = layer ? 0 : 1; shift = false; return draw(); }
+    if (v === "⇧") { shift = !shift; return draw(); }
+    if (v === "enter") return enter();
+    if (v === "⌫") { del(); repT = setTimeout(() => { rep = setInterval(del, 70); }, 420); return; }
+    ins(shift && !layer ? v.toUpperCase() : v);
+    if (shift) { shift = false; draw(); } }
+  function up() { clearTimeout(repT); clearInterval(rep); if (dn) { const d = dn; setTimeout(() => d.classList.remove("dn"), 70); dn = null; } }
+  function lift() { const h = kb.offsetHeight; document.documentElement.style.setProperty("--ekb", h + "px");
+    let p = cur && cur.parentElement; fx = null; while (p && p !== document.body) { if (getComputedStyle(p).position === "fixed") { fx = p; break; } p = p.parentElement; }
+    if (fx) { const cs = getComputedStyle(fx); fxOld = [fx.style.getPropertyValue("bottom"), fx.style.getPropertyPriority("bottom"), fx.style.getPropertyValue("height"), fx.style.getPropertyPriority("height")];
+      fx.style.setProperty("bottom", h + "px", "important"); if (parseFloat(cs.top) <= 1) fx.style.setProperty("height", "auto", "important"); }
+    setTimeout(() => { try { cur && cur.scrollIntoView({ block: fx ? "nearest" : "center", behavior: "smooth" }); } catch (e) {} }, 200); }
+  function unlift() { if (fx && fxOld) { fx.style.setProperty("bottom", fxOld[0], fxOld[1]); fx.style.setProperty("height", fxOld[2], fxOld[3]); } fx = fxOld = null; }
+  function show(el) { build(); const same = cur === el; if (cur && !same) unlift(); cur = el; layer = 0; shift = false; draw();
+    document.documentElement.classList.add("ekb-on"); kb.classList.add("on"); if (!same || !fx) lift(); }
+  function hide(blur) { if (!kb) return; kb.classList.remove("on"); document.documentElement.classList.remove("ekb-on"); unlift(); const el = cur; cur = null; if (blur && el) el.blur(); }
+  /* a tap must find inputmode="none" already there (iOS reads it when the field gets focus), and a page that focuses a field
+     by itself (verbs trainer after «Додати всі») must not throw a keyboard over the screen: the keyboard opens on a tap,
+     or by itself only inside a full-screen task (lesson player, city task panel) */
+  let touchEl = null, touchT = 0;
+  const inFixed = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") return true; return false; };
+  ["pointerdown", "touchstart"].forEach(ev => document.addEventListener(ev, e => { const t = e.target; if (isEn(t) && on()) { if (t.getAttribute("inputmode") !== "none") mark(document); touchEl = t; touchT = Date.now(); } }, { capture: true, passive: true }));
+  document.addEventListener("click", e => { const t = e.target; if (isEn(t) && on() && t === document.activeElement && !t.readOnly && !t.disabled && cur !== t) show(t); }, true);
+  document.addEventListener("focusin", e => { const t = e.target;
+    if (!(isEn(t) && on() && !t.readOnly && !t.disabled)) { if (cur) hide(false); return; }
+    if (t.getAttribute("inputmode") !== "none") { mark(document); t.blur(); setTimeout(() => { try { t.focus({ preventScroll: true }); } catch (x) {} }, 30); return; } // drop the phone keyboard that already opened
+    if ((touchEl === t && Date.now() - touchT < 1500) || inFixed(t)) show(t); });
+  document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if (cur && !(isEn(a) && a === cur)) hide(false); }, 150));
+  // a field turned read-only (answer checked) → the keyboard goes away by itself
+  setInterval(() => { if (cur && (!cur.isConnected || cur.readOnly || cur.disabled)) hide(false); }, 400);
+  // key taps must never reach the app's word handlers (tap = word card, double tap = add word) or the tap sounds
+  ["click", "dblclick", "mouseup", "pointerup"].forEach(ev => window.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest("#enKb")) { if (ev !== "pointerup") e.preventDefault(); e.stopImmediatePropagation(); if (ev === "pointerup") up(); } }, true));
+  window.LailishKB = { own, set(v) { try { localStorage.setItem("lana-enkb", v ? "own" : "sys"); } catch (e) {} if (!v) hide(false); mark(document); }, mark };
+  if (document.readyState !== "loading") mark(document); else document.addEventListener("DOMContentLoaded", () => mark(document));
+})();

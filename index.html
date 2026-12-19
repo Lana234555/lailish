@@ -1449,11 +1449,11 @@ VERBS.forEach(([a, b, c]) => [b, c].forEach(f => f.split(" / ").forEach(x => { i
 const vKey = v => v.slice(0, 3).join(" - ");
 function viewVerbs() {
   return `<div class="unit-head"><div><span class="badge">Для повторення</span><h1 class="page-h" style="margin-top:12px">Неправильні дієслова</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">${VERBS.length} найчастіших дієслів, згрупованих за тим, як змінюються форми. Три форми: інфінітив, Past Simple, третя форма (Present Perfect, have something done).</p></div>
-  <div class="lvl-stat"><div><div class="lbl">Дієслів</div><div class="num">${VERBS.length}</div></div><button class="btn accent" id="vAddAll">Додати всі до вивчення</button></div></div>
+  <div class="lvl-stat"><div><div class="lbl">Дієслів</div><div class="num">${VERBS.length}</div></div>${(() => { const left = VERBS.filter(v => !hasWord(vKey(v)) && !isKnown(vKey(v))).length; return left ? `<button class="btn accent" id="vAddAll">Додати всі ${left} до вивчення</button>` : `<button class="btn ghost" id="vAddAll" disabled>✓ Усі дієслова у вивченні</button>`; })()}</div></div>
   <div class="panel vdrill" id="vDrill"></div>
   <div class="dict-tools"><input id="vQ" type="search" placeholder="Пошук: go, went, йти…" aria-label="Пошук дієслова"><button class="btn small ghost" id="vHide" aria-pressed="false">Сховати 2 і 3 форми</button></div>
   ${IRREGULAR.map(([name, pat, vs], gi) => `<section class="vgroup"><h3>${esc(name)} <span class="src">${pat} · ${vs.length}</span></h3>
-  <div class="vtable" role="table">${vs.map(v => `<div class="vrow" role="row" data-q="${esc(v.join(" ").toLowerCase())}"><span class="v1" role="cell">${esc(v[0])}</span><span class="vf" role="cell">${esc(v[1])}</span><span class="vf" role="cell">${esc(v[2])}</span><span class="vuk" role="cell">${esc(v[3])}</span><span class="acts"><button class="mini" data-vsay="${esc(vKey(v))}" aria-label="Вимова">${ICON.speak}</button><button class="mini ${hasWord(vKey(v)) ? "on" : ""}" data-vadd="${esc(vKey(v))}" data-uk="${esc(v[3])}" aria-label="Додати">${hasWord(vKey(v)) ? ICON.check : ICON.plus}</button></span></div>`).join("")}</div></section>`).join("")}`;
+  <div class="vtable" role="table">${vs.map(v => `<div class="vrow" role="row" data-q="${esc(v.join(" ").toLowerCase())}"><span class="v1" role="cell">${esc(v[0])}</span><span class="vf" role="cell">${esc(v[1])}</span><span class="vf" role="cell">${esc(v[2])}</span><span class="vuk" role="cell">${esc(v[3])}</span><span class="acts"><button class="mini" data-vsay="${esc(vKey(v))}" aria-label="Вимова">${ICON.speak}</button><button class="know-btn ${isKnown(vKey(v)) ? "on" : ""}" data-vknow="${esc(vKey(v))}" data-uk="${esc(v[3])}" aria-pressed="${isKnown(vKey(v))}" title="Я вже знаю це дієслово">${isKnown(vKey(v)) ? "✓ Знаю" : "Знаю"}</button></span></div>`).join("")}</div></section>`).join("")}`;
 }
 let vScore = { ok: 0, n: 0 };
 function drillVerb() {
@@ -1479,12 +1479,16 @@ function mountVerbs() {
   drillVerb();
   $("#vQ").addEventListener("input", e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll(".vgroup").forEach(g => { let any = false; g.querySelectorAll(".vrow").forEach(r => { const hit = !q || r.dataset.q.includes(q); r.hidden = !hit; if (hit) any = true; }); g.hidden = !any; }); });
   $("#vHide").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "Показати 2 і 3 форми" : "Сховати 2 і 3 форми"; document.querySelectorAll(".vgroup").forEach(g => g.classList.toggle("blurf", on)); });
-  $("#vAddAll").addEventListener("click", () => { let n = 0; VERBS.forEach(v => { if (addWord(vKey(v), v[3], "", true)) n++; }); toast(n ? `Додано ${n} ${plural(n, "дієслово", "дієслова", "дієслів")}` : "Усі вже у списку"); render(); });
+  // Lana 12-19: «якщо всі до вивчення, то всі, а не по одному»: one tap adds every verb (except the ones she marked «Знаю»)
+  $("#vAddAll").addEventListener("click", e => { const b = e.currentTarget; b.disabled = true; let n = 0;
+    VERBS.forEach(v => { if (!isKnown(vKey(v)) && addWord(vKey(v), v[3], "", true)) n++; });
+    toast(n ? `Додано всі ${n} ${plural(n, "дієслово", "дієслова", "дієслів")} у «Повторення»` : "Усі дієслова вже у вивченні"); render(); });
 }
 $("#view").addEventListener("click", e => {
   if (route.view !== "verbs") return;
   const s = e.target.closest("[data-vsay]"); if (s) speak(s.dataset.vsay.replace(/ - /g, ", "));
   const a = e.target.closest("[data-vadd]"); if (a) { addWord(a.dataset.vadd, a.dataset.uk); a.classList.add("on"); a.innerHTML = ICON.check; }
+  const kn = e.target.closest("[data-vknow]"); if (kn) { const on = !isKnown(kn.dataset.vknow); setKnown(kn.dataset.vknow, kn.dataset.uk, on); kn.classList.toggle("on", on); kn.setAttribute("aria-pressed", on); kn.textContent = on ? "✓ Знаю" : "Знаю"; }
   const f = e.target.closest(".blurf .vf"); if (f) f.classList.toggle("peek");
 });
 
