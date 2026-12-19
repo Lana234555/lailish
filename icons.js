@@ -172,7 +172,28 @@
     list.forEach(swap);
   };
   let q = new Set(), raf = 0;
-  const flush = () => { raf = 0; const s = q; q = new Set(); s.forEach(n => n.isConnected && scan(n)); };
+  /* contrast fit (Lana 12-19): look at what is behind each icon; keep its own colour if it reads well,
+     else plain white, else deep navy (bright yellow/white tiles). Flat colours only. */
+  const rgb = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return null; const v = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] == null ? 1 : v[3]]; };
+  const lum = a => { const f = x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const behind = el => { const st = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); const bi = cs.backgroundImage; if (bi && bi !== "none" && bi.indexOf("gradient") >= 0) { const m = /rgba?\([^)]+\)/.exec(bi); const c = m && rgb(m[0]); if (c && c[3] > .5) { st.push([c[0], c[1], c[2], 1]); break; } } const c = rgb(cs.backgroundColor); if (c && c[3] > 0) { st.push(c); if (c[3] >= .95) break; } } let acc = [14, 12, 29]; for (let i = st.length - 1; i >= 0; i--) { const c = st[i]; acc = [0, 1, 2].map(k => acc[k] * (1 - c[3]) + c[k] * c[3]); } return acc; };
+  const WHITE = [255, 255, 255], NAVY = [26, 20, 51];
+  const fit = svg => { try {
+    if (!svg.isConnected || !svg.getClientRects().length) return;
+    if (svg.dataset.c0 == null) svg.dataset.c0 = svg.style.color || "";
+    svg.style.color = svg.dataset.c0;
+    const own = rgb(getComputedStyle(svg).color); if (!own) return;
+    const bg = behind(svg.parentElement);
+    let pick = "";
+    if (ratio(own, bg) < 2.6) pick = ratio(WHITE, bg) >= 2.6 ? "#ffffff" : "#1a1433";
+    if (pick) svg.style.color = pick;
+  } catch (e) {} };
+  const fitIn = root => { if (!root || root.nodeType !== 1) return; if (root.matches && root.matches("svg.lx")) fit(root); root.querySelectorAll && root.querySelectorAll("svg.lx").forEach(fit); };
+  A.ICON_FIT = () => fitIn(document.body);
+  let fitT = 0; const fitLater = () => { clearTimeout(fitT); fitT = setTimeout(() => fitIn(document.body), 80); };
+  document.addEventListener("click", fitLater, true); window.addEventListener("hashchange", () => setTimeout(fitLater, 300));
+  const flush = () => { raf = 0; const s = q; q = new Set(); s.forEach(n => n.isConnected && scan(n)); s.forEach(n => n.isConnected && fitIn(n.nodeType === 1 ? n : n.parentElement)); };
   const mo = new MutationObserver(ms => {
     for (const m of ms) { if (m.type === "characterData") q.add(m.target); else m.addedNodes.forEach(n => q.add(n)); }
     if (!raf) raf = requestAnimationFrame(flush);
