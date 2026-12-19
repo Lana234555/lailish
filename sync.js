@@ -36,7 +36,16 @@
   }
   function replaceState(rem) { const s = S(); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, clone(rem)); }
   // after a merge, settings that follow her (level, mascot, sound…) go back into this device's storage
-  function applyLS(remNewer) { const o = S().ls; if (!isObj(o)) return; try { for (const k in o) if (/^lana-/.test(k) && (remNewer || localStorage.getItem(k) == null)) localStorage.setItem(k, o[k]); } catch (e) {} }
+  // Lana 12-19: EVERYTHING she does must be in the base, not only on the device. All lana-* keys travel with the progress,
+  // except the few that really belong to one device (screen positions, speed/quality, downloads, this device's id…)
+  const DEVICE = new Set(["lana-english-v1", "lana-dev", "lana-q", "lana-out", "lana-splash", "lana-gpuhint", "lana-sbnudge", "lana-kokoro-fail", "lana-voices-dl", "lana-voices-later", "lana-mascot-pos", "lana-cardpos", "lana-fromcity", "lana-nohear-until"]);
+  const personal = k => /^lana-/.test(k) && !DEVICE.has(k);
+  function packAll() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!personal(k)) continue; const v = localStorage.getItem(k); if (v != null && v.length < 400000) o[k] = v; } } catch (e) {} return o; }
+  // a module that writes its own lana-* key (without persist) still reaches the base
+  try { const LS = Storage.prototype, set0 = LS.setItem, rm0 = LS.removeItem;
+    LS.setItem = function (k, v) { set0.call(this, k, v); if (this === window.localStorage && personal(String(k)) && !st.applying) dirty(); };
+    LS.removeItem = function (k) { rm0.call(this, k); if (this === window.localStorage && personal(String(k)) && !st.applying) dirty(); }; } catch (e) {}
+  function applyLS(remNewer) { const o = S().ls; if (!isObj(o)) return; st.applying = true; try { for (const k in o) if (personal(k) && (remNewer || localStorage.getItem(k) == null)) localStorage.setItem(k, o[k]); } catch (e) {} st.applying = false; }
 
   /* ---------- cloud io ---------- */
   const doc = name => st.db.doc(st.base + name);
@@ -82,6 +91,7 @@
   // write keys that differ from the cloud, then the manifest
   async function push() {
     const s = S(); if (!s) return;
+    s.ls = Object.assign({}, s.ls || {}, packAll());
     const keys = {}, man = st.man || { keys: {} }; let changed = false;
     for (const k of Object.keys(s)) {
       if (SKIP.has(k) || !safeKey(k) || s[k] === undefined) continue;
@@ -119,7 +129,7 @@
       if (!typing && (!v || QUIET_VIEWS.has(v))) A.render && A.render(); } catch (e) {}
     if (msg) try { A.toast(msg); } catch (e) {}
   }
-  function dirty() { if (st.mode !== "cloud") return; show("Зберігаю…"); clearTimeout(st.timer); st.timer = setTimeout(() => cycle({ quiet: true }), 1500); }
+  function dirty() { if (st.mode !== "cloud") return; show("Зберігаю…"); clearTimeout(st.timer); st.timer = setTimeout(() => { st.timer = 0; cycle({ quiet: true }); }, 1500); }
 
   /* ---------- start ---------- */
   /* ---------- Supabase (own site github.io): same doc interface as Claude's db ---------- */
@@ -158,11 +168,13 @@
     // one-time move from the old single-document save (Claude v1)
     try { const ms = await doc("sync").get(); if (!ms.exists && base) { const old = await doc("state").get(); if (old.exists) { const o = old.data(); if (o && o.words) { absorb(Object.assign({}, o)); refreshUI(""); } } } } catch (e) {}
     await cycle({ full: true });
+    try { document.dispatchEvent(new CustomEvent("lailish-cloud")); } catch (e) {}
     st.unsub = doc("sync").onSnapshot(sn => { if (!sn.exists || sn.metadata.hasPendingWrites) return; const m = sn.data(); if (m.dev === DEV || (st.man && m.at === st.man.at)) return; cycle(); }, () => { st.unsub = null; });
     if (wired) return; wired = true;
     const back = () => { if (st.mode === "cloud" && !document.hidden && Date.now() - st.lastSync > 4000) cycle(); };
     document.addEventListener("visibilitychange", back); addEventListener("focus", back); addEventListener("online", () => cycle());
-    addEventListener("pagehide", () => { if (st.timer) { clearTimeout(st.timer); cycle({ quiet: true }); } });
+    const flush = () => { if (st.timer) { clearTimeout(st.timer); st.timer = 0; cycle({ quiet: true }); } };
+    addEventListener("pagehide", flush); document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
   }
   async function start() {
     show("Збережено на пристрої");
@@ -225,7 +237,18 @@
   }
   setTimeout(nudge, 4000);
 
-  A.SYNC = { dirty, now: () => cycle({ full: true }), info, mode: () => st.mode, user: () => st.user,
+  const store = {
+    on: () => st.mode === "cloud",
+    get: async name => { const sn = await doc(name).get(); return sn.exists ? sn.data() : null; },
+    set: (name, body) => doc(name).set(body),
+    del: name => doc(name).delete(),
+    // big objects (a whole book) are split into pieces like progress keys
+    putBig: async (name, obj, oldN) => { const json = JSON.stringify(obj), n = Math.max(1, Math.ceil(json.length / PIECE)); for (let i = 0; i < n; i++) await doc(name + "_" + i).set({ j: json.slice(i * PIECE, (i + 1) * PIECE) }); for (let i = n; i < (oldN || 0); i++) { try { await doc(name + "_" + i).delete(); } catch (e) {} } return { n, h: h(json) }; },
+    getBig: async (name, n) => { let str = ""; for (let i = 0; i < n; i++) { const sn = await doc(name + "_" + i).get(); if (!sn.exists) return null; str += sn.data().j; } return JSON.parse(str); },
+    delBig: async (name, n) => { for (let i = 0; i < n; i++) { try { await doc(name + "_" + i).delete(); } catch (e) {} } },
+    hash: v => h(typeof v === "string" ? v : JSON.stringify(v))
+  };
+  A.SYNC = { store, dirty, now: () => cycle({ full: true }), info, mode: () => st.mode, user: () => st.user,
         // own site: simple sign-in with email + password (Supabase). New email = new account, same email later = her progress
     signIn: () => loginSheet(),
     signOut: async () => { if (st.sb) { try { await st.sb.auth.signOut(); } catch (e) {} } },

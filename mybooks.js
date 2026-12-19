@@ -1,5 +1,5 @@
 /* mybooks.js — «📥 Мої книжки» (Lana 12-17): open your OWN book files (EPUB, PDF, TXT) inside Lailish.
-   The file is read and kept only on this device (IndexedDB "lailish-mybooks"), never uploaded or published.
+   The file is read on the device (IndexedDB "lailish-mybooks") and, when she is signed in, also kept in HER private base rows (Lana 12-19), never published.
    The book is split into chapters and opens in the library reader (library.js): pages, new-word highlight, notebook, review.
    Book object = { id: "my-…", mine: true, lvl, style: "mine", emo, title, by, uk, img (cover blob), ch: [{ t, text }] } */
 (() => {
@@ -128,9 +128,9 @@
     if (!r.title || /^(page\s*\d+|untitled|document|microsoft word)|\.(indd|docx?|pdf|qxd)$|^\d+_/i.test(r.title) || !/[a-z]/i.test(r.title)) r.title = "";
     const b = { id: "my-" + Date.now().toString(36), mine: true, file: file.name, title: (r.title || name).slice(0, 90), by: (r.by || "").slice(0, 60), img: r.img || null,
       lvl: guessLvl(r.ch), ch: r.ch.map(c => ({ t: c.t.slice(0, 80), text: c.text })), added: Date.now() };
-    await dbPut(b); add(b); return b;
+    await dbPut(b); add(b); cloudPut(b); return b;
   }
-  const add = b => { const o = Object.assign({}, b, { style: "mine", emo: "📥", by: (b.by || "Моя книжка") + " · мій файл", uk: `Твоя книжка з файлу «${b.file}». Вона зберігається тільки на цьому пристрої.` });
+  const add = b => { const o = Object.assign({}, b, { style: "mine", emo: "📥", by: (b.by || "Моя книжка") + " · мій файл", uk: `Твоя книжка з файлу «${b.file}». Вона зберігається в твоїй базі й відкриється на всіх твоїх пристроях.` });
     if (b.img) try { o.imgUrl = URL.createObjectURL(b.img); } catch (e) {}
     const i = BOOKS.findIndex(x => x.id === b.id); if (i >= 0) BOOKS[i] = o; else BOOKS.push(o); };
   const ready = dbAll().then(list => (list || []).sort((a, b) => a.added - b.added).forEach(add)).catch(() => {});
@@ -139,7 +139,7 @@
   const mine = () => BOOKS.filter(b => b.mine);
   function block() {
     const L = mine();
-    return `<section class="mb-box"><div class="mb-head"><div><h3>📥 Мої книжки <small>${L.length}</small></h3><p>Відкрий свою книжку з файлу (EPUB, PDF або TXT). Lailish розіб'є її на розділи, підсвітить нові слова й запише їх у зошит. Файл лишається тільки на цьому пристрої і нікуди не публікується.</p></div>
+    return `<section class="mb-box"><div class="mb-head"><div><h3>📥 Мої книжки <small>${L.length}</small></h3><p>Відкрий свою книжку з файлу (EPUB, PDF або TXT). Lailish розіб'є її на розділи, підсвітить нові слова й запише їх у зошит. Книжка зберігається у твоїй особистій базі (бачиш її тільки ти) і відкривається на всіх твоїх пристроях. Нікуди не публікується.</p></div>
       <label class="btn accent mb-add">＋ Додати книжку<input type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden></label></div>
       <div class="mb-status" role="status"></div>
       ${L.length ? `<div class="mb-list">${L.map(b => { const s = ((A.S.lib || {}).b || {})[b.id] || { ch: {} }, d = Object.keys(s.ch || {}).length;
@@ -180,9 +180,31 @@
     };
     box.onclick = async e => { const d = e.target.closest("[data-del]"); if (!d) return; e.stopPropagation(); const b = BOOKS.find(x => x.id === d.dataset.del); if (!b) return;
       if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Так?"; d.style.width = "auto"; d.style.padding = "0 10px"; d.style.borderRadius = "99px"; d.style.background = "#f43f5e"; setTimeout(() => { if (d.isConnected) { d.dataset.sure = ""; d.textContent = "✕"; d.removeAttribute("style"); } }, 3000); return; }
-      await dbDel(b.id); BOOKS.splice(BOOKS.indexOf(b), 1); EXTRA.library(host, arg); };
+      await dbDel(b.id); cloudDel(b.id); BOOKS.splice(BOOKS.indexOf(b), 1); EXTRA.library(host, arg); };
   }
   ready.then(() => { const h = location.hash.slice(1); if (h.startsWith("library") && A.reroute) A.reroute(); });
+
+  /* ---------- Lana 12-19: own books are kept in her base too (private rows, only she can read them), so they open on every device ----------
+     doc "mybooks" = { ids: { id: { n, h, title, added } }, del: { id: ts } }, each book = pieces "mb_<id>_<i>" (cover as a data URL) */
+  const toUrl = blob => new Promise(r => { if (!blob) return r(null); try { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(blob); } catch (e) { r(null); } });
+  const toBlob = url => { try { if (!url) return null; const [h, d] = url.split(","), t = (h.match(/data:([^;]+)/) || [])[1] || "image/jpeg", bin = atob(d), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: t }); } catch (e) { return null; } };
+  const ST = () => A.SYNC && A.SYNC.store && A.SYNC.store.on() ? A.SYNC.store : null;
+  let busy = Promise.resolve();
+  const q = fn => (busy = busy.then(fn).catch(() => {}));
+  const index = async T => Object.assign({ ids: {}, del: {} }, (await T.get("mybooks")) || {});
+  async function upload(T, idx, b) { const o = Object.assign({}, b, { img: await toUrl(b.img) }); const r = await T.putBig("mb_" + b.id, o, (idx.ids[b.id] || {}).n); idx.ids[b.id] = { n: r.n, h: r.h, title: b.title, added: b.added || Date.now() }; }
+  function cloudPut(b) { q(async () => { const T = ST(); if (!T) return; const idx = await index(T); delete idx.del[b.id]; await upload(T, idx, b); await T.set("mybooks", idx); }); }
+  function cloudDel(id) { q(async () => { const T = ST(); if (!T) return; const idx = await index(T); const m = idx.ids[id]; delete idx.ids[id]; idx.del[id] = Date.now(); await T.set("mybooks", idx); if (m) await T.delBig("mb_" + id, m.n); }); }
+  function syncBooks() { q(async () => {
+    const T = ST(); if (!T) return; await ready; const idx = await index(T); let changed = false, got = 0;
+    const local = (await dbAll()) || [];
+    for (const b of local) { if (idx.del[b.id]) { await dbDel(b.id); const i = BOOKS.findIndex(x => x.id === b.id); if (i >= 0) BOOKS.splice(i, 1); continue; } if (!idx.ids[b.id]) { await upload(T, idx, b); changed = true; } }
+    for (const id of Object.keys(idx.ids)) { if (local.some(b => b.id === id)) continue; const o = await T.getBig("mb_" + id, idx.ids[id].n); if (!o) continue; o.img = toBlob(o.img); await dbPut(o); add(o); got++; }
+    if (changed) await T.set("mybooks", idx);
+    if (got) { try { A.toast(`📥 Твої книжки з іншого пристрою: ${got}`); } catch (e) {} const h = location.hash.slice(1); if (h.startsWith("library") && A.reroute) A.reroute(); }
+  }); }
+  document.addEventListener("lailish-cloud", syncBooks); document.addEventListener("visibilitychange", () => { if (!document.hidden) syncBooks(); });
+  syncBooks();
 
   A.MYBOOKS = { importFile, splitPlain, readEpub, list: mine };
 
@@ -191,6 +213,6 @@
       const line = ["17 грудня", "📥 «Мої книжки» в Бібліотеці: відкрий свою книжку з файлу (EPUB, PDF або TXT). Lailish розбиває її на розділи, підсвічує нові слова, записує їх у зошит і на повторення. Файл зберігається тільки на твоєму пристрої і нікуди не публікується. І перша справжня книжка в оригіналі: «The Curious Case of Benjamin Button» Фіцджеральда (C1), її можна скачати кнопкою «⬇️ Скачати книжку»."];
       HP.news.unshift(line); const ns = HP.sections.find(x => x[0] === "news"); if (ns && ns[3] !== HP.news) ns[3].unshift(line);
       const pr = HP.sections.find(x => x[0] === "practice") || HP.sections.find(x => x[0] !== "news");
-      if (pr) pr[3].unshift(["Як додати свою книжку?", "Практика → 📚 Бібліотека → «＋ Додати книжку» у блоці «📥 Мої книжки». Обери файл EPUB, PDF або TXT. Lailish сам знайде розділи (у PDF шукає «Chapter…», інакше ділить на частини), визначить приблизний рівень і відкриє книжку в читалці: сторінки, 🔊 озвучення, підсвітка нових слів, зошит. Файл лишається тільки на цьому пристрої: на іншому телефоні чи комп'ютері його треба додати ще раз. Сканований PDF (сторінки-картинки) відкрити не вийде. Прибрати книжку: ✕ на її картці."]);
+      if (pr) pr[3].unshift(["Як додати свою книжку?", "Практика → 📚 Бібліотека → «＋ Додати книжку» у блоці «📥 Мої книжки». Обери файл EPUB, PDF або TXT. Lailish сам знайде розділи (у PDF шукає «Chapter…», інакше ділить на частини), визначить приблизний рівень і відкриє книжку в читалці: сторінки, 🔊 озвучення, підсвітка нових слів, зошит. Файл лишається у твоїй особистій базі: на іншому телефоні чи комп'ютері, де ти ввійшла, книжка з'явиться сама. Сканований PDF (сторінки-картинки) відкрити не вийде. Прибрати книжку: ✕ на її картці."]);
     } } catch (e) {}
 })();
