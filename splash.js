@@ -3,7 +3,12 @@
    and never pauses it. Every sound in the app keeps it. Only if she turns on Settings → «Голоси в беззвучному режимі»
    (lana-vsilent = 1) do hero voices switch to "playback" for the moment they talk (that one does pause other music). */
 (function () { const AS = navigator.audioSession;
-  window.LailishAudio = { silentVoices() { try { return localStorage.getItem("lana-vsilent") === "1"; } catch (e) { return false; } }, base: "ambient" };
+  /* 12-19 later: a word she TAPS to hear (🔊 / 🐢 buttons) must always sound, even with the silent switch: for that one line the
+     voice takes "playback" (her music pauses only while that word plays). Automatic talk stays "ambient". */
+  let loudUntil = 0; const HEAR = "[data-say], [data-slow], .ls-hear, .ls-slow, [data-hear], [data-speak], .say-btn, .spk, [aria-label^='Послухати']";
+  ["pointerdown", "touchend", "click"].forEach(ev => addEventListener(ev, e => { try { if (e.target.closest && e.target.closest(HEAR)) loudUntil = Date.now() + 8000; } catch (x) {} }, { capture: true, passive: true }));
+  window.LailishAudio = { silentVoices() { try { return localStorage.getItem("lana-vsilent") === "1"; } catch (e) { return false; } }, base: "ambient",
+    wantLoud() { return this.silentVoices() || Date.now() < loudUntil; }, keepLoud(ms) { if (Date.now() < loudUntil) loudUntil = Math.max(loudUntil, Date.now() + (ms || 3000)); } };
   try { if (AS && AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} })();
 /* sfx.js — Lailish game sounds. All synthesised live with Web Audio: no audio files, nothing copied.
    Three packs to choose from (Lana picks): crystal · arcade · piano.

@@ -64,7 +64,7 @@
   /* Lana 12-19: her own music must keep playing, so voices share the "ambient" session with everything else. Only with
      Settings → «Голоси в беззвучному режимі» on do they take "playback" while they talk (that pauses other music) */
   const AS = navigator.audioSession; let asT = 0;
-  const sess = talk => { if (!AS) return; clearTimeout(asT); const want = talk && window.LailishAudio && LailishAudio.silentVoices() ? "playback" : "ambient";
+  const sess = talk => { if (!AS) return; clearTimeout(asT); const LA = window.LailishAudio, want = talk && LA && (LA.wantLoud ? LA.wantLoud() : LA.silentVoices()) ? "playback" : "ambient"; if (want === "playback" && LA.keepLoud) LA.keepLoud(4000);
     if (want === "ambient" && talk === false) { asT = setTimeout(() => { try { if (AS.type !== "ambient") AS.type = "ambient"; } catch (e) {} }, 600); return; }
     try { if (AS.type !== want) AS.type = want; } catch (e) {} };
   sess(null);

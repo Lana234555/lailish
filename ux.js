@@ -145,7 +145,17 @@
   function show(el) { build(); const same = cur === el; if (cur && !same) unlift(); cur = el; layer = 0; shift = false; draw();
     document.documentElement.classList.add("ekb-on"); kb.classList.add("on"); if (!same || !fx) lift(); }
   function hide(blur) { if (!kb) return; kb.classList.remove("on"); document.documentElement.classList.remove("ekb-on"); unlift(); const el = cur; cur = null; if (blur && el) el.blur(); }
-  document.addEventListener("focusin", e => { if (isEn(e.target) && on() && !e.target.readOnly && !e.target.disabled) { if (e.target.getAttribute("inputmode") !== "none") mark(document); show(e.target); } else if (cur) hide(false); });
+  /* a tap must find inputmode="none" already there (iOS reads it when the field gets focus), and a page that focuses a field
+     by itself (verbs trainer after «Додати всі») must not throw a keyboard over the screen: the keyboard opens on a tap,
+     or by itself only inside a full-screen task (lesson player, city task panel) */
+  let touchEl = null, touchT = 0;
+  const inFixed = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") return true; return false; };
+  ["pointerdown", "touchstart"].forEach(ev => document.addEventListener(ev, e => { const t = e.target; if (isEn(t) && on()) { if (t.getAttribute("inputmode") !== "none") mark(document); touchEl = t; touchT = Date.now(); } }, { capture: true, passive: true }));
+  document.addEventListener("click", e => { const t = e.target; if (isEn(t) && on() && t === document.activeElement && !t.readOnly && !t.disabled && cur !== t) show(t); }, true);
+  document.addEventListener("focusin", e => { const t = e.target;
+    if (!(isEn(t) && on() && !t.readOnly && !t.disabled)) { if (cur) hide(false); return; }
+    if (t.getAttribute("inputmode") !== "none") { mark(document); t.blur(); setTimeout(() => { try { t.focus({ preventScroll: true }); } catch (x) {} }, 30); return; } // drop the phone keyboard that already opened
+    if ((touchEl === t && Date.now() - touchT < 1500) || inFixed(t)) show(t); });
   document.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if (cur && !(isEn(a) && a === cur)) hide(false); }, 150));
   // a field turned read-only (answer checked) → the keyboard goes away by itself
   setInterval(() => { if (cur && (!cur.isConnected || cur.readOnly || cur.disabled)) hide(false); }, 400);

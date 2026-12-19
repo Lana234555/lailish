@@ -133,6 +133,11 @@
   .wr-words[hidden] { display: none !important; } .wr-words { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
   .wr-w { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; font: inherit; text-align: left; cursor: pointer; } .wr-w b { font-weight: 500; font-size: 15px; } .wr-w small { font-size: 12.5px; color: rgba(255,255,255,.65); }
   .ws-fold > h3 { cursor: pointer; display: flex; align-items: center; gap: 8px; } .ws-fold > h3::before { content: "▾"; font-size: 13px; opacity: .7; transition: transform .2s; }
+  /* Lana 12-19: group rows like a table: name · pattern and count · the same «Вчити» button on every row, nothing wraps */
+  .vgroup.ws-fold > h3 { display: grid; grid-template-columns: 14px minmax(0, 1fr) 84px 104px; column-gap: 8px; align-items: center; }
+  .vgroup.ws-fold > h3 .src { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  .vgroup.ws-fold > h3 .ws-btn.sm { width: 104px; margin-left: 0; white-space: nowrap; justify-self: end; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .vgroup .vrow .acts { align-items: center; } .vgroup .vrow .know-btn { min-width: 64px; min-height: 30px; }
   .ws-fold.shut > h3::before { transform: rotate(-90deg); } .ws-fold.shut > .vtable { display: none; }`;
   document.head.appendChild(css);
   A.WORDSTEPS = { play, deck, name };
