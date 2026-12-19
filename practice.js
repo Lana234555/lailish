@@ -90,6 +90,7 @@ function compare(target, heard) {
   const missed = words.filter((w, i) => !wordOk[i]);
   return { html: words.map((w, i) => `<span class="${per[i].length ? (wordOk[i] ? "ok" : "miss") : ""}">${esc(w)}</span>`).join(" "), heardHtml: h.map((w, j) => okH[j] ? esc(w) : `<span class="extra">${esc(w)}</span>`).join(" "), pct: m ? Math.round(okT.filter(Boolean).length / m * 100) : 0, missed };
 }
+A.SPEAK_CMP = compare;
 function mountSpeak(P, sentences, opts = {}) {
   if (!sentences.length) { P.innerHTML = `<p class="muted">Немає речень для читання.</p>`; return; }
   let i = 0, tries = 0;
@@ -126,20 +127,27 @@ function mountSpeak(P, sentences, opts = {}) {
 }
 const FREE_TOPICS = ["Describe your favourite song and why you love it.", "Tell me about a website you would like to build.", "Describe a picture you drew recently.", "What did you do last weekend?", "What will your life be like in five years?", "Compare Kyiv with another city you know.", "Talk about your morning routine.", "Which app could you not live without and why?"];
 EXTRA.speak = host => {
+  LV = myPLv(); lvPicked = false; /* Lana 12-19: no level picker, the platform knows her level from progress */
   const sent = () => C.levels.filter(l => l.id === LV || (LV === "A2" && l.id === "A1")).flatMap(l => l.units.flatMap(u => u.text.paras.flatMap(p => p[0].split(/(?<=[.!?])\s+/)))).filter(s => s.split(" ").length >= 5 && s.split(" ").length <= 18);
-  host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">Говоріння</h1><p class="lead">Читай речення вголос: кожне слово перевіряється, проблемні підсвічуються, і ти отримуєш завдання повторити. Або говори вільно на тему, і AI виправить помилки.</p></div>
-  <div class="row">${lvlPick("spL", LV)}</div></div>
+  host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">Говоріння</h1><p class="lead">Читай речення вголос: кожне слово перевіряється, проблемні підсвічуються, і ти отримуєш завдання повторити. Або говори вільно на тему, і AI виправить помилки.</p></div></div>
   <div class="seg" id="spMode" style="margin-top:16px"><button data-m="read" aria-pressed="true">Читання вголос</button><button data-m="free">Вільна розмова</button><button data-m="own">Своє речення</button></div>
   <div class="panel" id="spP" style="margin-top:12px"></div>`;
   let mode = "read";
   const P = $("#spP");
   const run = () => {
+    if (mode === "read" && A.LESSON && A.LESSON.openSet) { // Lana 12-19: speaking = the same cards as the game, level from her progress
+      const n = 10, start = () => { const list = shuffle(sent()).slice(0, n);
+        A.LESSON.openSet({ items: list.map(t => ({ raw: { k: "speak", say: t } })), lvl: LV, title: "Говоріння · " + LV, seed: 11,
+          next: () => ({ label: "Ще 10 речень", go: () => start() }),
+          done: (r, k) => { bump("speak"); persist(); const pc = Math.round(r / Math.max(1, k) * 100); return { msg: pc >= 80 ? "Звучить чудово!" : "Повтори червоні слова ще раз", stars: pc >= 95 ? 3 : pc >= 80 ? 2 : pc >= 60 ? 1 : 0, earn: r }; } }); };
+      P.innerHTML = `<div class="sp-start" style="text-align:center;padding:24px 8px"><div class="sp-big" style="font-size:52px;line-height:1">🎤</div><h2 style="margin:12px 0 6px">Читання вголос · ${LV}</h2><p class="muted">${n} речень твого рівня. Послухай, натисни на мікрофон і скажи речення. Слова, які вийшли, стануть зеленими.</p><button class="btn accent" id="spGo1">Почати</button></div>`;
+      $("#spGo1", P).onclick = start; return; }
     if (mode === "read") mountSpeak(P, shuffle(sent()).slice(0, 15));
     if (mode === "own") { P.innerHTML = `<form class="vd-form" id="ownF"><input placeholder="Встав речення англійською, наприклад з пісні" autocomplete="off"><button class="btn">Тренувати</button></form>`; $("#ownF").onsubmit = e => { e.preventDefault(); const v = e.currentTarget.querySelector("input").value.trim(); if (v) mountSpeak(P, v.split(/(?<=[.!?])\s+/).filter(Boolean)); }; }
     if (mode === "free") freeTalk(P);
   };
   $("#spMode").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; $("#spMode").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); run(); };
-  bindLvl($("#spL"), run); run();
+  run();
 };
 function freeTalk(P) {
   let topic = FREE_TOPICS[A.L.dayNum() % FREE_TOPICS.length];

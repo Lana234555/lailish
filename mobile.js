@@ -272,6 +272,7 @@
     #view .hub2 .seg + .panel, #view .hub2 .seg ~ .panel { margin-top: var(--m-s3) !important; }
     #view .panel:has(#spT) [hidden] { display: none !important; }
     #view .hub2 .unit-head:has(+ .seg) .lead, #view .hub2:has(#spT) .unit-head .lead { display: none !important; }
+    #view .hub2:has(#spT) .unit-head { display: none !important; } #view .hub2:has(#spT) #spMode { margin-top: 0 !important; }
     #view .panel:has(#spT) > div::before { content: "1 · Послухай речення\\A 2 · Натисни «Прочитати вголос» і скажи його\\A 3 · Зелені слова вийшли, червоні повтори"; display: block; margin: 0 0 var(--m-s3); padding: 10px 12px; border-radius: var(--m-r-row); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); font: 600 12.5px/1.4 Inter, sans-serif; white-space: pre-wrap; color: #fde68a; }
     #view .panel:has(#spT) > div > .row:has(#spPlay) { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--m-s2); margin-top: var(--m-s4) !important; }
     #view .panel:has(#spT) > div > .row:has(#spPlay) .btn { justify-content: center; margin: 0 !important; }
@@ -284,14 +285,37 @@
     /* cases «Розслідування» (Lana 12-19): 2 columns, the solved count stands out, section titles start next to their icon */
     #view h2.sec-h:not(:has(button, a)) { justify-content: flex-start !important; align-items: center; }
     #view:has(.cs-list) .unit-head .lvl-stat { margin-top: var(--m-s3) !important; }
+    #view:has(.cs-hero) .unit-head .lvl-stat { display: none !important; }
+    #view .cs-hero { display: flex; align-items: center; gap: var(--m-s4); margin-top: var(--m-s1); padding: var(--m-s4); border-radius: var(--m-r-card); background: var(--glass-bg); border: var(--glass-border); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+    #view .cs-hero .ch-n { font: 800 44px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fbbf24; text-shadow: 0 0 16px rgba(251,191,36,.6); min-width: 40px; text-align: center; }
+    #view .cs-hero .ch-t { flex: 1; min-width: 0; } #view .cs-hero .ch-t > b { font: 700 16px Inter, sans-serif; }
+    #view .cs-hero .ch-bar { height: 8px; margin: 8px 0 6px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } #view .cs-hero .ch-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #fbbf24, #fb7185); }
+    #view .cs-hero small { font-size: 12.5px; opacity: .75; }
     #view:has(.cs-list) .unit-head .lvl-stat > div { display: inline-flex; align-items: center; gap: var(--m-s3); padding: 10px 18px; border-radius: var(--m-r-pill); background: var(--glass-bg); border: 1px solid rgba(251,191,36,.6); box-shadow: 0 0 18px -4px rgba(251,191,36,.55); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+    #view:has(.cs-list) .unit-head .lvl-stat > div { flex-direction: row-reverse; justify-content: flex-end; } /* number first, then the word */
     #view:has(.cs-list) .unit-head .lvl-stat .lbl { margin: 0 !important; color: #fde68a !important; opacity: 1 !important; }
     #view:has(.cs-list) .unit-head .lvl-stat .num { font-family: Inter, system-ui, sans-serif !important; font-weight: 800 !important; font-variant-numeric: tabular-nums; font-size: 30px !important; line-height: 1 !important; color: #fbbf24 !important; text-shadow: 0 0 14px rgba(251,191,36,.6); }
-    #view .cs-list { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--m-s3) !important; }
-    #view .cs-list .cs-card { margin: 0 !important; padding: 14px !important; min-width: 0; }
-    #view .cs-list .cs-card .cs-emo { font-size: 30px !important; width: auto !important; height: auto !important; }
-    #view .cs-list .cs-card b { font-size: 15px !important; line-height: 1.25; overflow-wrap: anywhere; }
-    #view .cs-list .cs-card small { font-size: 12.5px !important; }
+    /* Lana 12-19 picked layout «Б · список як у месенджері»: count, level chips, ONE glass list of rows, AI case at the bottom */
+    #view #xv:has(.cs-list) { display: flex; flex-direction: column; }
+    #view #xv:has(.cs-list) > .unit-head { order: 0; } #view #xv:has(.cs-list) .unit-head .lead { display: none !important; }
+    #view #xv:has(.cs-list) > #csF { order: 1; margin: var(--m-s3) 0 !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+    #view #xv:has(.cs-list) > #csF button { flex: none; }
+    #view #xv:has(.cs-list) > h2.sec-h:not(.cs-new-h) { display: none !important; }
+    #view #xv:has(.cs-list) > .cs-list { order: 2; }
+    #view #xv:has(.cs-list) > h2.cs-new-h { order: 3; margin-top: var(--m-s5) !important; } #view #xv:has(.cs-list) > .cs-new { order: 4; padding-bottom: 8px; margin-bottom: 110px; }
+    #view .cs-list { display: flex !important; flex-direction: column; gap: 0 !important; border-radius: var(--m-r-card); overflow: hidden; background: var(--glass-bg); border: var(--glass-border); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+    #view .cs-list .cs-card { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 1px; align-items: center; margin: 0 !important; padding: 12px 14px !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.08) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; }
+    #view .cs-list .cs-card:first-child { border-top: 0 !important; }
+    #view .cs-list .cs-card .cs-emo { grid-row: 1 / 3; grid-column: 1; font-size: 26px !important; width: auto !important; height: auto !important; text-align: center; }
+    #view .cs-list .cs-card > span:not(.cs-emo) { display: none !important; }
+    #view .cs-list .cs-card b { grid-column: 2; grid-row: 1; font-size: 15px !important; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #view .cs-list .cs-card small { grid-column: 2; grid-row: 2; font-size: 12.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #view .cs-list .cs-card em { grid-column: 3; grid-row: 1 / 3; margin: 0 !important; font-size: 0 !important; }
+    #view .cs-list .cs-card em::after { content: "›"; font-size: 22px; opacity: .5; }
+    #view .cs-list .cs-card.done em::after { content: "✓"; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(94,234,212,.2); color: #5eead4; font: 800 13px Inter, sans-serif; opacity: 1; }
+    #view .cs-list .cs-card.next { background: rgba(251,191,36,.1) !important; }
+    #view .cs-list .cs-card.next em::after { content: "▶"; color: #fbbf24; font-size: 16px; opacity: 1; }
+    #view .cs-list .cs-card.next small::after { content: " · ти тут"; color: #fbbf24; }
     /* «Моя історія» (Lana 12-19 «організуй нормально»): no long intro, even stat tiles, tabs on one line, chips in one scrolling row, room above the bottom bar */
     #view .hs-wrap { padding-bottom: 120px; }
     #view .hs-wrap .hs-lead { display: none !important; }
@@ -616,6 +640,17 @@
   };
 
   /* ---------- character picker: group tabs ---------- */
+  /* cases: «2 розкрито з 61» plaque with a progress bar (Lana 12-19 picked it from variant A) */
+  function casesHero() {
+    const v = document.getElementById("view"), st = v && v.querySelector(".cs-list") && v.querySelector(".unit-head .lvl-stat"); if (!st) return;
+    const n = parseInt((st.querySelector(".num") || {}).textContent, 10) || 0;
+    const tot = [...v.querySelectorAll("#csF button small")].reduce((t, e) => t + (parseInt(String(e.textContent).split("/")[1], 10) || 0), 0) || n;
+    const sig = n + "/" + tot; let h = v.querySelector(".cs-hero"); if (h && h.dataset.sig === sig) return;
+    if (!h) { h = document.createElement("div"); h.className = "cs-hero"; st.before(h); }
+    h.dataset.sig = sig; const pc = tot ? Math.round(n / tot * 100) : 0;
+    h.innerHTML = `<b class="ch-n">${n}</b><div class="ch-t"><b>розкрито з ${tot}</b><div class="ch-bar"><i style="width:${Math.max(pc, 2)}%"></i></div><small>${tot - n > 0 ? `ще ${tot - n} чекають на тебе` : "усі справи розкрито!"}</small></div>`;
+  }
+
   function pickerTabs() {
     const v = document.getElementById("view"), hs = v ? [...v.querySelectorAll("h2.m-gh")] : []; if (hs.length < 2 || v.querySelector(".m-gtabs")) return;
     const groups = hs.map(h => { const els = [h]; let n = h.nextElementSibling; while (n && !n.matches("h2.m-gh")) { els.push(n); n = n.nextElementSibling; } return els; });
@@ -698,7 +733,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); if (phone()) { homeApp(); pickerTabs(); casesHero(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());

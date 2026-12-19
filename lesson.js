@@ -191,7 +191,7 @@
       <polygon class="hdoor" points="64,118 72,114 72,101 64,105"/></svg>`;
   }
   const LAMP = on => `<i class="lm${on ? " on" : ""}"><b></b></i>`;
-  const ASK = { type: ["Listen and type it!", "Послухай і напиши"], card: ["Do you know this one?", "Знаєш це слово?"], word: ["What does it mean?", "Що означає?"], wordrev: ["How do you say it?", "Як сказати англійською?"], choice: ["Pick the right one!", "Обери відповідь"], gap: ["Fill the gaps!", "Заповни пропуски"], order: ["Build the sentence!", "Склади речення"], match: ["Find the pairs!", "Знайди пари"] };
+  const ASK = { speak: ["Listen, then say it!", "Послухай і скажи"], type: ["Listen and type it!", "Послухай і напиши"], card: ["Do you know this one?", "Знаєш це слово?"], word: ["What does it mean?", "Що означає?"], wordrev: ["How do you say it?", "Як сказати англійською?"], choice: ["Pick the right one!", "Обери відповідь"], gap: ["Fill the gaps!", "Заповни пропуски"], order: ["Build the sentence!", "Склади речення"], match: ["Find the pairs!", "Знайди пари"] };
   const SEC = { words: "① Нові слова", rule: "② Правило", drill: "③ Відпрацювання", mix: "④ Усе разом" };
   const HAPPY = [["Nice one!", "Влучно!"], ["Yes! The window is lit!", "Так! Вікно засвітилось!"], ["Great job!", "Чудово!"], ["You got it!", "Саме так!"], ["Perfect!", "Ідеально!"]];
   const OOPS = [["Almost! Look:", "Майже! Дивись:"], ["Not this time. Here it is:", "Цього разу ні. Ось як:"]];
@@ -290,6 +290,8 @@
     if (s.k === "gap") { label = s.q; L.fill = s.blanks.map(() => null); body = `<div class="ls-card ls-gapq">${gapHtml(s)}</div><div class="ls-bank">${s.bank.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
     const hearBox = t => `<div class="ls-card ls-hearbox"><button class="ls-hear" data-say="${esc(t)}" aria-label="Послухати ще раз">${spk()}</button><button class="ls-slow" data-slow="${esc(t)}" type="button">🐢 Повільно</button></div><button class="ls-hskip" data-hskip type="button">🔇 Не можу зараз слухати</button>`;
     if (s.k === "type") body = `${hearBox(s.say)}<input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши, що почула" aria-label="Напиши, що почула">`;
+    if (s.k === "speak") { L.heard = ""; const mic = A.L && A.L.hasMic && A.L.hasMic(); label = "Прочитай речення вголос"; // Lana 12-19: speaking as the same cards as the game
+      body = `<div class="ls-card ls-q ls-spk"><button class="ls-hear sm" data-say="${esc(s.say)}" aria-label="Послухати">${spk()}</button><span class="ls-spt">${esc(s.say)}</span></div><div class="ls-spbar"><button class="ls-slow" data-slow="${esc(s.say)}" type="button">🐢 Повільно</button></div>${mic ? `<button class="ls-mic" type="button"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span>Натисни і скажи</span></button><p class="ls-heard"></p>` : ""}<input class="ls-type ls-sptype" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" placeholder="${mic ? "Або впиши, що сказала" : "Мікрофона немає: впиши речення"}">`; }
     if (s.k === "order") { L.line = []; body = `${s.hear ? hearBox(s.say) : ""}<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
     if (s.k === "card" && s.info) { label = "Граматика по черзі"; body = `<div class="ls-card ls-rule"><div class="ls-rh">🗓 Одна граматика на 5 днів</div><div class="ls-rrow"><p class="ls-rx">Зараз ти закріплюєш граматику теми «${esc(s.info.t)}». Нові правила цієї теми почнуться приблизно ${esc(s.info.when)}. Слова й завдання цієї теми можна проходити вже зараз.</p></div></div>`; }
     else if (s.k === "card" && s.rule) { label = s.rule.gm ? `${s.rule.mode === "rev" ? "Повторення" : s.rule.mode === "prac" ? "Ще раз" : "Нове правило"} · зустріч ${Math.min(8, s.rule.meet || 1)} з 8` : s.rule.again ? "Пригадай правило теми" : "Правило теми" + (s.rule.n > 1 ? ` · ${s.rule.k}/${s.rule.n}` : "");
@@ -304,6 +306,9 @@
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
     const kk = s.k + (s.rule ? "r" : s.sec === "drill" ? "d" : ""), lineMe = again ? "One more time!" : L.lastK !== kk ? ask[0] : ""; L.lastK = kk;
     if (L.i === 0 && L.guest && !L.greeted) { L.greeted = 1; const g = L.guest; setTimeout(() => greet(g, s.k === "word" ? s.en : lineMe), 300); }
+    if (s.k === "speak") { const mb = o.querySelector(".ls-mic"), hp = o.querySelector(".ls-heard");
+      if (mb && A.L && A.L.bindMic) A.L.bindMic(mb, { partial: t => { if (hp) hp.textContent = "Слухаю: " + t; }, done: h => { if (!L || cur() !== s) return; L.heard = h || ""; if (hp) hp.textContent = h ? "Почуто: " + h : "Не почула, спробуй ще раз"; ready(!!h); if (h) check(); } }); }
+    if (s.k === "speak") setTimeout(async () => { if (lineMe) await lead(lineMe); if (L && cur() === s) say(s.say); }, 250);
     else if (s.k === "type" || s.hear) setTimeout(async () => { if (lineMe) await lead(lineMe); if (L && cur() === s) say(s.say); }, 250);
     else if (s.k === "word") setTimeout(() => lead(s.en), 250);
     else if (lineMe) setTimeout(() => lead(lineMe), 250);
@@ -406,6 +411,8 @@
     if (s.k === "gap") ok = L.fill.every((j, k) => s.blanks[k].some(a => norm(a) === norm(s.bank[j])));
     if (s.k === "order") ok = norm(L.line.map(j => s.tiles[j]).join(" ")) === norm(s.a);
     if (s.k === "type") { const cl = t => norm(String(t).replace(/[’‘`]/g, "'").replace(/[.,!?;:"«»]/g, " ")).replace(/\s+/g, " ").trim(); const inp = document.querySelector("#lsn .ls-type"); ok = !!inp && (cl(inp.value) === cl(s.a) || (window.ansEq && window.ansEq(inp.value, s.a))); }
+    if (s.k === "speak") { const inp = document.querySelector("#lsn .ls-sptype"), h = L.heard || (inp ? inp.value : ""), cmp = A.SPEAK_CMP;
+      const r = cmp ? cmp(s.say, h) : { pct: norm(h) === norm(s.say) ? 100 : 0 }; L.spr = r; ok = r.pct >= 80; }
     if (ok && s.later) { try { S().hearLater = (S().hearLater || []).filter(x => x.a !== s.a); A.persist(); } catch (e) {} }
     result(ok);
   }
@@ -418,6 +425,7 @@
     if (s.k === "gap") o.querySelectorAll(".ls-slot").forEach((x, k) => x.classList.add(s.blanks[k].some(a => norm(a) === norm(s.bank[L.fill[k]])) ? "ok" : "no"));
     if (s.k === "order") o.querySelector(".ls-line").classList.add(ok ? "ok" : "no");
     if (s.k === "type") { const inp = o.querySelector(".ls-type"); if (inp) { inp.classList.add(ok ? "ok" : "no"); inp.readOnly = true; } }
+    if (s.k === "speak" && L.spr) { const t = o.querySelector(".ls-spt"); if (t && L.spr.html) t.innerHTML = L.spr.html + ` <em class="ls-pct">${L.spr.pct}%</em>`; const inp = o.querySelector(".ls-sptype"); if (inp) inp.readOnly = true; const mb = o.querySelector(".ls-mic"); if (mb) mb.disabled = true; }
     o.querySelector(".ls-lamps").innerHTML = lamps(); if (ok) { const lm = o.querySelectorAll(".ls-lamps .lm")[qi]; if (lm) lm.classList.add("lmx"); }
     const cb = o.querySelector(".ls-combo"); cb.textContent = "×" + L.combo; cb.classList.toggle("on", L.combo >= 3);
     const right = s.k === "gap" ? s.say : s.k === "match" ? "" : s.k === "type" ? s.say : s.a;
@@ -719,6 +727,13 @@
   .ls-bub b { font-family: var(--f-head, inherit); font-weight: 600; font-size: 17px; } .ls-bub span { font-size: 13px; color: rgba(255,255,255,.7); }
   .ls-hearbox { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 18px; } .ls-hearbox .ls-hear { width: 72px; height: 72px; }
   .ls-slow { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #fff; font: 600 14px/1 inherit; cursor: pointer; }
+  .ls-spk .ls-spt { font: 500 22px/1.35 inherit; } .ls-spt span.ok { color: #5eead4; } .ls-spt span.miss { color: #fb7185; text-decoration: underline wavy rgba(251,113,133,.6); text-underline-offset: 4px; } .ls-pct { font-style: normal; font: 800 14px Inter, sans-serif; color: #fde68a; }
+  .ls-spbar { display: flex; justify-content: center; margin: 10px 0 4px; }
+  .ls-mic { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 14px auto 6px; border: 0; background: none; color: #fff; font: 600 14px inherit; cursor: pointer; }
+  .ls-mic i { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--lc, #a78bfa); color: var(--li, #fff); box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 0 28px color-mix(in srgb, var(--lc, #a78bfa) 60%, transparent); }
+  .ls-mic.rec i, .ls-mic.on i, .ls-mic.listening i { animation: lsMicP 1s ease-in-out infinite; } @keyframes lsMicP { 50% { transform: scale(1.08); } }
+  .ls-mic:disabled { opacity: .45; } .ls-heard { min-height: 20px; margin: 0 0 10px; text-align: center; font-size: 13.5px; opacity: .8; }
+  .ls-sptype { margin-top: 4px; min-height: 48px !important; font-size: 16px !important; }
   .ls-type { width: 100%; min-height: 56px; padding: 0 18px; border-radius: 18px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #fff; font: 500 18px/1.3 inherit; outline: none; }
   .ls-type:focus { border-color: rgba(94,234,212,.6); } .ls-type.ok { border-color: #5eead4; box-shadow: 0 0 16px rgba(94,234,212,.3); } .ls-type.no { border-color: #fb923c; }
   .ls-endm.dance { animation: lsDance 1.1s ease-in-out infinite; transform-origin: 50% 100%; }

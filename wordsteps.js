@@ -87,7 +87,7 @@
   }
   function tidyVerbs(v) {
     v.querySelectorAll(".vd-q .muted:not(.tuk), .vrow .vuk:not(.tuk)").forEach(x => x.classList.add("tuk"));
-    if (v.querySelector(".ws-start")) return; const h = v.querySelector(".unit-head"); if (!h) return;
+    if (v.querySelector(".ws-start")) return; const h = v.querySelector(".vprog") || v.querySelector(".unit-head"); if (!h) return;
     h.insertAdjacentHTML("afterend", `<button class="ws-start" data-wplay="verbs"><span class="wss-e">▶</span><span><b>Вчити дієслова по кроках</b><small>10 карток: три форми, звук і переклад. Або відкрий групу нижче</small></span></button>`);
     v.querySelectorAll(".vgroup").forEach((g, k) => { g.classList.add("ws-fold"); if (k) g.classList.add("shut"); const h3 = g.querySelector("h3"); if (h3 && !h3.querySelector("[data-wplay]")) h3.insertAdjacentHTML("beforeend", `<button class="ws-btn sm" data-wplay="g${k}">▶ Вчити</button>`); });
   }

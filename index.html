@@ -181,6 +181,10 @@ h1, h2, h3 { font-family: var(--f-head); font-weight: 300; margin: 0; text-wrap:
 .dict-tools input { flex: 1 1 240px; min-width: 0; background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; color: var(--ink); }
 .dict-tools input::placeholder { color: var(--ink-3); }
 .dict-sec[hidden], .vcard[hidden], .vrow[hidden], .vgroup[hidden] { display: none; }
+.vprog { margin: 14px 0; padding: 16px; border-radius: 24px; background: var(--glass-bg, rgba(24,21,46,.38)); -webkit-backdrop-filter: var(--glass-blur, blur(6px) saturate(140%)); backdrop-filter: var(--glass-blur, blur(6px) saturate(140%)); border: var(--glass-border, 1px solid rgba(255,255,255,.18)); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.55); max-width: 620px; }
+.vprog-t { display: flex; align-items: baseline; gap: 8px; } .vprog-t b { font: 600 34px/1 var(--f-head, inherit); } .vprog-t span { opacity: .8; font-size: 14px; }
+.vprog-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); margin: 12px 0 14px; overflow: hidden; } .vprog-bar i { display: block; height: 100%; background: #5eead4; border-radius: 99px; transition: width .4s; }
+.vprog-b { width: 100%; min-height: 46px; border-radius: 999px; border: 1px solid rgba(94,234,212,.7); background: rgba(94,234,212,.14); color: #fff; font: 600 15px var(--f-ui, inherit); cursor: pointer; } .vprog-b.done { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); cursor: default; }
 .vgroup h3 { font-size: 16px; margin: 26px 0 10px; display: flex; gap: 12px; align-items: baseline; }
 .vgroup h3 .src, .notebook h3 .src { font-family: var(--f-ui); font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
 .vtable { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 6px; }
@@ -1449,7 +1453,9 @@ VERBS.forEach(([a, b, c]) => [b, c].forEach(f => f.split(" / ").forEach(x => { i
 const vKey = v => v.slice(0, 3).join(" - ");
 function viewVerbs() {
   return `<div class="unit-head"><div><span class="badge">Для повторення</span><h1 class="page-h" style="margin-top:12px">Неправильні дієслова</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">${VERBS.length} найчастіших дієслів, згрупованих за тим, як змінюються форми. Три форми: інфінітив, Past Simple, третя форма (Present Perfect, have something done).</p></div>
-  <div class="lvl-stat"><div><div class="lbl">Дієслів</div><div class="num">${VERBS.length}</div></div>${(() => { const left = VERBS.filter(v => !hasWord(vKey(v)) && !isKnown(vKey(v))).length; return left ? `<button class="btn accent" id="vAddAll">Додати всі ${left} до вивчення</button>` : `<button class="btn ghost" id="vAddAll" disabled>✓ Усі дієслова у вивченні</button>`; })()}</div></div>
+  </div></div>${(() => { /* Lana 12-19 picked variant A: «N з 210 дієслів у вивченні» + thin bar + one wide «＋ Додати всі» */
+    const T = VERBS.length, inL = VERBS.filter(v => hasWord(vKey(v))).length, left = VERBS.filter(v => !hasWord(vKey(v)) && !isKnown(vKey(v))).length;
+    return `<div class="vprog"><div class="vprog-t"><b>${inL}</b><span>з ${T} ${plural(T, "дієслова", "дієслів", "дієслів")} у вивченні</span></div><div class="vprog-bar"><i style="width:${Math.round(inL / Math.max(1, T) * 100)}%"></i></div>${left ? `<button class="vprog-b" id="vAddAll">＋ Додати всі</button>` : `<button class="vprog-b done" id="vAddAll" disabled>✓ Усі дієслова у вивченні</button>`}</div>`; })()}
   <div class="panel vdrill" id="vDrill"></div>
   <div class="dict-tools"><input id="vQ" type="search" placeholder="Пошук: go, went, йти…" aria-label="Пошук дієслова"><button class="btn small ghost" id="vHide" aria-pressed="false">Сховати 2 і 3 форми</button></div>
   ${IRREGULAR.map(([name, pat, vs], gi) => `<section class="vgroup"><h3>${esc(name)} <span class="src">${pat} · ${vs.length}</span></h3>
