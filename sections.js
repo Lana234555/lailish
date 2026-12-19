@@ -582,8 +582,8 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     t3.querySelectorAll("button").forEach(b => b.onclick = () => A.go(b.dataset.go));
     const ah = document.createElement("div"); ah.className = "mc-h"; ah.innerHTML = "<b>Акаунт</b>";
     const al = document.createElement("div"); al.className = "ml";
-    const ROWS = [["settings", "⚙", "Налаштування", ""], ["help", "❓", "Довідка", ""], ["settings", "📦", "Перенести прогрес", "#stExp"], ["settings", "🚪", "Вийти", "#stOut"], ["settings", "🗑", "Видалити акаунт", "[data-del-acc]"]];
-    al.innerHTML = ROWS.map(([g, e, t, sel], i) => `<button data-i="${i}" ${i === 4 ? 'style="color:#fb7185"' : ""}><i>${e}</i><span>${t}</span><em>›</em></button>`).join("");
+    const ROWS = [["settings", "⚙", "Налаштування", ""], ["help", "❓", "Довідка", ""], ["settings", "📦", "Перенести прогрес", "#stExp"], ["settings", "🚪", "Вийти", "#stOut"]]; // Lana 12-19: «Видалити акаунт» lives only in Налаштування (here it got mixed up with «Вийти»)
+    al.innerHTML = ROWS.map(([g, e, t, sel], i) => `<button data-i="${i}" ><i>${e}</i><span>${t}</span><em>›</em></button>`).join("");
     al.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; const [g, , , sel] = ROWS[+b.dataset.i]; A.go(g);
       if (sel) { let n = 0; const t = setInterval(() => { const el = document.querySelector("#view " + sel); if (el || ++n > 30) { clearInterval(t); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); if (sel !== "#stExp") el.click(); else el.focus(); } } }, 100); } };
     const last = bd ? (bd.closest(".d-aw") || bd) : pr; last.after(t3); t3.after(ah); ah.after(al);

@@ -68,7 +68,7 @@
 
       <section class="ac-card"><h3>⚙️ Налаштування</h3><p class="muted" style="margin:0 0 10px;font-size:14px">Ім'я, мета, якість міста, день і ніч, звук, довідка, вихід з акаунта.</p><button class="btn accent small" data-go="settings">Відкрити налаштування</button> <button class="btn ghost small" data-go="help">📖 Довідковий центр</button></section>
 
-      <section class="ac-card"><h3>🗑 Видалити акаунт</h3><p class="muted" style="margin:0 0 10px;font-size:14px">Стирає весь прогрес, слова, зірки, монети й налаштування назавжди. Перед видаленням треба буде підтвердити.</p><button class="btn ghost small st-out" data-del-acc>Видалити акаунт</button></section>
+<!-- «Видалити акаунт» moved to Налаштування (Lana 12-19) -->
       <section class="ac-card"><h3>❓ Як це працює</h3><div class="ac-faq">${FAQ.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a.replace("{goal}", S.goal))}</p></details>`).join("")}</div></section>
     </div>`;
     { const w = $("#acWd"); if (w) w.onclick = () => A.WARDROBE && A.WARDROBE.open(); }
