@@ -46,11 +46,11 @@
     const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,]/)[0].trim()]);
     const isKnown = en => { try { return window.isKnown ? window.isKnown(en) : false; } catch (e) { return false; } };
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
-    const pickW = shuffle(pool).slice(0, 3), out = [];
+    const pickW = shuffle(pool).slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
       const others = shuffle(all.filter(w => w[0] !== en)).slice(0, 2);
       if (others.length < 2) return;
-      if (i < 2) out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
+      if (i < pickW.length - 2) out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
       else out.push({ k: "wordrev", en, uk, o: shuffle([en, ...others.map(w => w[0])]), a: en, say: en });
     });
     return out;
@@ -111,16 +111,19 @@
   const gmIn = (u, k) => !!((gmSt(u)[k] || {}).b || (gmSt(u)[k] || {}).at);
   const gmUnits = lv => { const out = [], L0 = lv || (A.gLevel ? A.gLevel() : "A1"); try { const ls = A.C.levels, i = Math.max(0, ls.findIndex(l => l.id === L0)); [...ls.slice(i), ...ls.slice(0, i)].forEach(l => l.units.forEach(u => { if (gmOf(u.id)) out.push(u.id); })); } catch (e) {} return out; };
   function gmDue() { const now = d0(), out = []; Object.keys(S().gm || {}).forEach(u => { const R = gmOf(u); if (!R) return; Object.keys(S().gm[u]).forEach(k => { if (!R[k]) return; const r = gmR(u, k); if (r.b && r.n <= now && r.rv !== now) out.push([u, +k, r.n]); }); }); return out.sort((a, b) => a[2] - b[2]); }
-  function gmFocus(want, lv) { // the one topic of these 5 days
+  /* Lana 12-19: easy topic = practised 3–4 times and done; hard topic = longer, judged from her first-try answers */
+  const gmAcc = u => { let ok = 0, n = 0; Object.values(gmSt(u)).forEach(r => { ok += r.ok || 0; n += r.tot || 0; }); return n ? { a: ok / n, n } : { a: null, n: 0 }; };
+  const gmDays = u => { const q = gmAcc(u); if (q.n >= 6 && q.a >= .85) return 3; if (q.n >= 6 && q.a < .7) return 7; return GD; };
+  function gmFocus(want, lv) { // the one topic of these days
     const P = S().gmPlan = S().gmPlan || {}, now = d0();
     const allIn = u => (gmOf(u) || []).every((_, k) => gmIn(u, k));
-    if (P.u && gmOf(P.u) && !(allIn(P.u) && now >= P.start + (GD - 1) * DAY)) return P;
+    if (P.u && gmOf(P.u) && !(allIn(P.u) && now >= P.start + (gmDays(P.u) - 1) * DAY)) return P;
     const pick = (want && gmOf(want) && !allIn(want)) ? want : gmUnits(lv).find(u => !allIn(u));
     if (!pick) return P; if (P.u !== pick || !P.start) { P.u = pick; P.start = now; P.days = {}; }
     return P;
   }
   function gmToday(P) { // new rules allowed today for the focus topic
-    if (!P || !P.u) return []; const R = gmOf(P.u) || [], per = Math.max(1, Math.ceil(R.length / (GD - 1))), now = d0();
+    if (!P || !P.u) return []; const R = gmOf(P.u) || [], per = Math.max(1, Math.ceil(R.length / (gmDays(P.u) - 1))), now = d0();
     const gave = (P.days || {})[now] || 0, left = per - gave; if (left <= 0) return [];
     return R.map((_, k) => k).filter(k => !gmIn(P.u, k)).slice(0, left);
   }
@@ -139,24 +142,25 @@
     const out = [], due = gmDue().slice(0, maxRev || 3), P = gmFocus(unitId, lv), nw = gmToday(P);
     due.forEach(([u, k]) => out.push(...gmRuleSteps(u, k, "rev")));
     nw.forEach(k => out.push(...gmRuleSteps(P.u, k, "new")));
-    if (!out.length && P.u) { const R = gmOf(P.u) || [], seenK = R.map((_, k) => k).filter(k => gmIn(P.u, k)); shuffle(seenK).slice(0, 2).forEach(k => out.push(...gmRuleSteps(P.u, k, "prac"))); }
-    if (unitId && P.u && P.u !== unitId && gmOf(unitId) && !gmIn(unitId, 0)) { const fu = A.findUnit(P.u), fr = P.start + GD * DAY; out.unshift({ k: "card", intro: 1, en: "", uk: "", sec: "rule", info: { t: fu ? fu.unit.title : "", when: new Date(fr).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) } }); }
+    if (!out.length && P.u && !(P.pd || {})[d0()]) { const R = gmOf(P.u) || [], seenK = R.map((_, k) => k).filter(k => gmIn(P.u, k)); shuffle(seenK).slice(0, 2).forEach(k => out.push(...gmRuleSteps(P.u, k, "prac").map(x => Object.assign(x, { gmPrac: 1 })))); }
+    if (unitId && P.u && P.u !== unitId && gmOf(unitId) && !gmIn(unitId, 0)) { const fu = A.findUnit(P.u), fr = P.start + gmDays(P.u) * DAY; out.unshift({ k: "card", intro: 1, en: "", uk: "", sec: "rule", info: { t: fu ? fu.unit.title : "", when: new Date(fr).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) } }); }
     return out;
   }
   function gmMark(s, ok) { // called once per step on the first answer
-    if (!s.gm) return; const [u, k] = s.gm, r = gmR(u, k); r.at = Date.now();
+    if (!s.gm) return; const [u, k] = s.gm, r = gmR(u, k); r.at = Date.now(); r.tot = (r.tot || 0) + 1; if (ok) r.ok = (r.ok || 0) + 1;
     if (!s.gmRev) { try { A.persist(); } catch (e) {} return; }
     L.gmr = L.gmr || {}; const key = u + "|" + k, g = L.gmr[key] = L.gmr[key] || { n: 0, bad: 0 }; g.n++; if (!ok) g.bad = 1;
     if (g.n >= (s.gmN || 1) && r.rv !== d0()) { r.rv = d0(); if (!g.bad) { r.b = Math.min(9, (r.b || 1) + 1); r.n = d0() + (r.b >= 8 ? 30 : GI[r.b] || 30) * DAY; } else { r.b = Math.max(1, (r.b || 1) - 1); r.n = d0() + DAY; r.w = 1; } }
     try { A.persist(); } catch (e) {}
   }
   function gmIntro(s) { if (!s.gmNew) return; const [u, k] = s.gmk, r = gmR(u, k); if (r.b) return; r.b = 1; r.t0 = r.at = Date.now(); r.n = d0() + DAY; const P = S().gmPlan || {}; if (P.u === u) { P.days = P.days || {}; P.days[d0()] = (P.days[d0()] || 0) + 1; } try { A.persist(); } catch (e) {} }
+  function gmPracUsed(steps) { if (!steps.some(x => x.gmPrac)) return; const P = S().gmPlan = S().gmPlan || {}; P.pd = P.pd || {}; P.pd[d0()] = 1; Object.keys(P.pd).forEach(k => { if (+k < d0() - 10 * DAY) delete P.pd[k]; }); }
   function gmSession(lvl) {
-    const steps = gmPlanSteps(null, 8, lvl); if (!steps || !steps.length) { A.toast("На сьогодні з граматикою все. Завтра будуть нові правила й повторення 🌙"); return; }
+    const steps = gmPlanSteps(null, 8, lvl); if (steps) gmPracUsed(steps); if (!steps || !steps.length) { A.toast("На сьогодні з граматикою все. Завтра будуть нові правила й повторення 🌙"); return; }
     openSet({ lvl: lvl || "A1", title: "Граматика на сьогодні", ask: "Граматика", items: steps.map(raw => ({ raw })), col: LVC[lvl] || "#ffd60a", seed: 9, done: (r, n) => ({ stars: r >= n * .9 ? 3 : r >= n * .7 ? 2 : r >= n * .5 ? 1 : 0 }) });
   }
   function gmCount(lv) { if (!window.GRAM_MAX) return null; const P = gmFocus(null, lv); return { due: gmDue().length, nw: gmToday(P).length, u: P.u }; }
-  function gmSteps(unit) { const g = gmPlanSteps(unit.id, 3); return g && g.length ? g : null; }
+  function gmSteps(unit) { const g = gmPlanSteps(unit.id, 3); return g || null; } // [] = grammar already practised today: no old-style drills instead
   function build(unit) {
     const U0 = (S().units || {})[unit.id] || null, fresh = !U0 || U0.best == null;
     const words = wordSteps(unit).map(x => Object.assign(x, { sec: "words" }));
@@ -171,7 +175,7 @@
     { const lt = laterStep(); if (lt) mix.splice(Math.min(1, mix.length), 0, lt); }
     mix.forEach(x => { x.sec = "mix"; });
     // first-time-user test 12-18: a never-seen topic starts with «look and listen» cards of the words it will ask, then the quiz
-    const intro = fresh ? words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 3).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words" })) : [];
+    const intro = fresh ? words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 6).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words" })) : [];
     return [...intro, ...words, ...gmAll, ...mix];
   }
 
@@ -215,7 +219,7 @@
   function open(id) {
     const f = A.findUnit(id); if (!f) return;
     if (!window.GRAM_MAX && !open.w) { open.w = 1; const t = setTimeout(() => { open.w = 0; open(id); }, 2500); gmLoad().then(() => { clearTimeout(t); if (open.w) { open.w = 0; open(id); } }); return; }
-    const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; }
+    const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; } gmPracUsed(steps);
     L = { f, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: f.idx + 3 };
     let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
     o.style.setProperty("--lc", LVC[f.level.id] || "#a78bfa"); o.style.setProperty("--li", LVI[f.level.id] || "#fff");
@@ -296,7 +300,7 @@
     if (s.k === "speak") { L.heard = ""; const mic = A.L && A.L.hasMic && A.L.hasMic(); label = "Прочитай речення вголос"; // Lana 12-19: speaking as the same cards as the game
       body = `<div class="ls-card ls-q ls-spk"><button class="ls-hear sm" data-say="${esc(s.say)}" aria-label="Послухати">${spk()}</button><span class="ls-spt">${esc(s.say)}</span></div><div class="ls-spbar"><button class="ls-slow" data-slow="${esc(s.say)}" type="button">🐢 Повільно</button></div>${mic ? `<button class="ls-mic" type="button"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span>Натисни і скажи</span></button><p class="ls-heard"></p>` : ""}<input class="ls-type ls-sptype" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" placeholder="${mic ? "Або впиши, що сказала" : "Мікрофона немає: впиши речення"}">`; }
     if (s.k === "order") { L.line = []; body = `${s.hear ? hearBox(s.say) : ""}<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
-    if (s.k === "card" && s.info) { label = "Граматика по черзі"; body = `<div class="ls-card ls-rule"><div class="ls-rh">🗓 Одна граматика на 5 днів</div><div class="ls-rrow"><p class="ls-rx">Зараз ти закріплюєш граматику теми «${esc(s.info.t)}». Нові правила цієї теми почнуться приблизно ${esc(s.info.when)}. Слова й завдання цієї теми можна проходити вже зараз.</p></div></div>`; }
+    if (s.k === "card" && s.info) { label = "Граматика по черзі"; body = `<div class="ls-card ls-rule"><div class="ls-rh">🗓 Одна граматика за раз</div><div class="ls-rrow"><p class="ls-rx">Зараз ти закріплюєш граматику теми «${esc(s.info.t)}». Нові правила цієї теми почнуться приблизно ${esc(s.info.when)}. Слова й завдання цієї теми можна проходити вже зараз.</p></div></div>`; }
     else if (s.k === "card" && s.rule) { label = s.rule.gm ? `${s.rule.mode === "rev" ? "Повторення" : s.rule.mode === "prac" ? "Ще раз" : "Нове правило"} · зустріч ${Math.min(8, s.rule.meet || 1)} з 8` : s.rule.again ? "Пригадай правило теми" : "Правило теми" + (s.rule.n > 1 ? ` · ${s.rule.k}/${s.rule.n}` : "");
       if (s.rule.gm) { const g = s.rule.gm, M = s.rule.mode; body = `<div class="ls-card ls-rule"><div class="ls-rh">📘 ${M === "rev" ? "Повторення правила" : M === "prac" ? "Ще раз відпрацюй" : "Нове правило"} <small>${s.rule.k}/${s.rule.n}</small><span class="ls-meet" title="Зустріч з правилом">${Math.min(8, s.rule.meet || 1)}/8</span></div>${s.rule.topic ? `<div class="ls-rtopic">${esc(s.rule.topic)}</div>` : ""}<div class="ls-rrow"><b>${esc(g.t)}</b><p class="ls-rx">${esc(g.x)}</p>${g.ex.map(l => `<div class="ls-rl"><button class="ls-hear xs" data-say="${esc(unbr(l).replace(/[✗]/g, ""))}" aria-label="Послухати">${spk()}</button><span>${esc(l)}</span></div>`).join("")}</div></div>`; }
       else body = `<div class="ls-card ls-rule"><div class="ls-rh">📘 ${s.rule.again ? "Пригадай правило" : "Правило"}${s.rule.n > 1 ? ` <small>${s.rule.k}/${s.rule.n}</small>` : ""}</div>${s.rule.rows.map(([t, ls]) => `<div class="ls-rrow"><b>${esc(t)}</b>${ls.map(l => { const e = ruleEn(l); return `<div class="ls-rl">${e ? `<button class="ls-hear xs" data-say="${esc(e)}" aria-label="Послухати">${spk()}</button>` : ""}<span>${esc(l)}</span></div>`; }).join("")}</div>`).join("")}</div>`; }
