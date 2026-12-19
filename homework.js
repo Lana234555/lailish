@@ -130,3 +130,46 @@ Read everything carefully. Return JSON only: {"title": "short title in Ukrainian
   `; document.head.appendChild(css);
   if (/^#(homework|chat)/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();
+
+/* ---------- ONE PAGE «Уроки з тічером» (Lana 12-19 06:43: «Домашка з вчителем і уроки з тічером мають бути поєднані») ----------
+   «Домашка» is no longer its own menu row: it is the second tab of «Уроки з тічером» (#teacher~hw). Old #homework links lead there. */
+(function () {
+  const A = window.APP; if (!A) return;
+  const run = () => {
+    const E = A.EXTRA, hwView = E.homework, tView = E.teacher; if (!hwView || !tView || tView.__merged) return;
+    const tabs = cur => `<div class="tc-tabs" role="tablist"><button role="tab" data-go="teacher" aria-pressed="${cur === "t"}">Уроки</button><button role="tab" data-go="teacher~hw" aria-pressed="${cur === "hw"}">Домашка</button></div>`;
+    const merged = (host, arg) => {
+      if (arg === "hw") {
+        host.innerHTML = `<div class="unit-head tc-hw-head"><div><h1 class="page-h">Уроки з тічером</h1></div></div>${tabs("hw")}<div id="tcHw"></div>`;
+        hwView(host.querySelector("#tcHw"));
+        const h = host.querySelector("#tcHw h1.page-h"); if (h) h.classList.add("tc-hw-h");
+        return;
+      }
+      const r = tView(host, arg);
+      if (!arg && !host.querySelector(".tc-tabs")) { // phone: tabs right under the page header (same place on both tabs); desktop: under the title
+        const head = host.querySelector(".unit-head"), phone = matchMedia("(max-width: 720px)").matches;
+        if (head) head.insertAdjacentHTML(phone ? "beforebegin" : "afterend", tabs("t")); }
+      return r;
+    };
+    merged.__merged = true; E.teacher = merged;
+    // homework renders itself again after each action: keep it inside the tab
+    E.homework = host => (host && host.id === "tcHw") ? hwView(host) : setTimeout(() => A.go("teacher~hw"), 0);
+    const strip = l => { for (let i = l.length - 1; i >= 0; i--) if (String(l[i][0]).split("~")[0] === "homework") l.splice(i, 1); };
+    try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => strip(g[1]))); } catch (e) {}
+    try { Object.values(A.HUBS || {}).forEach(strip); } catch (e) {}
+    try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "teacher") r[3] = "наші уроки, слова й домашка"; }))); } catch (e) {}
+    if (/^#homework/.test(location.hash)) A.go("teacher~hw");
+  };
+  addEventListener("hashchange", () => { if (/^#homework/.test(location.hash)) { run(); A.go("teacher~hw"); } });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else setTimeout(run, 0);
+  const st = document.createElement("style");
+  st.textContent = `
+  .tc-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 16px; max-width: 420px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .tc-tabs button { min-height: 40px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 14px Inter, sans-serif; cursor: pointer; }
+  .tc-tabs button[aria-pressed="true"] { background: linear-gradient(135deg, #a78bfa, #5eead4); color: #14112a; }
+  #tcHw .tc-hw-h { display: none; }
+  [data-go="homework"], [data-go^="homework~"] { display: none !important; }
+  .tc-hw-head .page-h { margin-top: 0; }
+  @media (max-width: 720px) { .tc-tabs { max-width: none; } .tc-hw-head { display: none !important; } }`;
+  document.head.appendChild(st);
+})();
