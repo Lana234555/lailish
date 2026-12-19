@@ -224,16 +224,21 @@
   function nudge() {
     try { if (st.mode !== "signin" || sessionStorage.getItem("lana-sbnudge")) return; } catch (e) { return; }
     if (document.getElementById("sbNudge")) return;
-    // wait until first-visit cards and other dialogs are gone, so it never stacks on top of them
-    if (document.querySelector('[aria-modal="true"], #mName, .onb, .ob-wrap, #lSplash')) { setTimeout(nudge, 6000); return; }
+    // only on the home screen, and only when no first-visit card, splash or panel is open (never over the city or its panels)
+    const r = (A.route && A.route()) || {}; if (r.view && r.view !== "home") { setTimeout(nudge, 8000); return; }
+    if (document.querySelector('[aria-modal="true"], #mName, .onb, .ob-wrap, #lSplash, #vdl')) { setTimeout(nudge, 6000); return; }
     const el = document.createElement("div"); el.id = "sbNudge";
-    el.innerHTML = `<span>☁️ Увійди, щоб прогрес не губився і був на всіх пристроях</span><button class="sbn-go">Увійти</button><button class="sbn-x" aria-label="Закрити">✕</button>`;
-    el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:9000;display:flex;gap:8px;align-items:center;max-width:min(560px,94vw);padding:10px 10px 10px 16px;border-radius:18px;background:rgba(20,18,40,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);color:#fff;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)";
-    el.querySelector(".sbn-go").style.cssText = "flex:none;border:0;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#a78bfa,#60a5fa);color:#fff;font:600 13px Inter,system-ui,sans-serif;cursor:pointer";
-    el.querySelector(".sbn-x").style.cssText = "flex:none;border:0;background:none;color:#fff;opacity:.7;font-size:15px;cursor:pointer;padding:4px 6px";
-    el.querySelector(".sbn-go").onclick = () => A.SYNC.signIn(); el.querySelector(".sbn-x").onclick = () => { try { sessionStorage.setItem("lana-sbnudge", "1"); } catch (e) {} el.remove(); };
+    el.innerHTML = `<span>☁️ Збережи прогрес</span><button class="sbn-go">Увійти</button><button class="sbn-x" aria-label="Закрити">✕</button>`;
+    // one compact single-line pill just above the bottom bar, never wraps into a tall box
+    el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:9000;display:flex;gap:6px;align-items:center;width:max-content;max-width:calc(100vw - 24px);white-space:nowrap;padding:5px 5px 5px 12px;border-radius:999px;background:rgba(24,21,46,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);color:#fff;font:500 12.5px/1 Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3)";
+    el.querySelector(".sbn-go").style.cssText = "flex:none;border:0;border-radius:999px;padding:6px 11px;background:linear-gradient(135deg,#a78bfa,#60a5fa);color:#fff;font:600 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer";
+    el.querySelector(".sbn-x").style.cssText = "flex:none;border:0;background:none;color:#fff;opacity:.7;font-size:13px;cursor:pointer;padding:4px 6px";
+    const bye = () => { try { sessionStorage.setItem("lana-sbnudge", "1"); } catch (e) {} el.remove(); };
+    el.querySelector(".sbn-go").onclick = () => { bye(); A.SYNC.signIn(); }; el.querySelector(".sbn-x").onclick = bye;
     document.body.appendChild(el);
-    document.addEventListener("lailish-sync", () => { if (st.mode === "cloud") el.remove(); });
+    // leaves with the home screen and goes away by itself after 15 s; the same button stays in Налаштування → ☁️ Синхронізація
+    const off = () => { if (!el.isConnected) return; const v = ((A.route && A.route()) || {}).view; if (st.mode === "cloud" || (v && v !== "home")) el.remove(); };
+    addEventListener("hashchange", () => setTimeout(off, 0)); document.addEventListener("lailish-sync", off); setTimeout(() => el.remove(), 15000);
   }
   setTimeout(nudge, 4000);
 
