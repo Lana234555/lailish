@@ -55,6 +55,73 @@
   .ft2-steps > div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08); } .ft2-steps > div:first-child { border-top: 0; }
   .ft2-steps i { font-style: normal; font-size: 20px; width: 28px; text-align: center; } .ft2-steps b { display: block; font-size: 14.5px; } .ft2-steps small { font-size: 12.5px; opacity: .65; }
   #ftR .rulebox { margin-top: 10px; }
+  /* ---- «Банк слів» (Lana 12-19: tidier, topics as a list like «Розслідування»), phone + desktop ---- */
+  #view .unit-head:has(+ .bk-bar) .muted, #view .bk-hero ~ .lvl-stat, #view .unit-head:has(.bk-hero) .lvl-stat, #view .bk-bar, #view #bkBody > h3.bk-sh:first-child, #view #bkBody .bk-ladder { display: none !important; }
+  #view .bk-hero { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 16px 20px; max-width: 560px; border-radius: 24px; background: var(--glass-bg, rgba(24,21,46,.38)); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); color: #fff; }
+  #view .bk-hero .ch-n { font: 800 44px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fbbf24; text-shadow: 0 0 16px rgba(251,191,36,.6); min-width: 44px; text-align: center; }
+  #view .bk-hero .ch-t { flex: 1; min-width: 0; } #view .bk-hero .ch-t > b { font: 700 16px Inter, sans-serif; }
+  #view .bk-hero .ch-bar { height: 8px; margin: 8px 0 6px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } #view .bk-hero .ch-bar i { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: linear-gradient(90deg, #fbbf24, #fb7185); }
+  #view .bk-hero small { font-size: 12.5px; opacity: .75; }
+  #view .bk-hero .btn { flex: none; margin: 0 !important; }
+  #view .bk-hero .bk-q { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: 700 15px Inter, sans-serif; cursor: pointer; }
+  #view.bk-one .bk-tabs { display: none !important; }
+  @media (min-width: 721px) {
+    html body #view .unit-head:has(.bk-hero) { display: block !important; }
+    html body #view .bk-hero { max-width: none; margin-top: 16px !important; padding: 18px 24px; gap: 20px; }
+    html body #view .bk-hero .ch-n { font-size: 52px; min-width: 56px; }
+    html body #view .bk-hero .ch-t > b { font-size: 18px; } html body #view .bk-hero .ch-bar { height: 10px; border-radius: 5px; }
+    html body #view .bk-hero .btn { height: 44px; padding: 0 26px !important; font-size: 15px !important; }
+    html body #view .bk-hero .bk-q { width: 44px; height: 44px; font-size: 16px; }
+  }
+  html body #view.bk-one .dict-tools { margin: 16px 0 0 !important; } html body #view.bk-one #bkBody .lv-pick { margin-top: 16px !important; margin-bottom: 16px !important; }
+  #view #bkBody .lv-pick .bk-brd { border-style: dashed !important; }
+  #view #bkBody .lv-pick { display: flex !important; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px !important; }
+  #view #bkBody .lv-pick button small { margin-left: 6px; font: 600 11.5px Inter, sans-serif; opacity: .75; }
+  #view #bkBody .bk-topics { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 !important; margin-top: 0 !important; border-radius: 24px; overflow: hidden; background: var(--glass-bg, rgba(24,21,46,.38)); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); }
+  #view #bkBody .bk-top { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-rows: auto auto auto; column-gap: 12px; row-gap: 2px; align-items: center; position: relative; min-height: 0 !important; margin: 0 !important; padding: 12px 16px !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.08) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: left; color: #fff; cursor: pointer; }
+  #view #bkBody .bk-top:nth-child(odd) { border-right: 1px solid rgba(255,255,255,.08) !important; } #view #bkBody .bk-top:nth-child(-n+2) { border-top: 0 !important; }
+  #view #bkBody .bk-top:hover { background: rgba(255,255,255,.06) !important; }
+  #view #bkBody .bk-top .bk-emo .lxs img { width: 34px; height: 34px; }
+  #view #bkBody .bk-top .bk-emo { grid-row: 1 / 4; grid-column: 1; font-size: 26px !important; width: auto !important; height: auto !important; margin: 0 !important; text-align: center; }
+  #view #bkBody .bk-top b { grid-column: 2; grid-row: 1; margin: 0 !important; font-size: 15px !important; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #view #bkBody .bk-top small { grid-column: 2; grid-row: 2; margin: 0 !important; font-size: 12.5px !important; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #view #bkBody .bk-top i { grid-column: 2; grid-row: 3; position: static !important; display: block; height: 3px !important; min-width: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, #5eead4, #a78bfa) !important; }
+  #view #bkBody .bk-top::after { content: "›"; grid-column: 3; grid-row: 1 / 4; font-size: 22px; opacity: .5; }
+  @media ${PH} {
+    html body #view .bk-hero { margin-top: 0 !important; }
+    html body #view .bk-tabs { margin: 16px 0 0 !important; } #view .unit-head:has(.bk-hero) ~ .dict-tools { margin: 16px 0 0 !important; }
+    html body #view #bkBody .lv-pick { margin-top: 16px !important; margin-bottom: 16px !important; } #view #bkBody { margin-top: 0 !important; padding-top: 0 !important; }
+    #view .bk-hero { padding: 14px 16px; gap: 12px; } #view .bk-hero .ch-n { font-size: 38px; min-width: 36px; }
+    #view .bk-hero { position: relative; flex-wrap: wrap; }
+    #view .bk-hero .ch-t { padding-right: 36px; }
+    #view .bk-hero .bk-q { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; font-size: 14px; }
+    #view .bk-hero .btn { flex: 1 1 100% !important; justify-content: center; height: 44px; font-size: 14px !important; }
+    html body #view .bk-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px !important; }
+    html body #view .bk-tabs button { min-width: 0; width: 100%; justify-content: center; padding: 0 6px !important; font-size: 12.5px !important; overflow: hidden; text-overflow: ellipsis; }
+    html body #view .bk-tabs button .lxw, html body #view .bk-tabs button > i { display: none !important; }
+    #view #bkBody .lv-pick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--m-gut)) !important; margin-right: calc(-1 * var(--m-gut)) !important; padding: 0 var(--m-gut); } #view #bkBody .lv-pick::-webkit-scrollbar { display: none; }
+    #view #bkBody .lv-pick button { flex: none; white-space: nowrap; }
+    #view #bkBody .bk-topics { grid-template-columns: minmax(0, 1fr); margin-bottom: 110px !important; }
+    #view #bkBody .bk-top:nth-child(odd) { border-right: 0 !important; } #view #bkBody .bk-top:nth-child(2) { border-top: 1px solid rgba(255,255,255,.08) !important; }
+  }
+  /* ---- desktop left panel «Аврора» (Lana 12-19 picked A): one glass panel, colour light running round the edge, breathing avatar, numbers roll in, shimmering bars ---- */
+  @keyframes rlAur { to { background-position: -300% 0; } }
+  @keyframes rlBr { 50% { transform: scale(1.07); box-shadow: 0 0 0 3px rgba(251,191,36,.35), 0 0 22px rgba(167,139,250,.75); } }
+  @keyframes rlRoll { from { transform: translateY(12px); opacity: 0; } }
+  @keyframes rlWave { to { background-position: -200% 0; } }
+  @media (min-width: 981px) {
+    aside.rail { position: relative; gap: 0 !important; padding: 6px; border-radius: 28px; background: rgba(24,21,46,.38); backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+    aside.rail::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, #a78bfa, #5eead4, #fbbf24, #fb7185, #a78bfa, #5eead4); background-size: 300% 100%; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: rlAur 9s linear infinite; pointer-events: none; z-index: 2; }
+    aside.rail > .tile { padding: 14px 16px !important; background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 22px !important; position: relative; }
+    aside.rail > .tile + .tile::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: rgba(255,255,255,.1); }
+    aside.rail .acc-ava { animation: rlBr 3.4s ease-in-out infinite; box-shadow: 0 0 0 3px rgba(251,191,36,.35); }
+    aside.rail :is(#kpiCoins, #kpiStars, #kpiWords, #kpiProg, #goalRing .num, .tt-grid b) { display: inline-block; animation: rlRoll .9s cubic-bezier(.2,1.4,.4,1) both; }
+    aside.rail .g2-bar i { background: linear-gradient(90deg, #5eead4, #a78bfa, #5eead4) !important; background-size: 200% 100% !important; animation: rlWave 3s linear infinite; min-width: 4px; }
+    aside.rail :is(.tt-grid button, .acc-pts > span, .hs-rail, .me-grid button, .acc-row) { transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .25s; }
+    aside.rail :is(.tt-grid button, .acc-pts > span, .hs-rail, .acc-row):hover { transform: translateY(-2px) scale(1.03); background: rgba(255,255,255,.13) !important; }
+    aside.rail .me-grid button:hover { transform: translateY(-2px) scale(1.08); }
+  }
+  @media (min-width: 981px) and (prefers-reduced-motion: reduce) { aside.rail::before, aside.rail .acc-ava, aside.rail .g2-bar i, aside.rail * { animation: none !important; } }
   /* ---- desktop mirror of the 12-19 phone tidy-ups (Lana 12-19: «на компʼютері теж організовуй все паралельно з телефоном») ---- */
   @media (min-width: 721px) {
     #view .m-gtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 18px; }
@@ -718,6 +785,29 @@
     h.innerHTML = `<b class="ch-n">${n}</b><div class="ch-t"><b>розкрито з ${tot}</b><div class="ch-bar"><i style="width:${Math.max(pc, 2)}%"></i></div><small>${tot - n > 0 ? `ще ${tot - n} чекають на тебе` : "усі справи розкрито!"}</small></div>`;
   }
 
+  /* «Банк слів»: plaque «19 вивчено з 11 037» + counts on the level chips (Lana 12-19) */
+  function bankTidy() {
+    const v = document.getElementById("view"), st = v && v.querySelector("#bkBody") && v.querySelector(".unit-head .lvl-stat"); if (!st) return;
+    const num = st.querySelector(".num"), n = parseInt(num && num.firstChild && num.firstChild.textContent, 10) || 0;
+    const tot = parseInt(String((num && num.querySelector("span") || {}).textContent || "").replace(/\D/g, ""), 10) || 0;
+    const sig = n + "/" + tot; let h = v.querySelector(".bk-hero");
+    if (!h || h.dataset.sig !== sig) {
+      if (!h) { h = document.createElement("div"); h.className = "bk-hero"; st.before(h); }
+      h.dataset.sig = sig; const pc = tot ? n / tot * 100 : 0;
+      h.innerHTML = `<b class="ch-n">${n}</b><div class="ch-t"><b>вивчено з ${tot.toLocaleString("uk-UA")}</b><div class="ch-bar"><i style="width:${pc.toFixed(1)}%"></i></div><small>${n ? "так тримати, нові слова чекають" : "почни зі «Слова дня»"}</small></div><button class="btn accent" data-go="daily">Слова дня</button>`;
+    }
+    const t3 = v.querySelector('.bk-tabs button[data-go="bank~help"]'); if (t3 && !t3.dataset.sh) { t3.dataset.sh = 1; const tn = [...t3.childNodes].reverse().find(x => x.nodeType === 3 && x.textContent.trim()); if (tn) tn.textContent = " Довідка"; }
+    if (h && !h.querySelector(".bk-q")) h.insertAdjacentHTML("beforeend", `<button class="bk-q" data-go="bank~help" aria-label="Як користуватися банком" title="Як користуватися">?</button>`);
+    const lad = v.querySelector("#bkBody .bk-ladder"), pick = v.querySelector("#bkBody .lv-pick");
+    v.classList.toggle("bk-one", !!(lad && pick)); if (!lad || !pick || pick.dataset.cnt) return;
+    pick.insertAdjacentHTML("beforeend", `<button data-go="bank~board" class="bk-brd">З дошки й курсу</button>`);
+    let D = 0, T = 0;
+    lad.querySelectorAll(".bk-rung").forEach(r => { const lv = r.querySelector("b").textContent.trim(), t = parseInt(r.querySelector("span").textContent.replace(/\D/g, ""), 10) || 0, d = parseInt(r.querySelector("small").textContent, 10) || 0; D += d; T += t;
+      const b = [...pick.querySelectorAll("button")].find(x => x.textContent.trim() === lv); if (b) b.insertAdjacentHTML("beforeend", `<small>${d}/${t}</small>`); });
+    const all = pick.querySelector("button"); if (all && !/A1|A2|B1|B2|C1|C2/.test(all.textContent)) { all.firstChild.textContent = "Усі"; all.insertAdjacentHTML("beforeend", `<small>${D}/${T}</small>`); }
+    pick.dataset.cnt = 1;
+  }
+
   function pickerTabs() {
     const v = document.getElementById("view"), hs = v ? [...v.querySelectorAll("h2.m-gh")] : []; if (hs.length < 2 || v.querySelector(".m-gtabs")) return;
     const groups = hs.map(h => { const els = [h]; let n = h.nextElementSibling; while (n && !n.matches("h2.m-gh")) { els.push(n); n = n.nextElementSibling; } return els; });
@@ -800,7 +890,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); if (phone()) { homeApp(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); if (phone()) { homeApp(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
