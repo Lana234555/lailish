@@ -205,6 +205,9 @@
   const guestHero = () => { let me = ""; try { me = String(A.MASCOT.id()).replace(/^3d-/, ""); } catch (e) {} const hs = ["sol", "bea", "tom", "mira", "kai", "zara", "pip", "lumi", "leo", "nova"].filter(h => h !== me); return hs[new Date().getDate() % hs.length]; };
   const guestVoice = () => { let v = "buttery"; try { v = A.MASCOT.voice()[0]; } catch (e) {} return VOICES[(VOICES.indexOf(v) + 2) % 4]; };
   function talkAnim(on) { const w = document.querySelector("#lsn .ls-who:not(.gst)"); if (w) w.classList.toggle("talk", on); }
+  // Lana 12-19: on result screens our own mascot Li cheers (not the chosen hero), with Li's own voice
+  const liPic = ok => `<img class="ls-li" src="stickers/li-${ok ? "party" : "hug"}.webp" alt="Лі" data-raw-emoji>`;
+  async function leadLi(text) { if (!text) return; const m = document.querySelector("#lsn .ls-endm"); if (m) m.classList.add("talk"); try { if (!(window.isMuted && window.isMuted())) { if (window.sayHero) await window.sayHero(text, "li"); else await say(text); } } catch (e) {} setTimeout(() => { if (m) m.classList.remove("talk"); }, 1600); }
   async function lead(text) { if (!text) return; talkAnim(true); try { await say(text); } catch (e) {} setTimeout(() => talkAnim(false), 1600); }
   async function greet(g, then) { const gw = document.querySelector("#lsn .ls-who.gst"); if (gw) gw.classList.add("talk");
     try { if (!(window.isMuted && window.isMuted()) && window.sayOne) await window.sayOne(g.en, guestVoice(), 1, true, guestHero()); } catch (e) {}
@@ -242,12 +245,12 @@
     try { A.persist(); A.refreshChrome(); } catch (e) {}
     SND.done(); const ok = s == null ? r >= Math.ceil(n * .6) : s >= 1, nx = c.next && c.next();
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
-      <div class="ls-endh sm">${house(L.seed, ok ? "done lighting" : "cur", r / n, 1)}<div class="ls-endm dance">${mas()}</div></div>${party(ok)}
+      <div class="ls-endh sm">${house(L.seed, ok ? "done lighting" : "cur", r / n, 1)}<div class="ls-endm dance">${liPic(ok)}</div></div>${party(ok)}
       ${s != null ? `<div class="ls-stars">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">★</i>`).join("")}</div>` : ""}
       <div class="ls-sign">${esc(out.msg || (ok ? "Вікно засвічено!" : "Майже вийшло"))}</div><p class="ls-endp">${esc(c.title || "")}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${r}/${n}</b><span>правильно</span></div><div style="--c:#facc15"><b>+${out.earn != null ? out.earn : r}</b><span>монет</span></div><div style="--c:#f472b6"><b>${s != null ? s + "★" : "✓"}</b><span>${s != null ? "зірок" : "зараховано"}</span></div></div>
       <div class="ls-endb">${(L.cardHist || []).length && L.steps.every(x => x.k === "card") ? `<button class="ls-ghost" data-lundo><span>↶ Повернути останню</span></button>` : ""}${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button><button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
-    L.nx = nx; { const ch = L.cheer; setTimeout(() => lead(ch), 450); }
+    L.nx = nx; { const ch = L.cheer; setTimeout(() => leadLi(ch), 450); }
   }
   function close() { const hs = document.querySelector("body > .ls-hsheet"); if (hs) hs.remove(); const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
   // the city: every course unit has buildings (stages) in its level's district
@@ -491,11 +494,11 @@
     A.persist(); try { A.refreshChrome(); } catch (e) {}
     SND.done(); const nu = L.f.level.units[L.f.idx + 1], pass = p >= 70;
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
-      <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm dance">${mas()}</div></div>${party(pass)}
+      <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm dance">${liPic(pass)}</div></div>${party(pass)}
       <div class="ls-sign">${pass ? "Будинок засвічено!" : "Ще кілька вікон"}</div><p class="ls-endp">${pass ? (was ? "Ти пройшла тему ще раз, і вона краще запам'яталась." : "Тема зарахована в прогрес курсу. На вулиці стало світліше.") : "Щоб засвітити будинок, потрібно 70% правильних відповідей з першої спроби."}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${p}%</b><span>з першої спроби</span></div><div style="--c:#facc15"><b>${L.right}/${n}</b><span>вікон світиться</span></div><div style="--c:#f472b6"><b>${mm}</b><span>час</span></div></div>
       <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
-    { const ch = L.cheer; setTimeout(() => lead(ch), 500); }
+    { const ch = L.cheer; setTimeout(() => leadLi(ch), 500); }
   }
 
   /* ---------- the city's tasks, residents and week hero, playable here ---------- */
@@ -838,7 +841,7 @@
   .ls-flies { position: absolute; inset: 0; pointer-events: none; } .ls-flies i { position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 8px 2px rgba(255,210,122,.7); animation: fly 3.4s var(--d) ease-in-out infinite; opacity: 0; }
   @keyframes fly { 30%, 70% { opacity: 1; } 50% { transform: translate(10px, -16px); } }
   .ls-endh { position: relative; width: 200px; height: 210px; } .ls-endh .hs { width: 100%; height: 100%; }
-  .ls-endm { position: absolute; right: -54px; bottom: 6px; width: 86px; height: 86px; animation: lsHop 1s .9s 2; } .ls-endm svg { width: 100%; height: 100%; }
+  .ls-endm { position: absolute; right: -54px; bottom: 6px; width: 86px; height: 86px; animation: lsHop 1s .9s 2; } .ls-endm svg { width: 100%; height: 100%; } .ls-endm .ls-li { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.35)); } .ls-endm.talk .ls-li { animation: lsTalk .28s ease-in-out infinite alternate; }
   .ls-sign { font-family: var(--f-head, inherit); font-size: 26px; font-weight: 600; color: #fff3d0; text-shadow: 0 0 6px rgba(255,210,122,.9), 0 0 22px rgba(255,170,60,.6); animation: neonOn 1s .6s both; }
   .ls-endp { margin: 0 0 8px; color: rgba(255,255,255,.72); font-size: 14.5px; max-width: 34ch; }
   .ls-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-bottom: 14px; }

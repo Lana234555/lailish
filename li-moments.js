@@ -59,7 +59,7 @@
       if (nd.nodeType !== 1) continue;
       const nx = nd.matches && nd.matches(".ls-next") ? nd : nd.querySelector && nd.querySelector(".ls-next");
       if (nx) { if (nx.classList.contains("good")) { combo++; say(combo >= 3 && combo % 3 === 0 ? "combo" : "good"); } else if (nx.classList.contains("bad")) { combo = 0; say("bad"); } }
-      if ((nd.matches && nd.matches(".ls-end")) || (nd.querySelector && nd.querySelector(".ls-end"))) { combo = 0; setTimeout(() => say("end", { force: true }), 700); }
+      if ((nd.matches && nd.matches(".ls-end")) || (nd.querySelector && nd.querySelector(".ls-end"))) { combo = 0; hide(); } // Lana 12-19: Li already cheers inside the result screen, no second bubble over the buttons
     }
   });
 
