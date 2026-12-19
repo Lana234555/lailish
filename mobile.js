@@ -298,7 +298,10 @@
     #view .hs-kpi button span { font-size: 12.5px !important; white-space: nowrap; }
     #view .hs-kpi .k-week span { font-size: 0 !important; } #view .hs-kpi .k-week span::after { content: "за тиждень"; font-size: 12.5px; }
     #view .hs-tabs button { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-left: 6px !important; padding-right: 6px !important; font-size: 13px !important; min-width: 0; }
-    #view .hs-tabs button small { display: inline !important; margin: 0 !important; }
+    #view .hs-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px !important; }
+    #view .hs-tabs button { width: 100%; } #view .hs-tabs button .lxw, #view .hs-tabs button > i { display: none !important; }
+    #view .hs-tabs button small { display: inline-grid !important; place-items: center; min-width: 18px; height: 18px; margin: 0 !important; padding: 0 5px; border-radius: 9px; background: rgba(255,255,255,.16); font: 700 11px Inter, sans-serif !important; opacity: 1 !important; }
+    #view .hs-tabs button[aria-pressed="true"] small { background: rgba(23,20,43,.22); }
     #view .hs-chips { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--m-gut)); margin-right: calc(-1 * var(--m-gut)); padding: 0 var(--m-gut); }
     #view .hs-chips::-webkit-scrollbar { display: none; } #view .hs-chips button { flex: none; white-space: nowrap; }
     /* character picker (Lana 12-19 «дублі»): one row of pills only (the page's own group chips), no intro text, no «безкоштовно» badge inside the free group */

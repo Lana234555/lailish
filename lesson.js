@@ -477,7 +477,7 @@
   function finish() {
     const o = document.getElementById("lsn"), n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, p = Math.round(L.right / n * 100), id = L.f.unit.id, U = S().units[id] = S().units[id] || {}, was = done(id);
     const sec = Math.round((Date.now() - L.t0) / 1000), mm = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
-    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n };
+    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n }; try { if (U.best >= 70) syncLit(L.f.level.id); } catch (e) {}
     if (p >= 70) { const d = A.today(); S().days[d] = S().days[d] || {}; S().days[d].lesson = 1; }
     try { A.bump("test"); A.bump("ex"); if (A.ANALYSIS) A.ANALYSIS.skill("grammar", L.right, n); } catch (e) {}
     A.persist(); try { A.refreshChrome(); } catch (e) {}
@@ -616,7 +616,10 @@
       next: () => ({ label: "До вулиці уроків", go: () => { try { close(); if ((A.route() || {}).view !== lvl) A.go(lvl); setTimeout(() => { const n = document.querySelector("#view .lp-w.now"); if (n) n.scrollIntoView({ block: "center" }); }, 500); } catch (e) {} } }) });
   }
   function gdayHtml(id) { const c = gmCount(id); if (!c) { gmLoad().then(() => { const h = document.querySelector("#view .lp-head"); if (h && !document.querySelector("#view .lp-gday")) h.insertAdjacentHTML("afterend", gdayHtml(id)); }); return ""; } const fu = c.u && A.findUnit(c.u); return `<button class="lp-gday" data-gday="${id}" type="button"><span>📘</span><span><b>Граматика на сьогодні</b><small>${c.due ? `повторити правил: ${c.due}` : "повторень немає"} · ${c.nw ? `нових: ${c.nw}` : "нові завтра"}${fu ? ` · тема 5 днів: «${esc(fu.unit.title)}»` : ""}</small></span><i>›</i></button>`; }
+  // Lana 12-19: a passed topic lesson (verified, best ≥ 70) also counts its street tasks as passed, so the crystals light up
+  function syncLit(lvl) { let ch = 0; try { const l = A.C.levels.find(x => x.id === lvl); if (!l) return; l.units.forEach(u => { if (!done(u.id)) return; tasksOf(lvl, u.id).forEach(t => { const G = S().game = S().game || { stars: {} }; G.stars = G.stars || {}; if (!G.stars[t.id]) { G.stars[t.id] = 1; ch = 1; } }); }); if (ch) A.persist(); } catch (e) {} }
   function pathHtml(id) {
+    syncLit(id);
     const l = A.C.levels.find(x => x.id === id); if (!l) return "";
     const us = l.units, dn = us.filter(u => done(u.id)).length, curU = us.find(u => !done(u.id));
     const gr = [...document.querySelectorAll("#view .ggroup")].map(g => ({ name: g.querySelector("h2").textContent, desc: (g.querySelector(".gd") || {}).textContent || "", ids: [...g.querySelectorAll(".unit-card")].map(c => c.dataset.go.slice(2)) }));
