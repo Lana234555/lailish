@@ -110,8 +110,8 @@
     #view .bk-hero .ch-t { padding-right: 36px; }
     #view .bk-hero .bk-q { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; font-size: 14px; }
     #view .bk-hero .btn { flex: 1 1 100% !important; justify-content: center; height: 44px; font-size: 14px !important; }
-    html body #view .bk-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px !important; }
-    html body #view .bk-tabs button { min-width: 0; width: 100%; justify-content: center; padding: 0 6px !important; font-size: 12.5px !important; overflow: hidden; text-overflow: ellipsis; }
+    html body #view .bk-tabs { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 6px !important; overflow: visible !important; } /* Lana 12-21: any number of tabs, equal widths, labels wrap instead of being cut */
+    html body #view .bk-tabs button { min-width: 0; width: 100%; justify-content: center; text-align: center; height: auto !important; min-height: 44px; padding: 6px 8px !important; border-radius: 16px !important; font-size: 12.5px !important; line-height: 1.2 !important; white-space: normal !important; overflow-wrap: anywhere; }
     html body #view .bk-tabs button .lxw, html body #view .bk-tabs button > i { display: none !important; }
     #view #bkBody .lv-pick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--m-gut)) !important; margin-right: calc(-1 * var(--m-gut)) !important; padding: 0 var(--m-gut); } #view #bkBody .lv-pick::-webkit-scrollbar { display: none; }
     #view #bkBody .lv-pick button { flex: none; white-space: nowrap; }

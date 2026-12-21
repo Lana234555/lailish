@@ -163,7 +163,7 @@
   EXTRA.fun = (host, arg) => {
     const tab = ["mist", "jokes", "story"].includes(arg) ? arg : "mist", st = CS();
     host.innerHTML = `<div class="unit-head"><div><h1 class="page-h">😂 Комедія</h1><p class="lead">Сміємося й запам'ятовуємо: смішні помилки, які роблять українці, англійські жарти-каламбури й абсурдні історії від AI.</p></div></div>
-      <div class="bk-tabs"><button data-go="fun~mist" aria-pressed="${tab === "mist"}">🙈 Що почують англійці?</button><button data-go="fun~jokes" aria-pressed="${tab === "jokes"}">🤡 Жарти-каламбури</button><button data-go="fun~story" aria-pressed="${tab === "story"}">🦄 Абсурдна історія</button></div><div id="fnB" style="margin-top:14px"></div>`;
+      <div class="bk-tabs"><button data-go="fun~mist" aria-pressed="${tab === "mist"}">🙈 Що почують англійці?</button><button data-go="fun~jokes" aria-pressed="${tab === "jokes"}">🎭 Жарти-каламбури</button><button data-go="fun~story" aria-pressed="${tab === "story"}">🦄 Абсурдна історія</button></div><div id="fnB" style="margin-top:14px"></div>`;
     const B = $("#fnB");
     if (tab === "mist") {
       let i = 0, right = 0; const order = shuffle(MIST.map((_, k) => k));
