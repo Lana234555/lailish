@@ -488,7 +488,49 @@ window.makeCity = function (cv) {
       cx.fillStyle = rgb(rc); cx.shadowColor = rgb(rc); cx.shadowBlur = 10; cx.beginPath(); cx.moveTo(fj[0] - 8, top - 10); cx.lineTo(fj[0] + 8, top - 10); cx.lineTo(fj[0], top); cx.closePath(); cx.fill(); cx.shadowBlur = 0;
       cx.strokeStyle = "rgba(20,16,30,.8)"; cx.lineWidth = 1.5; cx.stroke();
     }
+    /* Lana 12-21: main lessons = the SAME crystals as on the lessons street (rhombus, white border, gloss, 3D edge);
+       residents + hero of the week = round coins with an outer ring. Own vector icons, always inside the shape. */
+    function P_CHK() { cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(-4.3, .2); cx.lineTo(-1.2, 3.3); cx.lineTo(4.5, -3); cx.stroke(); }
+    function pIcon(s, x, y, sz, ink, bg) {
+      cx.save(); cx.translate(x, y); const k = sz / 14; cx.scale(k, k); cx.fillStyle = ink; cx.strokeStyle = ink; cx.lineCap = "round"; cx.lineJoin = "round";
+      if (s === "🔒") { cx.lineWidth = 1.8; cx.beginPath(); cx.arc(0, -2.2, 3.1, Math.PI, 0); cx.stroke(); cx.beginPath(); cx.moveTo(-3.1, -2.2); cx.lineTo(-3.1, -.6); cx.moveTo(3.1, -2.2); cx.lineTo(3.1, -.6); cx.stroke(); rr(-4.6, -.8, 9.2, 6.6, 1.6); cx.fill(); cx.fillStyle = bg; cx.beginPath(); cx.arc(0, 2.2, 1.1, 0, 7); cx.fill(); }
+      else if (s === "✓") P_CHK();
+      else if (s === "★") { cx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.4 : 5.4, a = -Math.PI / 2 + i * Math.PI / 5; cx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r + .4); } cx.closePath(); cx.fill(); }
+      else { const L = [...String(s)].length; cx.font = `800 ${L > 2 ? 8 : L > 1 ? 10.5 : 13}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(s, 0, .6); }
+      cx.restore(); }
+    function pShade(c, k) { const h = String(c).replace("#", ""); if (h.length !== 6) return "rgba(0,0,0,.35)"; return "rgb(" + [0, 2, 4].map(i => Math.round(parseInt(h.substr(i, 2), 16) * k)).join(",") + ")"; }
+    function pLight(c) { const h = String(c).replace("#", ""); if (h.length !== 6) return false; const v = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); return .299 * v[0] + .587 * v[1] + .114 * v[2] > 175; }
     function pin(p, m) {
+      if (m.kind !== "unit" && m.kind !== "npc" && m.kind !== "hero") return pinOld(p, m);
+      const bob = Math.sin(t * 3 + (m.x + m.y)) * 3, y = p[1] - 6 + bob; let cy0;
+      cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(p[0], p[1] + 2, 11, 4, 0, 0, 7); cx.fill();
+      cx.strokeStyle = "rgba(255,255,255,.5)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(p[0], y); cx.stroke();
+      if (m.lit && cam.z > 1.7) { const lg = cx.createRadialGradient(p[0], p[1] + 18, 3, p[0], p[1] + 18, 40); lg.addColorStop(0, "rgba(255,214,130,.55)"); lg.addColorStop(.45, "rgba(255,190,90,.22)"); lg.addColorStop(1, "rgba(255,180,80,0)"); cx.fillStyle = lg; cx.beginPath(); cx.arc(p[0], p[1] + 18, 40, 0, 7); cx.fill(); }
+      if (m.kind === "unit") {
+        const lock = m.icon === "🔒", cur = !!m.glow, r = cur ? 17 : 14, c = lock ? (m.lc || "#6b7280") : m.color, cyc = y - r - 2;
+        cx.save(); cx.translate(p[0], cyc); cx.rotate(Math.PI / 4); const sd = r * 1.44, h0 = -sd / 2;
+        if (cur) { cx.fillStyle = c; cx.globalAlpha = .28; rr(h0 - 5, h0 - 5, sd + 10, sd + 10, 9); cx.fill(); cx.globalAlpha = 1; cx.shadowColor = c; cx.shadowBlur = 18; }
+        cx.fillStyle = lock ? "rgba(0,0,0,.3)" : pShade(c, .66); rr(h0 + 3, h0 + 3, sd, sd, 6); cx.fill(); cx.shadowBlur = 0; /* 3D edge like the street crystals */
+        cx.fillStyle = lock ? "rgba(30,26,58,.82)" : c; rr(h0, h0, sd, sd, 6); cx.fill();
+        cx.strokeStyle = lock ? (m.lc ? m.lc + "99" : "rgba(255,255,255,.28)") : cur ? "#fff" : "rgba(255,255,255,.6)"; cx.lineWidth = cur ? 2.6 : 1.8; cx.stroke();
+        cx.fillStyle = lock ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.45)"; rr(h0 + sd * .16, h0 + sd * .16, sd * .3, sd * .11, 2); cx.fill(); cx.restore();
+        const ink = lock ? "rgba(255,255,255,.62)" : pLight(c) ? (m.ink && m.ink !== "#fff" ? m.ink : "#1b1530") : "#fff";
+        if (!lock && !pLight(c)) { cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 2; }
+        pIcon(m.icon, p[0], cyc, cur ? 15 : 12.5, ink, lock ? "rgba(30,26,58,1)" : c); cx.shadowBlur = 0; cy0 = cyc; m._r = r * 1.2;
+      } else {
+        const r = 12, cyc = y - r - 2;
+        if (m.glow) { cx.shadowColor = m.color; cx.shadowBlur = 14; }
+        cx.fillStyle = "rgba(24,21,46,.6)"; cx.beginPath(); cx.arc(p[0], cyc, r + 3.5, 0, 7); cx.fill(); cx.shadowBlur = 0;
+        cx.strokeStyle = m.color; cx.lineWidth = 1.6; cx.stroke();
+        cx.fillStyle = m.color; cx.beginPath(); cx.arc(p[0], cyc, r - 1, 0, 7); cx.fill();
+        pIcon(m.icon, p[0], cyc, 13.5, m.ink || "#1b1530", m.color); cy0 = cyc; m._r = r + 3.5;
+      }
+      if (m.label && (m.hover || cy0 - m._r - 24 > hudB()) && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; const tw = cx.measureText(m.label).width + 16, ly = cy0 - m._r - 14;
+        cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
+      if (m.lit && cam.z > 1.7) { const bx = p[0] + m._r * .95, by = cy0 - m._r * .85; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
+      m.sx = p[0]; m.sy = cy0;
+    }
+    function pinOld(p, m) {
       const bob = Math.sin(t * 3 + (m.x + m.y)) * 3, y = p[1] - 6 + bob, r = m.big ? 15 : 12;
       cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(p[0], p[1] + 2, r * .7, r * .25, 0, 0, 7); cx.fill();
       cx.strokeStyle = "rgba(255,255,255,.5)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(p[0], y); cx.stroke();

@@ -145,6 +145,11 @@
   #gHud.in-house #slLayer, #gHud.in-house #slChips { display: none; }
   .sl-pin { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; text-align: center; border: 0; background: none; padding: 0; color: #fff; font: 600 11px Inter, system-ui, sans-serif; }
   .sl-pin b { display: grid; place-items: center; width: 30px; height: 30px; margin: auto; border-radius: 50%; background: #fbbf24; color: #1b1530; font: 800 13px Inter, system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 0 14px rgba(251,191,36,.9); animation: slBob 2.4s ease-in-out infinite; }
+  /* Lana 12-21 (variant B): mission steps = violet footprint tags «👣 1/3», never like the round/crystal lesson pins */
+  .sl-pin:not(.sl-gate) b { width: auto; height: 26px; padding: 0 10px 0 8px; border-radius: 13px; background: #a66bff; color: #fff; border: 1.5px solid rgba(255,255,255,.9); box-shadow: 0 0 12px #a66bff; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
+  .sl-pin:not(.sl-gate) b::before { content: ""; width: 15px; height: 15px; background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cellipse cx='8' cy='7' rx='3' ry='4.2'/%3E%3Cellipse cx='8' cy='14.5' rx='2.2' ry='1.8'/%3E%3Cellipse cx='16' cy='10' rx='3' ry='4.2'/%3E%3Cellipse cx='16' cy='17.5' rx='2.2' ry='1.8'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .sl-pin:not(.sl-gate) b::after { content: "/3"; opacity: .75; margin-left: -4px; }
+  .sl-pin.lock:not(.sl-gate) b { background: #4b5563; box-shadow: none; }
   .sl-pin.done b { background: #4ade80; box-shadow: 0 0 10px rgba(74,222,128,.8); } .sl-pin.lock b { background: #6b7280; box-shadow: none; animation: none; }
   .sl-pin small { display: block; margin-top: 3px; padding: 2px 8px; border-radius: 99px; background: rgba(24,21,46,.62); border: 1px solid rgba(255,255,255,.18); white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
   .sl-star { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: none; padding: 0; animation: slTw 2s ease-in-out infinite; }
