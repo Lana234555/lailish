@@ -60,6 +60,22 @@
     });
     return out;
   }
+  /* Lana 12-21 (picked A + C): words with several meanings. A = card «Тут означає» + «Ще значення» (phrases, uk hidden),
+     C = task «Що тут означає …?» on a phrase with ANOTHER meaning, then the lesson's meaning again. Data: meanings.js (window.MEANINGS). */
+  const MN = w => { const M = window.MEANINGS || {}, k = String(w || "").toLowerCase().replace(/^to\s+/, "").trim(); return M[k] && M[k].length > 1 ? M[k] : null; };
+  const mnStem = t => String(t || "").toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^а-яіїєґʼ'’]+/).filter(x => x.length > 2).map(x => x.slice(0, 4));
+  const mnHere = (list, uk) => { const u = mnStem(uk); let bi = 0, bs = 0; list.forEach((m, i) => { const sc = mnStem(m[1]).filter(x => u.includes(x)).length; if (sc > bs) { bs = sc; bi = i; } }); return bi; };
+  const hlW = (t, w) => esc(t).replace(new RegExp("\\b(" + String(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*)", "i"), '<mark class="ls-mk">$1</mark>');
+  const mnRow = (m, w, on, n) => `<div class="ls-mnr${on ? " on" : ""}"><i class="ls-mnn">${n}</i><button class="ls-hear sm" data-say="${esc(m[0])}" aria-label="Послухати">${spk()}</button><div class="ls-mnt"><b>${hlW(m[0], w)}</b><span class="tuk">${esc(m[1])} · ${esc(m[2])}</span></div></div>`;
+  const mnBlock = (w, here) => { const M = MN(w); if (!M) return ""; return `<div class="ls-card ls-mn"><div class="ls-mnl">Тут означає</div>${mnRow(M[here], w, 1, here + 1)}<div class="ls-mnl">Ще значення</div>${M.map((m, i) => i === here ? "" : mnRow(m, w, 0, i + 1)).join("")}</div>`; };
+  function mnSteps(words) {
+    const out = [];
+    words.filter(x => x.mn != null).slice(0, 2).forEach(x => { const M = MN(x.en), here = x.mn, oth = M.map((_, i) => i).filter(i => i !== here); if (!oth.length) return;
+      const j = pick(oth), right = M[j][1], wrong = [M[here][1], ...oth.filter(i => i !== j).map(i => M[i][1]), ...words.filter(y => y.en !== x.en && y.uk).map(y => y.uk)];
+      const seen = new Set([right.toLowerCase()]), o = [right]; wrong.forEach(t => { const k = String(t).toLowerCase(); if (o.length < 3 && !seen.has(k)) { seen.add(k); o.push(t); } });
+      out.push({ k: "choice", q: M[j][0], mnw: x.en, h: `Що тут означає «${x.en}»?`, o: shuffle(o), a: right, say: M[j][0], mnShow: { w: x.en, here } }); });
+    return out;
+  }
   const morph = w => { if (/\s/.test(w) || w.length < 2) return []; const v = /s$/.test(w) ? [w.replace(/e?s$/, "")] : [w + (/(sh|ch|x|o)$/.test(w) ? "es" : "s")]; if (/^[a-z]+$/.test(w) && !/(ed|ing|s)$/.test(w) && w.length > 2) v.push(w.replace(/e$/, "") + "ing"); if (w === "do") v.push("does", "did"); if (w === "does") v.push("do", "did"); if (/^(is|are|am)$/.test(w)) v.push("is", "are", "am", "be"); if (/^(was|were)$/.test(w)) v.push("was", "were"); return v; };
   function gapSteps(x) {
     const listed = ((x.q || "").match(/\((?:слова|words?)\s*:\s*([^)]*)\)/i) || [])[1], given = listed ? listed.split(",").map(w => w.trim()).filter(Boolean) : [];
@@ -104,7 +120,7 @@
     return pick.map(x => Object.assign(x, { sec: "drill" }));
   }
   // Lana 12-18 «розбий граматику по максимум»: grammar-max.js = small rules per topic, loaded lazily
-  function gmLoad() { if (window.GRAM_MAX) return Promise.resolve(); if (!gmLoad.p) gmLoad.p = new Promise(res => { const sc = document.createElement("script"); sc.src = "grammar-max.js"; sc.async = true; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }); return gmLoad.p; }
+  function gmLoad() { if (window.GRAM_MAX && window.MEANINGS) return Promise.resolve(); if (!gmLoad.p) { const ld = src => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }); gmLoad.p = Promise.all([window.GRAM_MAX ? 0 : ld("grammar-max.js"), window.MEANINGS ? 0 : ld("meanings.js")]); } return gmLoad.p; }
   const gmOf = id => (window.GRAM_MAX || {})[id] || null;
   const gmSt = id => { const G = S().gm = S().gm || {}; return G[id] = G[id] || {}; };
   const gmFill = (q, a) => q.replace(/_{2,}/, a === "—" ? "" : a).replace(/\s+/g, " ").replace(/\s([.,!?])/g, "$1").trim();
@@ -171,6 +187,7 @@
   function build(unit) {
     const U0 = (S().units || {})[unit.id] || null, fresh = !U0 || U0.best == null;
     const words = wordSteps(unit).map(x => Object.assign(x, { sec: "words" }));
+    words.forEach(x => { const M = MN(x.en); if (M) x.mn = mnHere(M, x.uk); });
     const m = (unit.ex || []).find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) words.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5), sec: "words" });
     const gm = gmSteps(unit), rules = gm ? gm.filter(x => x.sec === "rule") : ruleSteps(unit, !fresh), drills = gm ? gm.filter(x => x.sec === "drill") : drillSteps(unit), gmAll = gm || [...rules, ...drills];
     const mix = (unit.test || []).slice(0, gm ? 2 : 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
@@ -180,9 +197,10 @@
     if (sents[0]) mix.splice(Math.min(2, mix.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
     if (sents[1]) mix.push({ k: "type", a: sents[1], say: sents[1] });
     { const lt = laterStep(); if (lt) mix.splice(Math.min(1, mix.length), 0, lt); }
+    try { mix.splice(Math.min(1, mix.length), 0, ...mnSteps(words)); } catch (e) {}
     mix.forEach(x => { x.sec = "mix"; });
     // first-time-user test 12-18: a never-seen topic starts with «look and listen» cards of the words it will ask, then the quiz
-    const intro = fresh ? words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 6).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words" })) : [];
+    const intro = fresh ? words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 6).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words", mn: w.mn })) : [];
     return [...intro, ...words, ...gmAll, ...mix];
   }
 
@@ -225,7 +243,7 @@
     if (gw) gw.classList.remove("talk"); if (L && L.guest === g) { if (gw && gw.isConnected && L.askB) gw.outerHTML = bubble(L.askB[0], L.askB[1]); lead(then); } }
   function open(id) {
     const f = A.findUnit(id); if (!f) return;
-    if (!window.GRAM_MAX && !open.w) { open.w = 1; const t = setTimeout(() => { open.w = 0; open(id); }, 2500); gmLoad().then(() => { clearTimeout(t); if (open.w) { open.w = 0; open(id); } }); return; }
+    if (!(window.GRAM_MAX && window.MEANINGS) && !open.w) { open.w = 1; const t = setTimeout(() => { open.w = 0; open(id); }, 2500); gmLoad().then(() => { clearTimeout(t); if (open.w) { open.w = 0; open(id); } }); return; }
     const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; } gmPracUsed(steps);
     L = { f, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: f.idx + 3 };
     let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
@@ -293,6 +311,7 @@
   function bubble(en, uk, mood) { return `<div class="ls-who ${mood || ""}"><div class="ls-av">${mas()}</div><div class="ls-bub"><b>${esc(en)}</b><span class="tuk">${esc(uk)}</span></div></div>`; }
   function draw() {
     const o = document.getElementById("lsn"), s = cur(); L.sel = null; L.locked = false;
+    if (Array.isArray(s.o) && s.a != null) { const key = t => String(t).trim().toLowerCase(), seen = new Set([key(s.a)]); let had = 0; s.o = s.o.filter(t => { if (t === s.a) { if (had) return false; had = 1; return true; } const k = key(t); if (seen.has(k)) return false; seen.add(k); return true; }).map(t => typeof t === "string" ? t.trim() : t); if (typeof s.a === "string") s.a = s.a.trim(); } // QA 12-21: no twin options («Are»/«are», «headphones »)
     if (noHear()) { if (!o.querySelector(".ls-nohear")) o.insertAdjacentHTML("beforeend", `<button class="ls-nohear" data-hon type="button">🔇 Слухання вимкнено на годину · <u>увімкнути</u></button>`);
       if ((s.k === "order" && s.hear) || s.k === "type") { const qi = L.queue[L.i]; L.skipped = L.skipped || {}; L.skipped[qi] = 1; if (!s.later) { const H = (S().hearLater || []).filter(x => x.a !== s.a); H.unshift({ a: s.a, say: s.say, at: Date.now() }); S().hearLater = H.slice(0, 20); try { A.persist(); } catch (e) {} } L.i++; if (L.i >= L.queue.length) { (L.cfg ? finishSet : finish)(); return; } return draw(); } }
     else { const p = o.querySelector(".ls-nohear"); if (p) p.remove(); }
@@ -300,7 +319,7 @@
     let body = "", label = s.intro ? (s.phr ? "Нова фраза: подивись і послухай" : "Подивись і послухай нове слово") : "";
     if (s.k === "word") body = `<div class="ls-card"><button class="ls-hear" data-say="${esc(s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div></div>${opts(s.o)}`;
     if (s.k === "wordrev") body = `<div class="ls-card"><div class="ls-big uk">${esc(s.uk)}</div></div>${opts(s.o)}`;
-    if (s.k === "choice") { if (!s.test && s.h) label = s.h; body = `<div class="ls-card ls-q">${s.q && /[A-Za-z]/.test(s.q) ? `<button class="ls-hear sm" data-say="${esc(/_{2,}/.test(s.q) ? s.q.replace(/_{2,}/g, "…") : (s.say || s.q))}" aria-label="Послухати">${spk()}</button>` : ""}<span>${blank(s.q)}</span></div>${opts(s.o)}`; }
+    if (s.k === "choice") { if (!s.test && s.h) label = s.h; body = `<div class="ls-card ls-q">${s.q && /[A-Za-z]/.test(s.q) ? `<button class="ls-hear sm" data-say="${esc(/_{2,}/.test(s.q) ? s.q.replace(/_{2,}/g, "…") : (s.say || s.q))}" aria-label="Послухати">${spk()}</button>` : ""}<span>${s.mnw ? hlW(s.q, s.mnw) : blank(s.q)}</span></div>${opts(s.o)}`; }
     if (s.k === "gap") { label = s.q; L.fill = s.blanks.map(() => null); body = `<div class="ls-card ls-gapq">${gapHtml(s)}</div><div class="ls-bank">${s.bank.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
     const hearBox = t => `<div class="ls-card ls-hearbox"><button class="ls-hear" data-say="${esc(t)}" aria-label="Послухати ще раз">${spk()}</button><button class="ls-slow" data-slow="${esc(t)}" type="button">🐢 Повільно</button></div><button class="ls-hskip" data-hskip type="button">🔇 Не можу зараз слухати</button>`;
     if (s.k === "type") body = `${hearBox(s.say)}<input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши, що почула" aria-label="Напиши, що почула">`;
@@ -315,6 +334,7 @@
     if (s.k === "match") { L.m = { l: null, r: null, ok: 0 }; const R = shuffle(s.pairs.map((p, j) => [p[1], j]));
       body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
     const again = L.i >= L.steps.length, ask = s.info ? ["One grammar at a time!", "Граматика по черзі"] : s.rule && s.rule.mode === "rev" ? ["Do you remember this rule?", "Пам'ятаєш це правило?"] : s.rule ? ["Here is the rule. Read and listen!", "Правило теми. Прочитай і послухай"] : s.intro ? (s.phr ? ["A live phrase! Look and listen.", "Жива фраза! Подивись і послухай."] : ["A new word! Look and listen.", "Нове слово! Подивись і послухай."]) : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice); L.askB = [again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1])];
+    if (s.k === "card" && s.intro && s.mn != null) body += mnBlock(s.en, s.mn);
     o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span>${topicUnit() ? `<button class="ls-snd ls-help" data-lhelp aria-label="Не пам'ятаю тему">?</button>` : ""}<button class="ls-snd${sndOn() ? " on" : ""}" data-lsnd aria-pressed="${sndOn()}" aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔇"}</button></div>
       <div class="ls-body">${s.sec && SEC[s.sec] ? `<div class="ls-secp sp-${s.sec}">${SEC[s.sec]}</div>` : ""}${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}">${L.guest.hero ? `<img src="heroes/${esc(L.guest.hero)}-0.webp" alt="" onerror="this.remove()">` : ""}<b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)} ${esc(again ? "One more time!" : ask[0])}</b><span class="tuk">${esc(L.guest.uk)} ${esc(label || ask[1])}</span></div></div>` : bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
@@ -335,7 +355,7 @@
   }
   // Lana 12-19: tap any English word in a task → card with translation + «＋ Вчити» (index.html openWordPop on .w)
   function wrapW(el) { if (!el) return; const tok = t => String(t).split(/([A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*)/).map((x, i) => i % 2 ? `<span class="w">${esc(x)}</span>` : esc(x)).join(""); const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = []; while (tw.nextNode()) ns.push(tw.currentNode);
-    ns.forEach(n => { const pe = n.parentElement; if (!/[A-Za-z]{2}/.test(n.nodeValue) || !pe || pe.closest(".w, .tuk, button.ls-hear, .ls-tile, [data-say]")) return; const sp = document.createElement("span"); sp.innerHTML = tok(n.nodeValue); n.replaceWith(...sp.childNodes); }); }
+    ns.forEach(n => { const pe = n.parentElement; if (!/[A-Za-z]{2}/.test(n.nodeValue) || !pe || pe.closest(".w, .tuk, button.ls-hear, .ls-tile, [data-say], .ls-mk")) return; const sp = document.createElement("span"); sp.innerHTML = tok(n.nodeValue); n.replaceWith(...sp.childNodes); }); }
   const spk = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
   const opts = o => `<div class="ls-opts">${o.map((t, j) => `<button class="ls-opt" data-o="${j}"><span>${esc(t)}</span><i class="ls-mark"></i></button>`).join("")}</div>`;
   function gapHtml(s) { let b = -1; return s.s.split(/(\{[^}]*\})/).map(p => p.startsWith("{") ? (b++, `<button class="ls-slot${L.fill[b] != null ? " full" : ""}" data-slot="${b}">${L.fill[b] != null ? esc(s.bank[L.fill[b]]) : "&nbsp;"}</button>`) : esc(p)).join(""); }
@@ -457,6 +477,8 @@
     // Lana 12-19: a word or phrase she didn't know goes to «Повторення» by itself
     if (!ok) try { if (A.addWord) { if ((s.k === "word" || s.k === "wordrev") && s.en) A.addWord(s.en, s.uk, "", true); else if (s.ph) { const lv = (L.f && L.f.level && L.f.level.id) || (L.cfg && L.cfg.lvl) || "A1", p = ((PHD() || {})[lv] || []).find(x => x.en === s.ph); if (p) A.addWord(p.en, p.uk, p.ex || "", true); } } } catch (e) {}
     try { o.querySelectorAll(".ls-opts .ls-opt > span, .ls-ans b:not(.tuk), .ls-ans > span").forEach(wrapW); } catch (e) {}
+    try { const bd = o.querySelector(".ls-body"); if (bd && s.mn != null && (s.k === "word" || s.k === "wordrev")) bd.insertAdjacentHTML("beforeend", mnBlock(s.en, s.mn));
+      if (bd && s.mnShow) { const M = MN(s.mnShow.w); if (M) bd.insertAdjacentHTML("beforeend", `<div class="ls-card ls-mn"><div class="ls-mnl">Те саме слово, інше значення</div>${mnRow(M[s.mnShow.here], s.mnShow.w, 0, s.mnShow.here + 1)}</div>`); } } catch (e) {}
   }
   // word cards (Lana 12-17): one card per screen, «Знаю» / «Ще не знаю», «не знаю» comes back once at the end
   function cardAnswer(ok) {
@@ -720,7 +742,18 @@
 
   /* ---------- styles ---------- */
   const css = document.createElement("style"); css.id = "lessonCss"; css.textContent = `
-  #lsn { display: none; } body.lsn-open #popHost .pop { z-index: 2147483350 !important; } /* word card above the lesson (Lana 12-19) */
+  #lsn { display: none; }
+  .ls-mn { padding: 14px 14px 10px !important; display: flex !important; flex-direction: column; align-items: stretch !important; justify-content: flex-start !important; gap: 8px; text-align: left !important; min-height: 0 !important; flex: none !important; }
+  .ls-mnr { width: 100%; box-sizing: border-box; }
+  .ls-body:has(.ls-mn) .ls-wcard { min-height: 0 !important; flex: none !important; height: auto !important; padding-top: 18px; padding-bottom: 18px; }
+  .ls-mnl { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.55); margin: 2px 4px 0; }
+  .ls-mnr { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+  .ls-mnr.on { border-color: rgba(94,234,212,.7); background: rgba(94,234,212,.08); box-shadow: 0 0 16px rgba(94,234,212,.18); }
+  .ls-mnn { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font: 700 12.5px/1 Inter, system-ui, sans-serif; font-style: normal; background: rgba(255,214,10,.16); color: #ffd60a; }
+  .ls-mnr.on .ls-mnn { background: rgba(94,234,212,.2); color: #5eead4; }
+  .ls-mnr .ls-hear.sm { flex: none; width: 34px; height: 34px; }
+  .ls-mnt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .ls-mnt b { font-weight: 600; font-size: 15.5px; } .ls-mnt .tuk { font-size: 13px; color: rgba(255,255,255,.72); }
+  .ls-mk { background: none; color: #ffd60a; font-weight: 700; border-bottom: 2px solid #ffd60a; } body.lsn-open #popHost .pop { z-index: 2147483350 !important; } /* word card above the lesson (Lana 12-19) */
   #lsn.on { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 400; color: #fff; font-family: var(--f-ui, system-ui); overflow: hidden;
     background: radial-gradient(90% 50% at 85% 0%, rgba(167,139,250,.28), transparent 60%), radial-gradient(70% 40% at 0% 30%, rgba(94,234,212,.12), transparent 60%), linear-gradient(180deg, #141230, #0d0c1f 75%); animation: lsIn .3s ease; }
   @keyframes lsIn { from { opacity: 0; transform: scale(.98); } }

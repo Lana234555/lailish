@@ -344,7 +344,7 @@
 
   // Lana 12-21 «Як big може бути маленьким?»: «big — small|великий — маленький» = TWO words (big = великий, small = маленький)
   window.splitPairs = function (C) { let n = 0; try { (C.levels || []).forEach(l => l.units.forEach(u => { const v = u.vocab; if (!Array.isArray(v)) return; const out = []; let ch = 0;
-    v.forEach(s => { const [en, uk, ...rest] = String(s).split("|"), E = (en || "").split(/\s+—\s+/), K = (uk || "").split(/\s+—\s+/);
+    v.forEach(s => { const [en, uk, ...rest] = String(s).split("|"), sep = / — /.test(en || "") ? /\s+—\s+/ : /\s+\/\s+/, E = (en || "").split(sep), K = (uk || "").split(sep); // «was / were|був / були» too
       if (!rest.length && E.length > 1 && E.length === K.length && E.every(Boolean) && K.every(Boolean)) { ch = 1; n++; E.forEach((e, i) => out.push(e.trim() + "|" + K[i].trim())); } else out.push(s); });
     if (ch) { const seen = new Set(); v.splice(0, v.length, ...out.filter(s => { const k = s.split("|")[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })); } })); } catch (e) {} window.splitPairs.n = (window.splitPairs.n || 0) + n; return n; };
   window.buildTasks = function (C) {
