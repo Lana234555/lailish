@@ -120,6 +120,7 @@
     return pick.map(x => Object.assign(x, { sec: "drill" }));
   }
   // Lana 12-18 «розбий граматику по максимум»: grammar-max.js = small rules per topic, loaded lazily
+  const gmMet = id => !window.GRAM_MAX || !(window.GRAM_MAX[id] || []).length || Object.keys((S().gm || {})[id] || {}).some(k => (S().gm[id][k] || {}).b || (S().gm[id][k] || {}).at); // met at least one rule of this topic
   function gmLoad() { if (window.GRAM_MAX && window.MEANINGS) return Promise.resolve(); if (!gmLoad.p) { const ld = src => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }); gmLoad.p = Promise.all([window.GRAM_MAX ? 0 : ld("grammar-max.js"), window.MEANINGS ? 0 : ld("meanings.js")]); } return gmLoad.p; }
   const gmOf = id => (window.GRAM_MAX || {})[id] || null;
   const gmSt = id => { const G = S().gm = S().gm || {}; return G[id] = G[id] || {}; };
@@ -190,7 +191,8 @@
     words.forEach(x => { const M = MN(x.en); if (M) x.mn = mnHere(M, x.uk); });
     const m = (unit.ex || []).find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) words.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5), sec: "words" });
     const gm = gmSteps(unit), rules = gm ? gm.filter(x => x.sec === "rule") : ruleSteps(unit, !fresh), drills = gm ? gm.filter(x => x.sec === "drill") : drillSteps(unit), gmAll = gm || [...rules, ...drills];
-    const mix = (unit.test || []).slice(0, gm ? 2 : 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
+    // Lana 12-21 («Any and some це має бути тема»): no grammar questions of a topic whose rules she hasn't met yet
+    const mix = (gmMet(unit.id) ? (unit.test || []) : []).slice(0, gm ? 2 : 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
     try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; const plv = f ? f.level.id : "A1"; phItems(plv, gm ? ps.slice(0, 1) : ps).forEach((it, j) => { const at = Math.min(j * 3, mix.length), q = { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" }, c = phNew(it.ph) && phCard(plv, it.ph); mix.splice(at, 0, ...(c ? [c, q] : [q])); }); } catch (e) {}
     // Lana 12-17: listening: a phrase plays, she builds it from words or types it
     const seen = new Set(), sents = [...drills, ...mix].map(x => x.k === "order" ? x.a : x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t)).map(t => unbr(t)).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
@@ -270,7 +272,7 @@
     document.body.classList.add("lsn-open"); o.className = "on"; draw();
   }
   function finishSet() {
-    const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.filter((x, i) => !(L.skipped || {})[i]).length || 1, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
+    const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
     try { A.persist(); A.refreshChrome(); } catch (e) {}
     SND.done(); const ok = s == null ? r >= Math.ceil(n * .6) : s >= 1, nx = c.next && c.next();
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
@@ -554,7 +556,7 @@
   function mixIn(lvl, unit, base, seed) {
     const out = (base || []).slice(0, 6), add = []; if (!unit) return out;
     try { const ps = phrasesOf(lvl, unit.id); if (ps.length) { const it = Object.assign(phItems(lvl, [ps[(seed || 0) % ps.length]])[0], { h: "💬 Фраза цілком" }), c = phNew(it.ph) && phCard(lvl, it.ph); add.push(c ? [Object.assign({ card: 1 }, c), it] : it); } } catch (e) {}
-    const T = unit.test || []; if (T.length) { const [q, o, a] = T[(seed || 0) % T.length]; add.push({ q, o, a, h: "📐 Граматика", say: /_{2,}/.test(q) ? q.replace(/_{2,}/, o[a]) : "" }); }
+    const T = gmMet(unit.id) ? (unit.test || []) : []; if (T.length) { const [q, o, a] = T[(seed || 0) % T.length]; add.push({ q, o, a, h: "📐 Граматика", say: /_{2,}/.test(q) ? q.replace(/_{2,}/, o[a]) : "" }); }
     const P = ((unit.text || {}).paras || []).map(p => String(p[0] || "").replace(/^[A-Z]:\s*/, "")).filter(p => p.split(/\s+/).length >= 5);
     if (P.length) { const p = P[(seed || 0) % P.length], ws = p.match(/[A-Za-z']{4,}/g) || [], pool = [...new Set(P.join(" ").match(/[A-Za-z']{4,}/g) || [])];
       const w = ws[(seed || 0) % Math.max(1, ws.length)]; const other = shuffle(pool.filter(x => x.toLowerCase() !== (w || "").toLowerCase())).slice(0, 2);
@@ -563,7 +565,11 @@
   }
   function playTask(t, lvl) {
     if (!GX()) return; if (!tOpen(t)) { { const c = curN(lvlOf(t)); A.toast(`Спершу пройди завдання ${c}. Після нього відкриється наступне 🔓`); const w = document.querySelector(`#view .lp-w.now`); if (w) { w.scrollIntoView({ block: "center", behavior: "smooth" }); } }; return; }
-    const its = () => mixIn(lvl, t.unit, t.items(), t.n);
+    // Lana 12-21 «Перевір все, де є такі провтики»: a grammar task of a topic whose rules she hasn't met starts with those rules (they join the 8 meetings)
+    const pre = (() => { try { if (!t.unit || gmMet(t.unit.id) || !/^(gram|gap|ord|d-)/.test(t.key || "") || !gmOf(t.unit.id)) return []; const R = gmOf(t.unit.id), its0 = JSON.stringify(t.items ? t.items() : []).toLowerCase(), wd = x => (String(x).toLowerCase().match(/[a-z']{2,}/g) || []), tw = new Set(wd(its0)), STOP = new Set(["the", "and", "you", "are", "is", "a", "to", "it", "in", "of", "on", "at", "do", "be"]);
+      const sc = k => { const [tt, , ex, items] = R[k]; return [...new Set(wd(tt + " " + (ex || []).join(" ") + " " + (items || []).map(i => i[1]).join(" ")))].filter(w => !STOP.has(w) && tw.has(w)).length; }; // rules that match this task's sentences
+      return R.map((_, k) => k).filter(k => !gmIn(t.unit.id, k)).sort((x, y) => sc(y) - sc(x) || x - y).slice(0, 2).sort((x, y) => x - y).flatMap(k => gmRuleSteps(t.unit.id, k, "new").filter(x => x.k === "card")).map(raw => ({ raw })); } catch (e) { return []; } })();
+    const its = () => [...pre, ...mixIn(lvl, t.unit, t.items(), t.n)];
     openSet({ lvl, mix: true, unit: t.unit, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
       done: (r, n) => GX().finishTask(t.id, r, n),
       next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
