@@ -8,6 +8,10 @@
    A.LESSON = { open(unitId), steps(unit), house() } · [data-lesson="unit-id"] buttons open the player. */
 (() => {
   const A = window.APP; if (!A) return;
+  try { if (window.splitPairs) window.splitPairs(A.C); } catch (e) {} // pairs → two words (tasks.js), again for units added later
+  // words already saved to «Повторення» with a pair translation («big» = «великий — маленький») get their own one: «великий»
+  const fixSaved = () => { try { const W = (A.S || {}).words || {}; let n = 0; Object.values(W).forEach(w => { if (w && typeof w.uk === "string" && / — /.test(w.uk) && !/ — /.test(w.en || "")) { w.uk = w.uk.split(/\s+—\s+/)[0].trim(); n++; } }); if (n && A.persist) A.persist(); return n; } catch (e) { return 0; } };
+  fixSaved(); setTimeout(fixSaved, 6000); // again after cloud sync pulls her words
   const esc = A.esc, PH = "(max-width: 720px)", phone = () => matchMedia(PH).matches;
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const norm = s => (A.norm ? A.norm(s) : String(s).toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim());
@@ -43,7 +47,8 @@
 
   /* ---------- steps from a unit ---------- */
   function wordSteps(unit) {
-    const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,]/)[0].trim()]);
+    // Lana 12-21: pairs like «busy — quiet|людний — тихий» are TWO words (busy = людний), never «busy = людний — тихий»
+    const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,—]/)[0].trim()]).filter(v => v[0] && v[1]);
     const isKnown = en => { try { return window.isKnown ? window.isKnown(en) : false; } catch (e) { return false; } };
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
     const pickW = shuffle(pool).slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson

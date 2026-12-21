@@ -342,8 +342,14 @@
     return out;
   }
 
+  // Lana 12-21 «Як big може бути маленьким?»: «big — small|великий — маленький» = TWO words (big = великий, small = маленький)
+  window.splitPairs = function (C) { let n = 0; try { (C.levels || []).forEach(l => l.units.forEach(u => { const v = u.vocab; if (!Array.isArray(v)) return; const out = []; let ch = 0;
+    v.forEach(s => { const [en, uk, ...rest] = String(s).split("|"), E = (en || "").split(/\s+—\s+/), K = (uk || "").split(/\s+—\s+/);
+      if (!rest.length && E.length > 1 && E.length === K.length && E.every(Boolean) && K.every(Boolean)) { ch = 1; n++; E.forEach((e, i) => out.push(e.trim() + "|" + K[i].trim())); } else out.push(s); });
+    if (ch) { const seen = new Set(); v.splice(0, v.length, ...out.filter(s => { const k = s.split("|")[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })); } })); } catch (e) {} window.splitPairs.n = (window.splitPairs.n || 0) + n; return n; };
   window.buildTasks = function (C) {
     const res = {};
+    window.splitPairs(C);
     for (const l of C.levels) {
       const words = []; for (const u of l.units) for (const v of u.vocab || []) { const [en, uk] = v.split("|"); if (en && uk && en.length < 32) words.push([en, uk]); }
       if (words.length < 30) for (const l2 of C.levels) for (const u of l2.units) for (const v of u.vocab || []) { const [en, uk] = v.split("|"); if (en && uk && en.length < 32) words.push([en, uk]); }
