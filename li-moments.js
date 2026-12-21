@@ -17,12 +17,22 @@
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const name = () => { try { return ((A.S && A.S.profile) || {}).name || "Лана"; } catch (e) { return "Лана"; } };
+  // 12-21 newbie test: a new user has no name yet → «friend / друже», never «Лана»; English lines get the name in Latin letters
+  const TR = { а: "a", б: "b", в: "v", г: "h", ґ: "g", д: "d", е: "e", є: "ie", ж: "zh", з: "z", и: "y", і: "i", ї: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ь: "", ю: "iu", я: "ia", "'": "", "’": "" };
+  const latin = n => n.split("").map(c => { const l = c.toLowerCase(), t = TR[l]; return t == null ? c : c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); }).join("");
+  const name = en => { let n = ""; try { n = String(((A.S && A.S.profile) || {}).name || "").trim(); } catch (e) {}
+    if (!n) { let old = false; try { old = Object.keys((A.S && A.S.days) || {}).length > 2; } catch (e) {} n = old ? "Лана" : ""; }
+    if (!n) return en ? "friend" : "друже"; return en ? latin(n) : n; };
+  // Lana 12-21: Лі never sits on the keyboard: while the Lailish keyboard (#enKb) is open he floats above it
+  const kbTop = () => { const k = document.getElementById("enKb"); if (!k || !k.offsetHeight) return 0; const r = k.getBoundingClientRect(); return r.top > 0 && r.top < innerHeight - 20 ? r.top : 0; };
+  const place = () => { if (!box) return; const t = kbTop(); box.style.bottom = t ? `${Math.round(innerHeight - t + 12)}px` : ""; };
+  setInterval(() => { if (box && box.classList.contains("on")) place(); }, 250);
   const off = () => { try { return localStorage.getItem("lana-limute") === "1"; } catch (e) { return false; } };
 
   const css = document.createElement("style");
   css.textContent = `
 #liPeek{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147483647;display:flex;align-items:flex-end;gap:6px;pointer-events:none;transform:translateX(130%);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+#liPeek{transition-property:transform,bottom}
 #liPeek.on{transform:none;pointer-events:auto}
 #liPeek .li-b{max-width:min(230px,62vw);padding:10px 12px;border-radius:18px 18px 4px 18px;background:rgba(30,24,60,.93);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.18);color:#fff;font:600 14px/1.35 Manrope,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-bottom:34px}
 #liPeek .li-b small{display:block;margin-top:3px;font-weight:500;font-size:12.5px;color:#d8d4ff}
@@ -44,10 +54,10 @@
   function say(kind, opt = {}) {
     if (off() || !LINES[kind]) return;
     const now = Date.now(); if (!opt.force && now - last < 1200) return; last = now;
-    const [st, en, uk] = pick(LINES[kind]), n = name(), b = el();
+    const [st, en, uk] = pick(LINES[kind]), b = el();
     b.className = kind === "end" || kind === "big" ? "big" : "";
-    b.innerHTML = `<div class="li-b">${esc(en.replace("{n}", n))}<small class="tuk">${esc(uk.replace("{n}", n))}</small></div><img src="stickers/li-${st}.webp" alt="Лі" data-raw-emoji>`;
-    requestAnimationFrame(() => b.classList.add("on"));
+    b.innerHTML = `<div class="li-b">${esc(en.replace("{n}", name(true)))}<small class="tuk">${esc(uk.replace("{n}", name(false)))}</small></div><img src="stickers/li-${st}.webp" alt="Лі" data-raw-emoji>`;
+    place(); requestAnimationFrame(() => b.classList.add("on"));
     clearTimeout(hideT); hideT = setTimeout(hide, opt.ms || (kind === "end" || kind === "hello" ? 4200 : 2400));
   }
   A.LI = { say, hide };
@@ -76,7 +86,7 @@
     try {
       const d = new Date().toDateString(); if (localStorage.getItem("lana-lihi") === d) return;
       const h = location.hash.replace(/^#/, ""); if (h && h !== "home") return;
-      let tries = 0; const go = () => { if (document.getElementById("lSplash") && tries++ < 120) return setTimeout(go, 500); localStorage.setItem("lana-lihi", d); say("hello", { force: true }); };
+      let tries = 0; const go = () => { if ((document.getElementById("lSplash") || document.querySelector("#mName, #tourOv")) && tries++ < 240) return setTimeout(go, 500); localStorage.setItem("lana-lihi", d); say("hello", { force: true }); };
       setTimeout(go, 1500);
     } catch (e) {}
   }

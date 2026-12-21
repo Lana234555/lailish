@@ -82,3 +82,9 @@
   document.head.appendChild(css);
   A.NEWBIE = { conv: (s, eng) => conv(s, who(), eng), who };
 })();
+
+/* 12-21 newbie test: on the first-visit name card the Lailish keyboard is open; a tap on «Він»/«Вона» closes it, the card jumps
+   and the finger lifts somewhere else, so the choice was lost. The choice is made on pointerdown instead. */
+(function () {
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("#mName [data-g]"); if (b) b.click(); }, true);
+})();
