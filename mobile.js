@@ -124,7 +124,9 @@
   @keyframes rlRoll { from { transform: translateY(12px); opacity: 0; } }
   @keyframes rlWave { to { background-position: -200% 0; } }
   @media (min-width: 981px) {
-    aside.rail { position: relative; gap: 0 !important; padding: 6px; border-radius: 28px; background: rgba(24,21,46,.38); backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+    aside.rail { position: relative; gap: 0 !important; padding: 6px; border-radius: 28px; background: rgba(24,21,46,.38); isolation: isolate; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    aside.rail::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); } /* panel as before; its blur moved to ::after so the blocks inside can be frosted (Lana 12-21) */
+    aside.rail { box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
     aside.rail::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, #a78bfa, #5eead4, #fbbf24, #fb7185, #a78bfa, #5eead4); background-size: 300% 100%; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: rlAur 9s linear infinite; pointer-events: none; z-index: 2; }
     aside.rail > .tile { padding: 14px 16px !important; background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 22px !important; position: relative; }
     aside.rail > .tile + .tile::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: rgba(255,255,255,.1); }
@@ -134,7 +136,50 @@
     aside.rail :is(.tt-grid button, .acc-pts > span, .hs-rail, .me-grid button, .acc-row) { transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .25s; }
     aside.rail :is(.tt-grid button, .acc-pts > span, .hs-rail, .acc-row):hover { transform: translateY(-2px) scale(1.03); background: rgba(255,255,255,.13) !important; }
     aside.rail .me-grid button:hover { transform: translateY(-2px) scale(1.08); }
+    aside.rail .rl-w { display: flex; flex-direction: column; gap: 8px; padding: 4px 10px 12px; }
+    aside.rail .tile.first .lv-dots, aside.rail .tile.first .acc-cap, aside.rail #streakTxt, aside.rail:has(.rl-w) > .tile.today-tile, aside.rail:has(.rl-w) > .tile.ring-tile, aside.rail .rw-lv { display: none !important; } /* Lana 12-21: no «Мета на день», no «Мій рівень» */
+    aside.rail .rw { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; text-align: left; }
+    aside.rail .rw small { font-size: 11.5px; color: rgba(255,255,255,.72); }
+    aside.rail .rw-h { display: flex; justify-content: space-between; align-items: baseline; } aside.rail .rw-h b { font-size: 13.5px; } aside.rail .rw-h em { font-style: normal; font-size: 12px; font-weight: 700; color: #fbbf24; }
+    aside.rail .rw-t { font-size: 14.5px; line-height: 1.25; }
+    aside.rail .rw-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; } aside.rail .rw-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #fbbf24, #fb7185); }
+    aside.rail .rw-go { margin-top: 2px; height: 36px; border: 0; border-radius: 999px; background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1c1838; font: 700 13px Inter, sans-serif; cursor: pointer; transition: transform .25s cubic-bezier(.3,1.4,.5,1); } aside.rail .rw-go:hover { transform: scale(1.04); }
+    aside.rail .rw-due { flex-direction: row; align-items: center; gap: 12px; cursor: pointer; transition: transform .25s cubic-bezier(.3,1.4,.5,1); } aside.rail .rw-due:hover { transform: translateY(-2px); }
+    aside.rail .rw-due > b { font: 800 26px/1 Inter, sans-serif; min-width: 30px; text-align: center; color: #5eead4; } aside.rail .rw-due span { display: flex; flex-direction: column; gap: 1px; } aside.rail .rw-due span b { font-size: 13px; }
+    aside.rail .rw-due.on { border-color: rgba(251,113,133,.6); background: rgba(251,113,133,.1); animation: rwPulse 2s ease-in-out infinite; } aside.rail .rw-due.on > b { color: #fb7185; }
+    @keyframes rwPulse { 50% { box-shadow: 0 0 16px rgba(251,113,133,.45); } }
+    aside.rail .rw-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 10px; color: rgba(255,255,255,.7); }
+    aside.rail .rw-days span { display: flex; flex-direction: column; align-items: center; gap: 3px; } aside.rail .rw-days i { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.12); }
+    aside.rail .rw-days .on i { background: #fbbf24; animation: rwDay 4s ease-in-out infinite; animation-delay: var(--d); } aside.rail .rw-days .now i { box-shadow: 0 0 0 2px #fbbf24; } aside.rail .rw-days .now:not(.on) i { background: transparent; } aside.rail .rw-days .fut i { background: rgba(255,255,255,.06); }
+    @keyframes rwDay { 0%, 100% { opacity: .55; transform: scale(.9); } 35%, 65% { opacity: 1; transform: scale(1); } }
+    aside.rail .rw-lvs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; justify-items: center; }
+    aside.rail .rw-lvs i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--c); display: grid; place-items: center; font: 700 9px Inter, sans-serif; font-style: normal; color: #fff; }
+    aside.rail .rw-lvs i.past { background: var(--c); color: #1c1838; opacity: .7; }
+    aside.rail .rw-lvs i.me { width: 28px; height: 28px; background: var(--c); color: #1c1838; font-size: 10px; animation: rwMe 2s ease-in-out infinite; }
+    @keyframes rwMe { 0% { box-shadow: 0 0 0 0 rgba(251,191,36,.6); } 70% { box-shadow: 0 0 0 7px rgba(251,191,36,0); } }
   }
+  @media (min-width: 981px) { /* Lana 12-21: profile buttons at the very bottom, coins+stars joined to the account card */
+    aside.rail > .tile.me-tile { margin-top: auto !important; }
+    aside.rail :is(.rl-w > [data-k], .tile.first .acc-row, .tile.first .acc-pts, .hs-rail) { backdrop-filter: blur(16px) saturate(150%) !important; -webkit-backdrop-filter: blur(16px) saturate(150%) !important; background-color: rgba(255,255,255,.10) !important; } /* Lana 12-21: blocks frosted */
+    aside.rail > .tile.me-tile .cap { display: none !important; } /* Lana 12-21: just the 4 buttons */
+    aside.rail .rl-w > [data-k] { position: relative; cursor: grab; touch-action: pan-y; transition: transform .25s cubic-bezier(.3,1.3,.5,1), box-shadow .25s; }
+    aside.rail .rl-w > [data-k]::after { content: "⠿"; position: absolute; top: 8px; right: 10px; font-size: 14px; line-height: 1; color: rgba(255,255,255,.45); opacity: 0; transition: opacity .2s; pointer-events: none; }
+    aside.rail .rl-w > [data-k]:hover::after { opacity: 1; }
+    aside.rail .rl-w > .tile.dark { margin: 0 !important; border-radius: 20px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06) !important; }
+    aside.rail .rl-w > .rw-drag { z-index: 5; cursor: grabbing; transition: none !important; background: rgba(46,40,80,.82) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 18px 40px rgba(0,0,0,.35), 0 0 0 2px rgba(167,139,250,.6); }
+    aside.rail .rl-w.rw-sorting { user-select: none; }
+    aside.rail .rl-w.rw-sorting > [data-k]:not(.rw-drag) { opacity: .85; }
+    aside.rail .tile.first .acc-row { border-radius: 16px 16px 0 0 !important; border-bottom-color: rgba(255,255,255,.08) !important; }
+    aside.rail .tile.first .acc-pts { margin-top: 0 !important; padding: 8px !important; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-top: 0; border-radius: 0 0 16px 16px; }
+    aside.rail .tile.first .acc-pts { gap: 0 !important; padding: 10px 6px !important; }
+    aside.rail .tile.first .acc-pts > span { flex: 1 1 0 !important; min-width: 0 !important; box-sizing: border-box; justify-content: center; align-items: center; gap: 6px !important; background: none !important; border-radius: 0 !important; padding: 0 !important; transform: none !important; box-shadow: none !important; }
+    aside.rail .tile.first .acc-pts > span + span { border-left: 1px solid rgba(255,255,255,.16); }
+    aside.rail .tile.first .acc-pts i { display: inline-flex; } aside.rail .tile.first .acc-pts i svg { width: 18px; height: 18px; }
+    aside.rail .tile.first .acc-pts b { font-size: 17px; font-weight: 700; color: #fff; }
+    aside.rail .tile.first .acc-pts small { display: none !important; } /* Lana 12-21: no labels */
+    aside.rail .tile.first .acc-pts b { font-size: 18px !important; }
+  }
+  @media (max-width: 980px) { aside.rail .rl-w { display: none !important; } }
   @media (min-width: 981px) and (prefers-reduced-motion: reduce) { aside.rail::before, aside.rail .acc-ava, aside.rail .g2-bar i, aside.rail * { animation: none !important; } }
   /* ---- desktop mirror of the 12-19 phone tidy-ups (Lana 12-19: «на компʼютері теж організовуй все паралельно з телефоном») ---- */
   @media (min-width: 721px) {
@@ -822,6 +867,80 @@
     pick.dataset.cnt = 1;
   }
 
+  /* desktop «Аврора» widgets (Lana 12-21 picked 1 серія, 2 драбина, 4 наступний крок, 5 повторення зараз) */
+  function railWidgets() {
+    const rail = document.querySelector("aside.rail"), first = rail && rail.querySelector(".tile.first"); if (!first || !A.S || !window.COURSE) return;
+    const S = A.S, C = window.COURSE, iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const done = id => ((S.units[id] || {}).best || 0) >= 70, act = k => { const x = (S.days || {})[k]; return !!(x && ((x.rev || 0) + (x.added || 0) + (x.test || 0) + (x.ex || 0)) > 0); };
+    const now = new Date(), tk0 = iso(now);
+    let my0 = "A1"; try { my0 = (A.gLevel && A.gLevel()) || "A1"; } catch (e) {}
+    let n = null; { const ORD = C.levels.map(l => l.id), mi0 = Math.max(0, ORD.indexOf(my0)), lid = S.lastUnit;
+      for (const l of C.levels) { const u = lid && l.units.find(x => x.id === lid); if (u && !done(u.id) && ORD.indexOf(l.id) <= mi0) { n = { l, u }; break; } }
+      if (!n) for (const l of C.levels.slice(mi0).concat(C.levels.slice(0, mi0))) { const u = l.units.find(x => !done(x.id)); if (u) { n = { l, u }; break; } }
+      if (n) { const t = (S.units[n.u.id] || {}).tab; n.tab = t || "text"; } }
+    let due = Object.values(S.words || {}).filter(x => x && x.due && x.due <= tk0).length; try { due += A.ANALYSIS && A.ANALYSIS.gramDue ? A.ANALYSIS.gramDue().length : 0; } catch (e) {}
+    const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7)); const tk = iso(now);
+    const week = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const k = iso(d); return { k, on: act(k), today: k === tk, fut: k > tk }; });
+    let st = 0; { const d = new Date(now); if (!act(iso(d))) d.setDate(d.getDate() - 1); while (act(iso(d)) && st < 999) { st++; d.setDate(d.getDate() - 1); } }
+    let my = "A1"; try { my = (A.gLevel && A.gLevel()) || "A1"; } catch (e) {}
+    const LVC = { A1: "#fbbf24", A2: "#fb923c", B1: "#f87171", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" }, LVS = Object.keys(LVC), mi = LVS.indexOf(my);
+    const lvl = C.levels.find(l => l.id === my) || C.levels[0], tot = lvl.units.length, dn = lvl.units.filter(u => done(u.id)).length, need = Math.max(0, Math.ceil(tot * .8) - dn), nxt = LVS[mi + 1];
+    const dw = st % 10 === 1 && st % 100 !== 11 ? "день" : st % 10 >= 2 && st % 10 <= 4 && (st % 100 < 12 || st % 100 > 14) ? "дні" : "днів";
+    const sig = [n && n.u.id, n && n.tab, due, week.map(w => +w.on).join(""), st, my, dn].join("|");
+    let w = rail.querySelector(".rl-w"); if (w && w.dataset.sig === sig) return;
+    if (!w) { w = document.createElement("div"); w.className = "rl-w"; first.after(w); }
+    w.dataset.sig = sig;
+    const prog = rail.querySelector(".tile.dark"); if (prog && prog.parentNode === w) w.after(prog);
+    const lp = n ? (() => { const L = n.l.units, d = L.filter(u => done(u.id)).length; return Math.round(d / Math.max(1, L.length) * 100); })() : 100;
+    w.innerHTML =
+      (n ? `<div class="rw rw-next"><small>Далі · <b style="color:${LVC[n.l.id] || "#fff"}">${esc(n.l.id)}</b></small><b class="rw-t">${esc(n.u.title || "Урок")}</b><span class="rw-bar"><i style="width:${Math.max(lp, 3)}%"></i></span><button class="rw-go" data-go="u-${esc(n.u.id)}--${esc(n.tab || "text")}">Продовжити ›</button></div>`
+          : `<div class="rw rw-next"><small>Далі</small><b class="rw-t">Усі уроки пройдено!</b></div>`) +
+      `<button class="rw rw-due ${due ? "on" : ""}" data-go="review"><b>${due}</b><span><b>${due ? "на повторення" : "усе повторено"}</b><small>${due ? "пора, кілька хвилин" : "нові прийдуть завтра"}</small></span></button>` +
+      `<div class="rw rw-st"><div class="rw-h"><b>Серія</b><em>${st} ${dw}</em></div><div class="rw-days">${week.map((d, i) => `<span class="${d.on ? "on" : ""} ${d.today ? "now" : ""} ${d.fut ? "fut" : ""}" style="--d:${i * .25}s"><i></i>${"пнвтсрчтптсбнд".substr(i * 2, 2)}</span>`).join("")}</div><small>${act(tk) ? "сьогодні вже є, так тримати" : st ? `сьогодні 1 урок, і серія ${st + 1}` : "один урок сьогодні почне серію"}</small></div>` +
+      `<div class="rw rw-lv"><div class="rw-h"><b>Мій рівень</b><em>${dn}/${tot} тем</em></div><div class="rw-lvs">${LVS.map((l, i) => `<i class="${i < mi ? "past" : i === mi ? "me" : ""}" style="--c:${LVC[l]}">${l}</i>`).join("")}</div><span class="rw-bar"><i style="width:${Math.max(tot ? dn / tot * 100 : 0, 3)}%"></i></span><small>${nxt ? (need ? `ти тут · ще ${need} ${need === 1 ? "тема" : need < 5 ? "теми" : "тем"} до ${nxt}` : `${nxt} уже близько`) : "найвищий рівень"}</small></div>`;
+    [["rw-next", "next"], ["rw-due", "due"], ["rw-st", "st"], ["rw-lv", "lv"]].forEach(([c, k]) => { const e = w.querySelector("." + c); if (e) e.dataset.k = k; });
+    if (prog) { prog.dataset.k = "prog"; w.appendChild(prog); }
+    railOrder(w); railDrag(w);
+  }
+  /* Lana 12-21: she reorders the rail blocks herself by dragging; order saved in S.ui.railOrder (syncs) */
+  function railOrder(w) {
+    let o = null; try { o = (A.S.ui && A.S.ui.railOrder) || JSON.parse(localStorage.getItem("lana-rwo") || "null"); } catch (e) {}
+    if (!Array.isArray(o)) return;
+    const items = [...w.children].filter(e => e.dataset.k), pos = k => { const i = o.indexOf(k); return i < 0 ? 99 : i; };
+    items.sort((a, b) => pos(a.dataset.k) - pos(b.dataset.k)).forEach(e => w.appendChild(e));
+  }
+  function railSave(w) {
+    const o = [...w.children].map(e => e.dataset.k).filter(Boolean);
+    try { localStorage.setItem("lana-rwo", JSON.stringify(o)); } catch (e) {}
+    try { const S = A.S; S.ui = S.ui || {}; S.ui.railOrder = o; A.persist && A.persist(); } catch (e) {}
+  }
+  function railDrag(w) {
+    if (w._drag) return; w._drag = 1;
+    let el = null, sy = 0, py = 0, moved = false, gap = 8;
+    w.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || phone()) return; const t = e.target.closest(".rl-w > [data-k]"); if (!t) return;
+      el = t; sy = py = e.clientY; moved = false; gap = parseFloat(getComputedStyle(w).rowGap) || 8;
+    });
+    window.addEventListener("pointermove", e => {
+      if (!el) return; py = e.clientY;
+      if (!moved) { if (Math.abs(py - sy) < 6) return; moved = true; el.classList.add("rw-drag"); w.classList.add("rw-sorting"); try { el.setPointerCapture(e.pointerId); } catch (x) {} document.getSelection && document.getSelection().removeAllRanges(); }
+      e.preventDefault();
+      let dy = py - sy;
+      const nx = el.nextElementSibling, pv = el.previousElementSibling;
+      if (nx && nx.dataset.k && dy > nx.offsetHeight / 2) { nx.after(el); sy += nx.offsetHeight + gap; dy = py - sy; }
+      else if (pv && pv.dataset.k && dy < -pv.offsetHeight / 2) { pv.before(el); sy -= pv.offsetHeight + gap; dy = py - sy; }
+      el.style.transform = `translateY(${dy}px) scale(1.03)`;
+    }, { passive: false });
+    const end = () => {
+      if (!el) return; const d = el, was = moved; el = null;
+      if (!was) return;
+      d.classList.remove("rw-drag"); w.classList.remove("rw-sorting"); d.style.transform = "";
+      railSave(w);
+      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, true), 300);
+    };
+    window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+  }
+
   function pickerTabs() {
     const v = document.getElementById("view"), hs = v ? [...v.querySelectorAll("h2.m-gh")] : []; if (hs.length < 2 || v.querySelector(".m-gtabs")) return;
     const groups = hs.map(h => { const els = [h]; let n = h.nextElementSibling; while (n && !n.matches("h2.m-gh")) { els.push(n); n = n.nextElementSibling; } return els; });
@@ -904,7 +1023,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); if (phone()) { homeApp(); centerTab(); pageHead(); } else { const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); if (phone()) { homeApp(); centerTab(); pageHead(); } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
