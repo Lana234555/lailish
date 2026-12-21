@@ -1070,5 +1070,5 @@
   `;
   document.head.appendChild(css);
   setTimeout(() => { try { gmLoad(); } catch (e) {} }, 4000);
-  A.LESSON = { focus, gmLoad, gm: gmOf, gmSession, gmCount, gmDue, open, openSet, playTask, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
+  A.LESSON = { testMet, gmMet, focus, gmLoad, gm: gmOf, gmSession, gmCount, gmDue, open, openSet, playTask, steps: build, close, sound: SND, state: () => L, house, toCity, lit: uid => done(uid) };
 })();

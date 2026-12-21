@@ -495,12 +495,19 @@
     showPanel(npcHead(o.name, o.en, o.uk, o.col) + `<div class="gq-row"><button class="btn accent" id="gPlay">Почати · 5 слів</button><button class="btn ghost" id="gNo">Пізніше</button></div>`);
     $("#gNo", panel).onclick = closePanel; $("#gPlay", panel).onclick = () => runQuiz(items, (r, n) => { addCoins(r * 1); return sideDone(o.name, r, n, r); }, { name: o.name, col: o.col });
   }
+  // QA 12-21: residents never ask grammar she hasn't met: only topics she opened, each question through A.LESSON.testMet (its own small rule)
+  const metTests = () => { const LS = A.LESSON, U = (A.S || {}).units || {}; if (!window.GRAM_MAX || !LS || !LS.testMet) return []; return C.levels.flatMap(l => l.units).filter(u => U[u.id]).flatMap(u => LS.testMet(u)).map(t => ({ q: t[0], o: t[1], a: t[2] })); };
+  const compMet = () => { const LS = A.LESSON; return !!(window.GRAM_MAX && LS && LS.gmMet && ((A.S || {}).gm || {})["a2-compare"] && LS.gmMet("a2-compare")); };
+  const wordItems = n => { const ws = allWords(); return shuffle(ws.slice()).slice(0, n).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en })); };
+  const mixedItems = () => { const t = shuffle(metTests()).slice(0, 5); return t.length >= 5 ? t : [...t, ...wordItems(5 - t.length)]; };
   function compQuiz(o) {
+    if (!compMet()) { const has = A.findUnit && A.findUnit("a2-compare"); showPanel(npcHead(o.name, "I need help with comparing things, but first learn how to compare!", "Мені треба допомогти з порівнянням, але спершу дізнайся, як порівнювати!", o.col) + `<div class="gq-tag">Comparatives · порівняння ще попереду</div><div class="gq-row">${has ? `<button class="btn accent" id="gLrn">Урок: порівняння</button>` : ""}<button class="btn ghost" id="gWq">Допомогти зі словами</button></div>`);
+      const l = $("#gLrn", panel); if (l) l.onclick = () => { closePanel(); if (A.LESSON) A.LESSON.open("a2-compare"); }; $("#gWq", panel).onclick = () => wordQuiz(o); return; }
     const bank = L.COMP_CHOICE || [], items = shuffle(bank.slice()).slice(0, 5).map(([q, op, a]) => ({ q, o: op, a }));
     showPanel(npcHead(o.name, o.en, o.uk, o.col) + `<div class="gq-tag">Comparatives · порівняння</div><div class="gq-row"><button class="btn accent" id="gPlay">Допомогти · 5 речень</button><button class="btn ghost" id="gNo">Пізніше</button></div>`);
     $("#gNo", panel).onclick = closePanel; $("#gPlay", panel).onclick = () => runQuiz(items, (r, n) => { addCoins(r * 1); return sideDone(o.name, r, n, r); }, { name: o.name, col: o.col, unit: (A.findUnit && (A.findUnit("a2-compare") || {}).unit) || null, title: "Comparatives" });
   }
-  function mixedQuiz(o) { const us = C.levels.flatMap(l => l.units); const items = shuffle(us.flatMap(u => (u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] })))).slice(0, 5);
+  function mixedQuiz(o) { const items = mixedItems();
     showPanel(npcHead(o.name, o.en, o.uk, o.col) + `<div class="gq-row"><button class="btn accent" id="gPlay">Вікторина · 5 питань</button><button class="btn ghost" id="gNo">Обійти</button></div>`);
     $("#gNo", panel).onclick = closePanel; $("#gPlay", panel).onclick = () => runQuiz(items, (r, n) => { addCoins(r * 1); return sideDone(o.name, r, n, r); }, { name: o.name, col: o.col }); }
   // Lana 12-18: «Знаю, нагадай» = the rule over the task; «Не знаю цю тему» = go to the lesson first
@@ -650,7 +657,7 @@
   const EXT = {
     finishTask(id, r, n) { const q = quests.find(o => o.kind === "unit" && o.units.some(t => t.id === id)), t = q && q.units.find(x => x.id === id); return t ? finishUnit(q, t, r, n) : null; },
     residents() { const seen = new Set(); return Object.values(JOBTXT).filter(v => RES_T.test(v[3]) && !seen.has(v[0]) && seen.add(v[0])).map(([name, en, uk, type]) => ({ name, en, uk, type, done: helpedToday(name) })); },
-    residentItems(type) { if (type === "comp") return shuffle((L.COMP_CHOICE || []).slice()).slice(0, 5).map(([q, op, a]) => ({ q, o: op, a }));
+    residentItems(type) { if (type === "comp" && !compMet()) type = "words"; if (type === "mixed") return mixedItems(); if (type === "comp") return shuffle((L.COMP_CHOICE || []).slice()).slice(0, 5).map(([q, op, a]) => ({ q, o: op, a }));
       if (type === "mixed") return shuffle(C.levels.flatMap(l => l.units).flatMap(u => (u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] })))).slice(0, 5);
       let ws = allWords(); if (type === "weakquiz") { const weak = ws.filter(w => w[2] && (w[2].weak || w[2].miss)); if (weak.length >= 4) ws = weak; }
       return shuffle(ws.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en })); },

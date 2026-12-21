@@ -28,12 +28,14 @@
     snd: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
     heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
     star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/>',
+    door: '<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21"/><path d="M3 21h18"/><circle cx="15" cy="12.5" r="1.2"/>',
     flip: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>'
   };
   const GAMES = {
     cards: { t: "Картки", h: "картинка, слово, звук", c: "#f472b6" },
     pairs: { t: "Пари", h: "знайди слово і переклад", c: "#a78bfa" },
-    bolt: { t: "Блискавка", h: "встигни, поки слово падає", c: "#facc15" }
+    bolt: { t: "Блискавка", h: "встигни, поки слово падає", c: "#facc15" },
+    escape: { t: "Втеча з кімнати", h: "5 замків: слух, помилка, фраза, речення, письмо", c: "#22d3ee" }
   };
   const PATH = ["cards", "pairs", "bolt"];
 
@@ -158,6 +160,23 @@
   .gr .gr-stars { display: flex; gap: 8px; color: #facc15; } .gr .gr-stars .off { opacity: .25; color: #fff; }
   .gr h2 { margin: 0; font: 700 26px Unbounded, Inter, sans-serif; } .gr p { margin: 0; opacity: .85; font-size: 15px; max-width: 340px; }
   .gr .gx-go { max-width: 360px; } .gr .gr-2 { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.2); }
+.ge-door { color: #22d3ee; } .ge-lock { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .ge-t { display: flex; align-items: center; gap: 8px; font: 600 16px Inter, sans-serif; }
+  .ge-row { display: flex; gap: 12px; justify-content: center; } .ge-slow { font-size: 22px; }
+  .ge-f { display: flex; flex-direction: column; gap: 12px; } .ge-f input { min-height: 56px; padding: 0 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: 600 18px Inter, sans-serif; outline: none; }
+  .ge-f input.good { border-color: #34d399; } .ge-f input.badv { border-color: #f87171; }
+  .ge-res { padding: 14px 16px; border-radius: 18px; font: 600 15px Inter, sans-serif; } .ge-res.ok { background: rgba(52,211,153,.22); } .ge-res.no { background: rgba(248,113,113,.22); }
+  .ge-note, .ge-tiles, .ge-line { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-radius: 20px; background: rgba(250,204,21,.12); border: 1px dashed rgba(250,204,21,.5); }
+  .ge-tiles { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.18); } .ge-line { min-height: 60px; background: rgba(34,211,238,.1); border-color: rgba(34,211,238,.5); }
+  .ge-w { min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.22); background: rgba(24,21,46,.5); color: #fff; font: 600 16px Inter, sans-serif; cursor: pointer; }
+  .ge-w.on { background: #f87171; color: #1a1530; } .ge-w.no { outline: 2px solid #fff; }
+  .ge-sit, .ge-card { padding: 18px; border-radius: 20px; background: rgba(34,211,238,.14); border: 1px solid rgba(34,211,238,.45); font: 600 17px/1.4 Inter, sans-serif; text-align: center; }
+  .ge-card { display: flex; flex-direction: column; gap: 8px; } .ge-card b { font: 700 22px Unbounded, Inter, sans-serif; } .ge-card small { opacity: .75; font-weight: 500; }
+  .ge-hint { text-align: center; font: 700 22px/1 monospace; letter-spacing: .2em; opacity: .85; }
+  .ge-rule { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: rgba(167,139,250,.16); font-size: 14px; }
+  .gx-new { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; border: 2px solid #22d3ee; background-color: rgba(24,21,46,.38); background-image: linear-gradient(rgba(34,211,238,.2), rgba(34,211,238,.2)); color: #fff; text-align: left; cursor: pointer; font: inherit; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .gx-new .gx-i { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 16px; background: #22d3ee; color: #1a1530; }
+  .gx-new small { display: block; font: 600 11px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #67e8f9; margin-bottom: 2px; } .gx-new b { display: block; font: 600 16px Inter, sans-serif; } .gx-new span.h { display: block; font: 500 13px Inter, sans-serif; opacity: .8; margin-top: 2px; }
   html.app-paused .gb-w { animation-play-state: paused; }`;
   document.head.appendChild(css);
 
@@ -182,6 +201,7 @@
             <span class="gx-i">${SV(IC[g], 26)}</span><b>${G.t}</b><small>${G.h}</small><span class="gx-n">${d ? SV(IC.tick, 14) : lock ? SV(IC.lock, 13) : k + 1}</span></button>`; }).join("")}</div>
         <button class="gx-go" data-gxg="${setDone(cur) ? "cards" : ng}" data-gxs="${esc(cur.id)}">${SV(IC.play, 20)} ${setDone(cur) ? "Зіграти ще раз" : "Грати: " + GAMES[ng].t}</button>
       </section>
+      <button class="gx-new" data-gxg="escape" data-gxs="${esc(cur.id)}"><span class="gx-i">${SV(IC.door, 28)}</span><span><small>Нова гра · складніше</small><b>Втеча з кімнати</b><span class="h">5 замків: почуй і напиши, знайди помилку, фраза до ситуації, склади речення, напиши слово</span></span></button>
       <h2>Набори рівня ${L} <small style="font:500 13px Inter;opacity:.7">· пройдено ${dn} з ${list.length}</small></h2>
       <div class="gx-grid">${list.slice(0, shown).map((s, i) => { const op = isOpen(list, i), d = setDone(s);
         return `<button class="gx-tile${op ? "" : " lock"}${s === cur ? " cur" : ""}" style="--c:${s.c};--t:${rgba(s.c, .2)}" data-gxset="${esc(s.id)}"${op ? "" : " aria-disabled=\"true\""}>
@@ -223,10 +243,10 @@
         ${!ok ? `<button class="gx-go" data-n="${g}">${SV(IC.flip, 20)} Спробувати ще раз</button>` : ""}
         <button class="gx-go gr-2" data-back="1">До ігор</button></div>`;
       try { if (ok && A.BUDDY && A.BUDDY.say) A.BUDDY.say(st === 3 ? "Amazing! You nailed it!" : "Well done!"); } catch (e) {}
-      body.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+      body.onclick = e => { const b = e.target.closest("button"); if (!b || !body.contains(b) || !b.closest(".gr")) return;
         if (b.dataset.n) play(set, b.dataset.n, host); else if (b.dataset.ns) play(nxSet, nextGame(nxSet) || "cards", host); else { close(); page(host); } };
     };
-    ({ cards, pairs, bolt })[g](set, body, bar, finish);
+    ({ cards, pairs, bolt, escape })[g](set, body, bar, finish);
   }
 
   /* 1. «Картки»: picture card, tap flips to the translation; «Ще вчу» puts it back once */
@@ -294,6 +314,89 @@
         else { b.classList.add("no"); lose(); } };
     };
     next();
+  }
+
+
+  /* 4. «Втеча з кімнати» (Lana 12-21: games must be harder, not «знаю / не знаю»): a story with 5 locks, each a different skill.
+     ① hear and type ② find the mistake in a note and fix it ③ the right phrase for a situation ④ build the sentence ⑤ type the word.
+     3 lives, 5 minutes. Grammar comes only from rules she has met (S.gm), or a rule card is shown first. Unseen phrases get a card first. */
+  const ROOMS = [
+    ["Студія звукозапису", "Ти засиділась у студії, а двері зачинились. Щоб вийти, відкрий 5 замків."],
+    ["Нічне кафе", "Кафе вже закрите, а ти ще всередині. Бариста залишив 5 загадок на дверях."],
+    ["Арт-галерея", "Сигналізація заблокувала зал. Відкрий 5 замків, поки не приїхала охорона."]];
+  const loadJs = src => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
+  const prepEscape = async set => { const jobs = []; if (!window.GRAM_MAX) jobs.push(loadJs("grammar-max.js")); if (A.need && !(A.PHR && A.PHR.DATA)) jobs.push(A.need("phrases").catch(() => {})); await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]); };
+  const gramPick = set => { const G = window.GRAM_MAX || {}, L = lv(), lvl = (A.C.levels || []).find(x => x.id === L), gm = S().gm || {};
+    const units = [set.unit].concat((lvl ? lvl.units : []).map(u => u.id)).filter((u, i, a) => u && G[u] && a.indexOf(u) === i);
+    const met = []; units.forEach(u => G[u].forEach((r, k) => { if (gm[u] && gm[u][k]) met.push({ u, k, r }); }));
+    if (met.length) return Object.assign(met[Math.floor(Math.random() * met.length)], { seen: 1 });
+    const u = units[0]; return u ? { u, k: 0, r: G[u][0], seen: 0 } : null; };
+  const words = s => s.split(/\s+/).filter(Boolean);
+  function escape(set, body, bar, finish) {
+    const room = ROOMS[(set.i + (GP()[set.id] && GP()[set.id].escape ? GP()[set.id].escape.n : 0)) % ROOMS.length];
+    body.innerHTML = `<div class="gr"><span class="ge-door">${SV(IC.door, 64)}</span><h2>${room[0]}</h2><p>${room[1]}</p><p style="opacity:.7;font-size:13px">5 замків · 3 життя · 5 хвилин. Тут треба писати й думати, а не лише вибирати.</p><button class="gx-go" id="geGo">${SV(IC.play, 20)} Почати</button></div>`;
+    body.querySelector("#geGo").onclick = async () => { body.innerHTML = `<p class="gp-h">Готую замки…</p>`; await prepEscape(set); run(); };
+    const run = () => {
+      let lives = 3, first = 0, n = 0; const t0 = Date.now(), LIM = 300000, locks = ["hear", "fix", "phrase", "build", "type"];
+      const pool = shuffle(set.words.slice()), wAt = i => pool[i % pool.length];
+      const head = () => `<div class="gp-stat"><span class="gb-hearts">${[0, 1, 2].map(i => `<span class="${i < lives ? "" : "off"}">${SV(IC.heart, 22)}</span>`).join("")}</span><span id="geT">${(() => { const l = Math.max(0, LIM - (Date.now() - t0)); return Math.floor(l / 60000) + ":" + String(Math.floor(l / 1000) % 60).padStart(2, "0"); })()}</span><span>Замок ${Math.min(n + 1, 5)} з 5</span></div>`;
+      const tick = () => { const left = Math.max(0, LIM - (Date.now() - t0)), el = body.querySelector("#geT"); if (el) el.textContent = Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0");
+        if (!left) return done("Час вийшов."); timers.push(setTimeout(tick, 1000)); };
+      const done = why => { const pct = Math.round(first / 5 * 100); finish(pct, `${why} Відкрито з першої спроби ${first} з 5.`); };
+      const next = ok1 => { if (ok1) first++; n++; bar(n / 5); if (n >= 5) return done("Ти вибралась!"); if (lives <= 0) return done("Життя закінчились."); show(); };
+      // one lock: html, check(answer) -> bool, right text; wrong answer costs a life and shows the right one
+      const lock = (title, html, wire) => { body.innerHTML = head() + `<div class="ge-lock"><div class="ge-t">${SV(IC.lock, 18)} ${title}</div>${html}</div>`; wire(body.querySelector(".ge-lock")); };
+      const result = (box, ok, right, cont) => { box.querySelectorAll("button,input").forEach(x => x.disabled = true);
+        if (!ok) { lives--; body.querySelectorAll(".gb-hearts span")[lives] && body.querySelectorAll(".gb-hearts span")[lives].classList.add("off"); }
+        box.insertAdjacentHTML("beforeend", `<div class="ge-res ${ok ? "ok" : "no"}">${ok ? "Замок відкрито!" : "Правильно: <b>" + esc(right) + "</b>"}</div><button class="gx-go ge-next">Далі</button>`);
+        box.querySelector(".ge-next").onclick = () => cont(ok); };
+      const typeBox = (ph, ans, extra, onOk) => `<form class="ge-f">${extra || ""}<input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph)}"><button class="gx-go">Перевірити</button></form>`;
+      const eq = (a, b) => window.ansEq ? window.ansEq(a, b) : a.trim().toLowerCase() === b.trim().toLowerCase();
+      const wireType = (box, ans, w) => { const f = box.querySelector(".ge-f"), inp = f.querySelector("input"); setTimeout(() => inp.focus(), 50);
+        f.onsubmit = e => { e.preventDefault(); if (!inp.value.trim()) return; const ok = eq(inp.value, ans); inp.classList.add(ok ? "good" : "badv"); if (!ok && w) miss(w); say(ans); result(box, ok, ans, next); }; };
+      const show = () => {
+        const kind = locks[n];
+        if (kind === "hear") { const w = wAt(0);
+          lock("Почуй слово і напиши його", `<div class="ge-row"><button class="gc-snd" data-s>${SV(IC.snd, 24)}</button><button class="gc-snd ge-slow" data-sl aria-label="Повільно" style="width:auto;padding:0 18px;border-radius:26px;font:600 15px Inter">Повільно</button></div>` + typeBox("Що ти почула?"), box => {
+            box.querySelector("[data-s]").onclick = () => say(w.en); box.querySelector("[data-sl]").onclick = () => { try { A.L && A.L.sayOne ? A.L.sayOne(w.en, "buttery", .7) : say(w.en); } catch (e) { say(w.en); } };
+            setTimeout(() => say(w.en), 300); wireType(box, w.en, w); }); return; }
+        if (kind === "fix") { const g = gramPick(set); if (!g || !g.r || !(g.r[3] || []).length) { locks[n] = "type2"; return show(); }
+          const it = g.r[3][Math.floor(Math.random() * g.r[3].length)], wrong = it[2 + Math.floor(Math.random() * 2)] || it[2], sent = it[0].replace("___", wrong), ws = words(sent);
+          const wi = ws.findIndex(x => x.replace(/[.,!?]/g, "") === wrong.split(" ")[0].replace(/[.,!?]/g, ""));
+          const rule = !g.seen ? `<div class="ge-rule"><b>Підказка: ${esc(g.r[0])}</b><span>${esc(g.r[1])}</span></div>` : "";
+          lock("У записці помилка. Торкнись неправильного слова", rule + `<div class="ge-note">${ws.map((x, i) => `<button class="ge-w" data-i="${i}">${esc(x)}</button>`).join(" ")}</div><div class="ge-fix" hidden></div>`, box => {
+            box.querySelector(".ge-note").onclick = e => { const b = e.target.closest(".ge-w"); if (!b || box.dataset.step) return; box.dataset.step = 1; const hit = +b.dataset.i === wi || (wi < 0 && b.textContent.includes(wrong));
+              b.classList.add(hit ? "on" : "no"); if (!hit && wi >= 0) box.querySelectorAll(".ge-w")[wi].classList.add("on");
+              const fx = box.querySelector(".ge-fix"); fx.hidden = false; const opts = shuffle([it[1], it[2], it[3]].filter(Boolean));
+              fx.innerHTML = `<p class="gp-h" style="margin:12px 0">Чим замінити «${esc(wrong)}»?</p><div class="gb-opts">${opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+              fx.querySelector(".gb-opts").onclick = ev => { const o = ev.target.closest("[data-o]"); if (!o) return; const ok = hit && o.dataset.o === it[1]; o.classList.add(o.dataset.o === it[1] ? "ok" : "no");
+                if (o.dataset.o !== it[1]) fx.querySelector(`[data-o="${CSS.escape(it[1])}"]`).classList.add("ok"); const full = it[0].replace("___", it[1]); say(full);
+                try { const gm = (S().gm = S().gm || {}); gm[g.u] = gm[g.u] || {}; if (!gm[g.u][g.k]) gm[g.u][g.k] = { b: 1, n: Date.now() + 864e5, t0: Date.now(), at: Date.now(), w: 0 }; } catch (e2) {}
+                result(box, ok, full, next); }; }; }); return; }
+        if (kind === "phrase") { const L = lv(), D = (A.PHR && A.PHR.DATA && A.PHR.DATA[L]) || []; const cand = D.filter(p => p.when && p.en.length < 40);
+          if (cand.length < 3) { locks[n] = "type2"; return show(); }
+          const seen = cand.filter(p => (S().phr || {})[p.en]), p = shuffle(seen.length ? seen : cand)[0], opts = shuffle([p].concat(shuffle(cand.filter(x => x !== p && x.when !== p.when)).slice(0, 2)));
+          const ask = () => lock("Яку фразу тут скажуть?", `<div class="ge-sit">${esc(p.when)}</div><div class="gb-opts">${opts.map(o => `<button data-o="${esc(o.en)}">${esc(o.en)}</button>`).join("")}</div>`, box => {
+            box.querySelector(".gb-opts").onclick = e => { const o = e.target.closest("[data-o]"); if (!o) return; const ok = o.dataset.o === p.en; o.classList.add(ok ? "ok" : "no"); if (!ok) box.querySelector(`[data-o="${CSS.escape(p.en)}"]`).classList.add("ok");
+              say(p.en); try { const ph = (S().phr = S().phr || {}); ph[p.en] = ph[p.en] || { ok: 0 }; if (ok) ph[p.en].ok = (ph[p.en].ok || 0) + 1; } catch (e2) {} result(box, ok, p.en, next); }; });
+          if ((S().phr || {})[p.en]) return ask();
+          body.innerHTML = head() + `<div class="ge-lock"><div class="ge-t">Нова фраза: подивись і послухай</div><div class="ge-card"><b>${esc(p.en)}</b><span class="tuk">${esc(p.uk)}</span><small>${esc(p.ex || "")}</small></div><button class="gx-go">Зрозуміло</button></div>`; say(p.en);
+          body.querySelector(".ge-lock .gx-go").onclick = ask; return; }
+        if (kind === "build") { const g = gramPick(set), ex = g && g.r && (g.r[2] || []).filter(x => words(x).length >= 3 && words(x).length <= 9);
+          if (!ex || !ex.length) { locks[n] = "type2"; return show(); }
+          const sent = ex[Math.floor(Math.random() * ex.length)], ws = words(sent), extra = shuffle(set.words.map(w => w.en).filter(x => !/\s/.test(x) && !ws.includes(x)))[0];
+          const tiles = shuffle(ws.concat(extra ? [extra] : []).map((t, i) => ({ t, i })));
+          lock("Склади речення, щоб відкрити сейф (одне слово зайве)", `<div class="ge-line"></div><div class="ge-tiles">${tiles.map((x, j) => `<button class="ge-w" data-j="${j}">${esc(x.t)}</button>`).join("")}</div><button class="gx-go ge-chk">Перевірити</button>`, box => {
+            const line = box.querySelector(".ge-line"), tl = box.querySelector(".ge-tiles");
+            tl.onclick = e => { const b = e.target.closest(".ge-w"); if (b) line.appendChild(b); };
+            line.onclick = e => { const b = e.target.closest(".ge-w"); if (b) tl.appendChild(b); };
+            box.querySelector(".ge-chk").onclick = () => { const got = [...line.querySelectorAll(".ge-w")].map(b => b.textContent).join(" "); if (!got) return; const ok = eq(got, sent); say(sent); result(box, ok, sent, next); }; }); return; }
+        // type: Ukrainian word → English, only the first letter shown
+        const w = wAt(kind === "type2" ? 2 : 1), hint = w.en.charAt(0) + w.en.slice(1).replace(/[a-z]/gi, "·");
+        lock("Напиши англійською", `<div class="ge-sit">${esc(w.uk)}</div><div class="ge-hint">${esc(hint)}</div>` + typeBox("English"), box => wireType(box, w.en, w));
+      };
+      tick(); show();
+    };
   }
 
   /* ---------- route ---------- */
