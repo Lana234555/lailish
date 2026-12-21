@@ -334,8 +334,9 @@
     .mh-tile i { font-style: normal; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: rgba(255,255,255,.18); }
     .mh-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.2; } .mh-tile small { font-size: 11.5px; opacity: .75; margin-top: -6px; }
     .robot-host.floating { width: 112px !important; }
-    /* Lana 12-21: on the phone the character never changes place: pinned to the screen (no scrolling under the header, no dragging); the computer keeps dragging */
-    .robot-host.floating { position: fixed !important; z-index: 230 !important; top: calc(150px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; bottom: auto !important; }
+    /* Lana 12-21: on the phone the character is part of the page: it scrolls with the blocks (no fixed position, no dragging),
+       sits in the city gap under the top bar and slides under the top bar like every other block; the computer keeps dragging */
+    .robot-host.floating { position: absolute !important; z-index: 230 !important; top: var(--m-hero-top, calc(150px + env(safe-area-inset-top, 0px))) !important; left: auto !important; right: 6vw !important; bottom: auto !important; }
     .robot-host.floating svg.robot { animation: mFloat 4.2s ease-in-out infinite; touch-action: none; }
     .robot-host.floating.dragging svg.robot { animation: none; scale: 1.06; }
     @keyframes mFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 30% { translate: 0 -7px; rotate: -2deg; } 65% { translate: 0 -3px; rotate: 1.5deg; } }
@@ -695,6 +696,21 @@
   const secRows = (sec, wide) => rowsOf(sec).map(([g, rows]) => `<div class="mc-h"><b>${esc(g)}</b></div><div class="ml m-sec">${rows.map(([go, e, tt, hint]) => `<button data-go="${go}"><i>${e}</i><span>${esc(tt)}<small>${esc(hint)}</small></span><em>›</em></button>`).join("")}</div>`).join("");
   A.NAV = { SECTIONS, rowsOf, GROUP_OF, SEC_OF, secOf, routeKey }; // shared with desktop.js (desktop uses the same 4 sections)
   for (const sec of ["learn", "practice"]) A.EXTRA[sec] = host => { host.innerHTML = `<h1 class="page-h">${SECTIONS[sec].t}</h1><p class="m-lead">${esc(SECTIONS[sec].lead)}</p>${secRows(sec)}`; };
+
+  /* Lana 12-21: phone Home hero = part of the page, placed in the city gap between the top bar and the first block
+     (page coordinates, so it scrolls with the blocks); smaller when the gap is small, never over «Головне» */
+  const heroFit = () => {
+    const h = document.getElementById("robotHost"); if (!h || innerWidth > 720 || !h.classList.contains("floating")) return;
+    if (scrollY > 3 && h.style.getPropertyValue("--m-hero-top")) return; // the top bar is sticky: measure only at the top of the page
+    const hd = document.querySelector("#mHome .mh-top"), first = document.querySelector("#mHome .mc, #mHome .mh-box"); if (!hd || !first) return;
+    const y0 = hd.getBoundingClientRect().bottom + scrollY, y1 = first.getBoundingClientRect().top + scrollY, gap = y1 - y0;
+    const tools = h.querySelector(".m-tools"), th = tools ? 44 : 0, pad = 10;
+    const w = Math.round(Math.max(64, Math.min(112, (gap - th - pad * 2) * 112 / 132)));
+    const hh = w * 132 / 112, top = Math.round(y0 + Math.max(pad, (gap - hh - th) / 2));
+    if (h.style.getPropertyValue("--m-hero-top") !== top + "px") h.style.setProperty("--m-hero-top", top + "px");
+    if (h.style.getPropertyValue("width") !== w + "px") h.style.setProperty("width", w + "px", "important");
+  };
+  setInterval(heroFit, 700); addEventListener("resize", heroFit);
 
   /* ---------- bottom bar ---------- */
   const bar = document.createElement("nav"); bar.id = "mBar"; bar.setAttribute("aria-label", "Меню");
