@@ -54,13 +54,14 @@ async function sayHero(text, voice, rate, my, hero) {
   for (const p of LVOICE.segs(text)) {
     if (my !== sayGen) return false;
     if (p.lang !== "en") { if (K.ukLine && await K.ukLine(p.text, genderOf(hero) || "f")) continue; if (my !== sayGen) return false; await sayOne0(p.text, voice, rate, my, hero); continue; }
-    if (rel === 1 && K.line && await K.line(p.text, hk)) continue; // the hero's own recorded line
+    if (K.line && (rel === 1 || !K.ready()) && await K.line(p.text, hk, rel)) continue; // the hero's own recorded line (slowed in place for «Повільно» when the live voice is not on this device)
     if (my !== sayGen) return false;
     if (K.ready()) { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my, hero); }
     else await sayOne0(p.text, voice, rate, my, hero);
   }
   return my === sayGen;
 }
+window.sayOne = sayOne; // Lana 12-21: lesson «Повільно» and the lesson guest call window.sayOne; it was never set, so «Повільно» played at normal speed
 window.sayHero = (text, hero, rate = 1) => sayOne(text, null, rate * heroRate(hero), true, hero);
 const MALE_H = { sol: 1, kai: 1, leo: 1, tom: 1, pip: 1, bip: 1, fox: 1, owl: 1, music: 1, dino: 1, panda: 1, classic: 1 };
 const genderOf = h => h ? (MALE_H[String(h).replace(/^3d-/, "")] ? "m" : "f") : null;

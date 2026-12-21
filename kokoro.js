@@ -89,17 +89,18 @@
         sess(true); const p = el.play(); if (p && p.catch) p.catch(err => { document.dispatchEvent(new CustomEvent("kokoro-fail", { detail: "звук: " + (err && err.name || err) })); res(false); }); setTimeout(() => res(my === gen), a.length / 24 / (a.pitch || 1) + 3000); } catch (e) { res(false); }
     });
   }
-  function playUrl(u, my) {
+  function playUrl(u, my, rate = 1) {
     return new Promise(res => {
-      try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.playbackRate = el.defaultPlaybackRate = 1;
-        sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000); } catch (e) { res(false); }
+      // Lana 12-21: «Повільно» slows a recorded line itself (same voice, same pitch), not by switching to another voice
+      try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = true; el.playbackRate = el.defaultPlaybackRate = rate;
+        sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000 / Math.min(1, rate)); } catch (e) { res(false); }
     });
   }
   // a recorded line of this hero → true when it played
-  async function line(text, hero) {
+  async function line(text, hero, rate = 1) {
     hero = heroOf(hero); if (!LINES) { await Promise.race([loadLines(), new Promise(r => setTimeout(r, 150))]); if (!LINES) return false; }
     const b = LINES[hero] && LINES[hero][norm(text)]; if (!b) return false;
-    const my = ++gen; stopSrc(); return playUrl("data:audio/mpeg;base64," + b, my);
+    const my = ++gen; stopSrc(); return playUrl("data:audio/mpeg;base64," + b, my, rate);
   }
   // Ukrainian phrases recorded with the natural Ukrainian voices (HolosTTS; f = female, m = male hero)
   let UK = null, ukP = null;
