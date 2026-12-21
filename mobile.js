@@ -334,7 +334,8 @@
     .mh-tile i { font-style: normal; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: rgba(255,255,255,.18); }
     .mh-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.2; } .mh-tile small { font-size: 11.5px; opacity: .75; margin-top: -6px; }
     .robot-host.floating { width: 112px !important; }
-    .robot-host.floating:not(.moved):not(.dragging) { top: calc(150px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; bottom: auto !important; }
+    /* Lana 12-21: on the phone the character never changes place: pinned to the screen (no scrolling under the header, no dragging); the computer keeps dragging */
+    .robot-host.floating { position: fixed !important; z-index: 230 !important; top: calc(150px + env(safe-area-inset-top, 0px)) !important; left: auto !important; right: 6vw !important; bottom: auto !important; }
     .robot-host.floating svg.robot { animation: mFloat 4.2s ease-in-out infinite; touch-action: none; }
     .robot-host.floating.dragging svg.robot { animation: none; scale: 1.06; }
     @keyframes mFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 30% { translate: 0 -7px; rotate: -2deg; } 65% { translate: 0 -3px; rotate: 1.5deg; } }
