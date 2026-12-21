@@ -33,25 +33,55 @@
   const name = en => { let n = ""; try { n = String(((A.S && A.S.profile) || {}).name || "").trim(); } catch (e) {}
     if (!n) { let old = false; try { old = Object.keys((A.S && A.S.days) || {}).length > 2; } catch (e) {} n = old ? "Лана" : ""; }
     if (!n) return en ? "friend" : "друже"; return en ? latin(n) : n; };
-  // Lana 12-21: Лі never sits on the keyboard: while the Lailish keyboard (#enKb) is open he floats above it
-  const kbTop = () => { const k = document.getElementById("enKb"); if (!k || !k.offsetHeight) return 0; const r = k.getBoundingClientRect(); return r.top > 0 && r.top < innerHeight - 20 ? r.top : 0; };
-  // Lana 12-21: never over the «☁️ Збережи прогрес» pill (#sbNudge) either
-  const pillTop = () => { const p = document.getElementById("sbNudge"); if (!p || !p.offsetHeight) return 0; const r = p.getBoundingClientRect(), bx = box ? box.getBoundingClientRect() : null; if (bx && bx.width && r.right < bx.left) return 0; return r.top > 0 && r.top < innerHeight ? r.top : 0; };
-  const place = () => { if (!box) return; const t = kbTop() || pillTop(); box.style.bottom = t ? `${Math.round(innerHeight - t + 12)}px` : ""; };
-  setInterval(() => { if (box && box.classList.contains("on")) place(); }, 250);
+  /* Lana 12-21: Лі NEVER covers cards, buttons, text, the keyboard, the menu or the hero. Before he shows (and while he is on)
+     we collect everything visible on screen and look for an empty spot, bottom-right first, then bottom-left, moving up.
+     No room for the bubble → only the small sticker; no room at all → he stays hidden this time. */
+  const VIS = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; };
+  const TAGS = /^(BUTTON|A|INPUT|TEXTAREA|SELECT|LABEL|IMG|SVG|VIDEO|H1|H2|H3|H4|P|LI)$/;
+  function obstacles() {
+    const out = [], VA = innerWidth * innerHeight, all = document.body.getElementsByTagName("*");
+    for (const el of all) {
+      if (el === box || (box && box.contains(el)) || el.tagName === "CANVAS" || el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+      const r = VIS(el); if (!r || r.width * r.height > VA * .45) continue;
+      let ok = TAGS.test(el.tagName.toUpperCase()) || el.getAttribute("role") === "button";
+      if (!ok) { for (const n of el.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) { ok = true; break; } }
+      if (!ok) { const cs = getComputedStyle(el); ok = parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0 || (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent") || cs.backgroundImage !== "none"; if (ok && (cs.visibility === "hidden" || +cs.opacity === 0)) ok = false; }
+      else { const cs = getComputedStyle(el); if (cs.visibility === "hidden" || +cs.opacity === 0) ok = false; }
+      if (ok) { // skip things hidden under another layer (e.g. Home under the open lesson)
+        const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+        const t = document.elementsFromPoint(cx, cy).find(x => x !== box && !(box && box.contains(x)));
+        if (t && (t === el || el.contains(t) || t.contains(el))) out.push(r); }
+    }
+    return out;
+  }
+  const hit = (obs, x, y, w, h) => { const g = 6; for (const r of obs) if (x - g < r.right && x + w + g > r.left && y - g < r.bottom && y + h + g > r.top) return true; return false; };
+  function spot(w, h, obs) {
+    const pad = 10, xs = []; for (let x = innerWidth - w - pad; x >= pad; x -= 20) xs.push(x); if (!xs.length) return null;
+    for (let y = innerHeight - h - pad; y >= pad; y -= 10) for (const x of xs) if (!hit(obs, x, y, w, h)) return { x, y };
+    return null;
+  }
+  const place = () => {
+    if (!box) return false;
+    const obs = obstacles(), bb = box.querySelector(".li-b"), im = box.querySelector("img"); let s = null;
+    // full size first, then a narrower bubble and a smaller sticker, so Лі fits into the free gaps
+    for (const [bw, iw] of [[230, 0], [180, 0], [150, 72], [120, 64]]) {
+      if (bb) bb.style.maxWidth = `min(${bw}px,62vw)`; if (im) { im.style.width = im.style.height = iw ? iw + "px" : ""; }
+      s = spot(box.offsetWidth, box.offsetHeight, obs); if (s) break; }
+    if (!s) { box.classList.remove("on"); return false; }
+    box.style.left = s.x + "px"; box.style.top = s.y + "px"; return true;
+  };
+  setInterval(() => { if (box && box.classList.contains("on")) place(); }, 600);
   const off = () => { try { return localStorage.getItem("lana-limute") === "1"; } catch (e) { return false; } };
 
   const css = document.createElement("style");
   css.textContent = `
-#liPeek{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147483647;display:flex;align-items:flex-end;gap:6px;pointer-events:none;transform:translateX(130%);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
-#liPeek{transition-property:transform,bottom}
-#liPeek.on{transform:none;pointer-events:auto}
-#liPeek .li-b{max-width:min(230px,62vw);padding:10px 12px;border-radius:18px 18px 4px 18px;background:rgba(30,24,60,.93);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.18);color:#fff;font:600 14px/1.35 Manrope,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-bottom:34px}
+#liPeek{position:fixed;left:0;top:0;z-index:2147483647;display:flex;align-items:flex-end;gap:6px;pointer-events:none;opacity:0;transform:scale(.6);transform-origin:100% 100%;transition:opacity .3s ease,transform .45s cubic-bezier(.3,1.4,.5,1)}
+#liPeek.on{opacity:1;transform:none;pointer-events:auto}
+#liPeek .li-b{max-width:min(230px,62vw);padding:10px 12px;border-radius:18px 18px 4px 18px;background:rgba(30,24,60,.93);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.18);color:#fff;font:600 14px/1.35 Manrope,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-bottom:22px}
 #liPeek .li-b small{display:block;margin-top:3px;font-weight:500;font-size:12.5px;color:#d8d4ff}
 #liPeek img{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35));animation:liHop 1.2s ease-in-out infinite}
 #liPeek.big img{width:120px;height:120px}
 @keyframes liHop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-3deg)}}
-@media (min-width:721px){#liPeek{bottom:24px;right:24px}}
 @media (prefers-reduced-motion:reduce){#liPeek{transition:none}#liPeek img{animation:none}}`;
   document.head.appendChild(css);
 
@@ -70,10 +100,17 @@
     b.className = kind === "end" || kind === "big" ? "big" : "";
     const k = opt.k == null ? "" : String(opt.k);
     b.innerHTML = `<div class="li-b">${esc(en.replace("{n}", name(true)).replace("{k}", k))}<small class="tuk">${esc(uk.replace("{n}", name(false)).replace("{k}", k))}</small></div><img src="stickers/li-${st}.webp" alt="Лі" data-raw-emoji>`;
-    place(); requestAnimationFrame(() => b.classList.add("on"));
+    if (!place()) { // no free room now: try again when she scrolls or the screen changes (up to 25 s), never over cards
+      if (LONG[kind] && !opt.retry) { pend = { kind, opt: Object.assign({}, opt, { force: true, retry: 1 }), until: Date.now() + 25000, html: b.innerHTML, cls: b.className }; } return; }
+    pend = null; requestAnimationFrame(() => b.classList.add("on"));
     clearTimeout(hideT); hideT = setTimeout(hide, opt.ms || (LONG[kind] ? 4600 : 2400));
   }
   const LONG = { end: 1, hello: 1, nudge: 1, risk: 1, day: 1, dayDone: 1, revDue: 1, revDone: 1, revEmpty: 1, place: 1, tour: 1, big: 1 };
+  let pend = null, pendT = 0;
+  const retry = () => { clearTimeout(pendT); pendT = setTimeout(() => { if (!pend || !box || box.classList.contains("on")) return; if (Date.now() > pend.until) { pend = null; return; }
+    box.className = pend.cls; box.innerHTML = pend.html; if (place()) { pend = null; requestAnimationFrame(() => box.classList.add("on")); clearTimeout(hideT); hideT = setTimeout(hide, 4600); } }, 450); };
+  addEventListener("scroll", retry, { passive: true, capture: true }); addEventListener("resize", retry);
+  addEventListener("hashchange", () => { pend = null; });
   A.LI = { say, hide };
 
   /* lesson player: the Next button turns good/bad after Check; count a combo of first-try right answers */

@@ -53,7 +53,7 @@
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
     const pickW = shuffle(pool).slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
-      const others = shuffle(all.filter(w => w[0] !== en)).slice(0, 2);
+      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
       if (i < pickW.length - 2) out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
       else out.push({ k: "wordrev", en, uk, o: shuffle([en, ...others.map(w => w[0])]), a: en, say: en });
@@ -121,6 +121,11 @@
   }
   // Lana 12-18 «розбий граматику по максимум»: grammar-max.js = small rules per topic, loaded lazily
   const gmMet = id => !window.GRAM_MAX || !(window.GRAM_MAX[id] || []).length || Object.keys((S().gm || {})[id] || {}).some(k => (S().gm[id][k] || {}).b || (S().gm[id][k] || {}).at); // met at least one rule of this topic
+  // QA 12-21: each test question belongs to one small rule (best word match with the rule's title, examples and drill answers); asked only when that rule was met
+  function testMet(unit) { const T = unit.test || [], R = gmOf(unit.id); if (!window.GRAM_MAX || !R || !R.length) return T; if (!gmMet(unit.id)) return [];
+    const wd = x => String(x).toLowerCase().match(/[a-z']+/g) || [], STOP = new Set(["the", "a", "an", "to", "of", "in", "on", "at", "and", "i", "you", "it", "my", "is", "are"]);
+    const bag = R.map(([t, , ex, items]) => { const B = new Map(); const add = (str, w) => wd(str).forEach(x => { if (!STOP.has(x)) B.set(x, (B.get(x) || 0) + w); }); add(t, 3); (items || []).forEach(i => { add(i[1], 3); add(i[0], 1); }); (ex || []).forEach(e => add(e, 1)); return B; });
+    return T.filter(([q, o, a]) => { const ans = wd(o[a]), qs = wd(q); let bi = -1, bs = 0; bag.forEach((B, k) => { const sc = ans.reduce((n, x) => n + (B.get(x) || 0) * 2, 0) + qs.reduce((n, x) => n + (B.has(x) ? 1 : 0), 0); if (sc > bs) { bs = sc; bi = k; } }); return bi < 0 ? true : gmIn(unit.id, bi); }); }
   function gmLoad() { if (window.GRAM_MAX && window.MEANINGS) return Promise.resolve(); if (!gmLoad.p) { const ld = src => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.async = true; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }); gmLoad.p = Promise.all([window.GRAM_MAX ? 0 : ld("grammar-max.js"), window.MEANINGS ? 0 : ld("meanings.js")]); } return gmLoad.p; }
   const gmOf = id => (window.GRAM_MAX || {})[id] || null;
   const gmSt = id => { const G = S().gm = S().gm || {}; return G[id] = G[id] || {}; };
@@ -192,7 +197,7 @@
     const m = (unit.ex || []).find(x => x.t === "match"); if (m && m.pairs && m.pairs.length >= 3) words.push({ k: "match", q: m.q, pairs: shuffle(m.pairs).slice(0, 5), sec: "words" });
     const gm = gmSteps(unit), rules = gm ? gm.filter(x => x.sec === "rule") : ruleSteps(unit, !fresh), drills = gm ? gm.filter(x => x.sec === "drill") : drillSteps(unit), gmAll = gm || [...rules, ...drills];
     // Lana 12-21 («Any and some це має бути тема»): no grammar questions of a topic whose rules she hasn't met yet
-    const mix = (gmMet(unit.id) ? (unit.test || []) : []).slice(0, gm ? 2 : 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
+    const mix = testMet(unit).slice(0, gm ? 2 : 3).map(([q, o, a]) => ({ k: "choice", q, o: shuffle(o), a: o[a], test: 1, say: q.includes("_") ? q.replace(/_{2,}/, o[a]) : (/=\s*$/.test(q) ? q.replace(/=\s*$/, "").trim() : "") }));
     try { const f = A.findUnit(unit.id), ps = f ? phrasesOf(f.level.id, unit.id).slice(0, 2) : []; const plv = f ? f.level.id : "A1"; phItems(plv, gm ? ps.slice(0, 1) : ps).forEach((it, j) => { const at = Math.min(j * 3, mix.length), q = { k: "choice", q: it.q, o: shuffle(it.o), a: it.o[0], say: it.say, ph: it.ph, h: "Фраза цілком" }, c = phNew(it.ph) && phCard(plv, it.ph); mix.splice(at, 0, ...(c ? [c, q] : [q])); }); } catch (e) {}
     // Lana 12-17: listening: a phrase plays, she builds it from words or types it
     const seen = new Set(), sents = [...drills, ...mix].map(x => x.k === "order" ? x.a : x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t)).map(t => unbr(t)).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });
@@ -313,7 +318,7 @@
   function bubble(en, uk, mood) { return `<div class="ls-who ${mood || ""}"><div class="ls-av">${mas()}</div><div class="ls-bub"><b>${esc(en)}</b><span class="tuk">${esc(uk)}</span></div></div>`; }
   function draw() {
     const o = document.getElementById("lsn"), s = cur(); L.sel = null; L.locked = false;
-    if (Array.isArray(s.o) && s.a != null) { const key = t => String(t).trim().toLowerCase(), seen = new Set([key(s.a)]); let had = 0; s.o = s.o.filter(t => { if (t === s.a) { if (had) return false; had = 1; return true; } const k = key(t); if (seen.has(k)) return false; seen.add(k); return true; }).map(t => typeof t === "string" ? t.trim() : t); if (typeof s.a === "string") s.a = s.a.trim(); } // QA 12-21: no twin options («Are»/«are», «headphones »)
+    if (Array.isArray(s.o) && s.a != null) { const key = t => String(t).trim().toLowerCase(), seen = new Set([key(s.a)]); let had = 0; s.o = s.o.filter(t => { if (t === s.a) { if (had) return false; had = 1; return true; } const k = key(t); if (seen.has(k)) return false; seen.add(k); return true; }).map(t => typeof t === "string" ? t.trim() : t); if (typeof s.a === "string") s.a = s.a.trim(); if (s.o.length < 3 && typeof s.a === "string" && /^[A-Za-z]{4,}$/.test(s.a)) { const w = s.a, vs = [w.slice(0, 1) + w.slice(2, 3) + w.slice(1, 2) + w.slice(3), w.replace(/([aeiou])/, "$1$1"), w.slice(0, -1), w.replace(/(.)(.)$/, "$2$1")]; vs.forEach(v => { if (s.o.length < 3 && v !== w && !s.o.some(x => String(x).toLowerCase() === v.toLowerCase())) s.o.push(v); }); s.o = shuffle(s.o); } } // QA 12-21: no twin options («Are»/«are», «headphones »); a spelling task keeps 3 options
     if (noHear()) { if (!o.querySelector(".ls-nohear")) o.insertAdjacentHTML("beforeend", `<button class="ls-nohear" data-hon type="button">🔇 Слухання вимкнено на годину · <u>увімкнути</u></button>`);
       if ((s.k === "order" && s.hear) || s.k === "type") { const qi = L.queue[L.i]; L.skipped = L.skipped || {}; L.skipped[qi] = 1; if (!s.later) { const H = (S().hearLater || []).filter(x => x.a !== s.a); H.unshift({ a: s.a, say: s.say, at: Date.now() }); S().hearLater = H.slice(0, 20); try { A.persist(); } catch (e) {} } L.i++; if (L.i >= L.queue.length) { (L.cfg ? finishSet : finish)(); return; } return draw(); } }
     else { const p = o.querySelector(".ls-nohear"); if (p) p.remove(); }
@@ -556,7 +561,7 @@
   function mixIn(lvl, unit, base, seed) {
     const out = (base || []).slice(0, 6), add = []; if (!unit) return out;
     try { const ps = phrasesOf(lvl, unit.id); if (ps.length) { const it = Object.assign(phItems(lvl, [ps[(seed || 0) % ps.length]])[0], { h: "💬 Фраза цілком" }), c = phNew(it.ph) && phCard(lvl, it.ph); add.push(c ? [Object.assign({ card: 1 }, c), it] : it); } } catch (e) {}
-    const T = gmMet(unit.id) ? (unit.test || []) : []; if (T.length) { const [q, o, a] = T[(seed || 0) % T.length]; add.push({ q, o, a, h: "📐 Граматика", say: /_{2,}/.test(q) ? q.replace(/_{2,}/, o[a]) : "" }); }
+    const T = testMet(unit); if (T.length) { const [q, o, a] = T[(seed || 0) % T.length]; add.push({ q, o, a, h: "📐 Граматика", say: /_{2,}/.test(q) ? q.replace(/_{2,}/, o[a]) : "" }); }
     const P = ((unit.text || {}).paras || []).map(p => String(p[0] || "").replace(/^[A-Z]:\s*/, "")).filter(p => p.split(/\s+/).length >= 5);
     if (P.length) { const p = P[(seed || 0) % P.length], ws = p.match(/[A-Za-z']{4,}/g) || [], pool = [...new Set(P.join(" ").match(/[A-Za-z']{4,}/g) || [])];
       const w = ws[(seed || 0) % Math.max(1, ws.length)]; const other = shuffle(pool.filter(x => x.toLowerCase() !== (w || "").toLowerCase())).slice(0, 2);
