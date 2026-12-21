@@ -335,7 +335,7 @@
     .mh-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.2; } .mh-tile small { font-size: 11.5px; opacity: .75; margin-top: -6px; }
     .robot-host.floating { width: 112px !important; }
     /* Lana 12-21: on the phone the character is part of the page: it scrolls with the blocks (no fixed position, no dragging),
-       sits in the city gap under the top bar and slides under the top bar like every other block; the computer keeps dragging */
+       sits in the city gap under the top bar and slides under the top bar like every other block (clip-path cuts it at the bottom edge of the top bar, so it never shows over it); the computer keeps dragging */
     .robot-host.floating { position: absolute !important; z-index: 230 !important; top: var(--m-hero-top, calc(150px + env(safe-area-inset-top, 0px))) !important; left: auto !important; right: 6vw !important; bottom: auto !important; }
     .robot-host.floating svg.robot { animation: mFloat 4.2s ease-in-out infinite; touch-action: none; }
     .robot-host.floating.dragging svg.robot { animation: none; scale: 1.06; }
@@ -710,7 +710,16 @@
     if (h.style.getPropertyValue("--m-hero-top") !== top + "px") h.style.setProperty("--m-hero-top", top + "px");
     if (h.style.getPropertyValue("width") !== w + "px") h.style.setProperty("width", w + "px", "important");
   };
-  setInterval(heroFit, 700); addEventListener("resize", heroFit);
+  // the top bar lives in #frame (z-index 1) and the hero in body, so z-index alone can't put it under the bar: cut the hero where the bar is
+  const heroClip = () => {
+    const h = document.getElementById("robotHost"); if (!h) return;
+    if (innerWidth > 720 || !h.classList.contains("floating")) { if (h.style.clipPath) h.style.clipPath = ""; return; }
+    const hd = document.querySelector("#mHome .mh-top"); if (!hd) return;
+    const cut = Math.max(0, Math.ceil(hd.getBoundingClientRect().bottom - h.getBoundingClientRect().top));
+    const v = cut ? `inset(${cut}px -60px -80px -60px)` : ""; if (h.style.clipPath !== v) h.style.clipPath = v;
+  };
+  let hcRaf = 0; addEventListener("scroll", () => { if (!hcRaf) hcRaf = requestAnimationFrame(() => { hcRaf = 0; heroClip(); }); }, { passive: true });
+  setInterval(() => { heroFit(); heroClip(); }, 700); addEventListener("resize", () => { heroFit(); heroClip(); });
 
   /* ---------- bottom bar ---------- */
   const bar = document.createElement("nav"); bar.id = "mBar"; bar.setAttribute("aria-label", "Меню");
