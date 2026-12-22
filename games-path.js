@@ -67,7 +67,7 @@
     cache = { L, list: out }; return out;
   };
   const GP = () => { const s = S(); s.gp = s.gp || {}; return s.gp; };
-  const gDone = (set, g) => ((GP()[set.id] || {})[g] || {}).best >= 70;
+  const gDone = (set, g) => { const r = (GP()[set.id] || {})[g] || {}; return r.best >= 70 || !!r.done; };
   const setDone = set => PATH.every(g => gDone(set, g));
   const lessonPassed = set => set.unit && ((S().units || {})[set.unit] || {}).best >= 70;
   const isOpen = (list, i) => i === 0 || setDone(list[i]) || lessonPassed(list[i]) || setDone(list[i - 1]) || PATH.some(g => (GP()[list[i].id] || {})[g]);
@@ -157,7 +157,11 @@
   .gb-hearts { display: flex; gap: 4px; color: #f472b6; } .gb-hearts .off { opacity: .25; }
   /* result */
   .gr { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
-  .gr .gr-stars { display: flex; gap: 8px; color: #facc15; } .gr .gr-stars .off { opacity: .25; color: #fff; }
+  .gr { position: relative; } .gr .gr-stars { display: flex; gap: 8px; }
+  .gr .gr-stars .on { color: #facc15; filter: drop-shadow(0 0 10px rgba(250,204,21,.55)); } .gr .gr-stars .on svg { fill: #facc15; }
+  .gr .gr-stars .off { color: rgba(255,255,255,.22); } .gr .gr-stars .off svg { fill: rgba(0,0,0,.35); }
+  .gr-conf { position: absolute; inset: -40px 0 0; pointer-events: none; overflow: hidden; } .gr-conf i { position: absolute; top: -10px; left: var(--x); width: 8px; height: 14px; border-radius: 2px; background: var(--c); animation: gxConf 1.8s var(--d) ease-in forwards; }
+  @keyframes gxConf { to { transform: translateY(520px) rotate(540deg); opacity: 0; } }
   .gr h2 { margin: 0; font: 700 26px Unbounded, Inter, sans-serif; } .gr p { margin: 0; opacity: .85; font-size: 15px; max-width: 340px; }
   .gr .gx-go { max-width: 360px; } .gr .gr-2 { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.2); }
 #gxPlay.th-cards { background-color: #221632; background-image: radial-gradient(60% 40% at 50% 0%, rgba(244,114,182,.32), transparent 70%), repeating-linear-gradient(0deg, transparent 0 34px, rgba(167,139,250,.16) 34px 35px), linear-gradient(90deg, transparent 0 46px, rgba(244,114,182,.28) 46px 48px, transparent 48px), linear-gradient(#2a1a3d, #1a1230); }
@@ -226,8 +230,8 @@
   const clearT = () => { timers.forEach(t => { clearTimeout(t); cancelAnimationFrame(t); }); timers = []; };
   const close = () => { clearT(); if (ov) ov.remove(); ov = null; document.body.classList.remove("gx-open"); };
   addEventListener("hashchange", close);
-  const save = (set, g, pct) => { const gp = GP(), r = (gp[set.id] = gp[set.id] || {}), o = r[g] || {};
-    r[g] = { best: Math.max(o.best || 0, pct), at: Date.now(), n: (o.n || 0) + 1 }; try { A.bump && A.bump("ex"); } catch (e) {} persist(); };
+  const save = (set, g, pct, done) => { const gp = GP(), r = (gp[set.id] = gp[set.id] || {}), o = r[g] || {};
+    r[g] = { best: Math.max(o.best || 0, pct), at: Date.now(), n: (o.n || 0) + 1 }; if (done || o.done) r[g].done = 1; try { A.bump && A.bump("ex"); } catch (e) {} persist(); };
   const miss = w => { try { A.addWord(w.en, w.uk, "", "auto"); const k = A.wordKey(w.en), s = S().words[k]; if (s) { s.miss = (s.miss || 0) + 1; if (s.miss >= 2) s.weak = true; } } catch (e) {} };
 
   function play(set, g, host) {
@@ -237,16 +241,19 @@
     document.body.appendChild(ov);
     ov.querySelector(".gp-x").onclick = () => { close(); page(host); };
     const body = ov.querySelector(".gp-body"), bar = p => { const i = ov && ov.querySelector(".gp-bar i"); if (i) i.style.width = Math.round(p * 100) + "%"; };
-    const finish = (pct, line) => {
-      clearT(); bar(1); save(set, g, pct); const ok = pct >= 70, nx = nextGame(set), list = setsOf(lv()), nxSet = setDone(set) ? current(list) : null;
+    const finish = (pct, line, study) => {
+      clearT(); bar(1); save(set, g, pct, study); const ok = pct >= 70 || !!study, nx = nextGame(set), list = setsOf(lv()), nxSet = setDone(set) ? current(list) : null;
+      // honest result (Lana 12-22): earned stars bright, unearned dark; praise only for a real result
       const st = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
-      body.innerHTML = `<div class="gr"><div class="gr-stars">${[0, 1, 2].map(k => `<span class="${k < st ? "" : "off"}">${SV(IC.star, 44)}</span>`).join("")}</div>
-        <h2>${ok ? (st === 3 ? "Супер!" : "Молодець!") : "Ще трохи"}</h2><p>${esc(line)} ${ok ? "" : "Для зарахування треба 70%. Слова з помилками вже в «Повторенні»."}</p>
+      const TT = [["Нічого страшного", "Спробуй ще раз, слова з помилками вже в «Повторенні»."], ["Ще не зараховано", "Варто потренуватися: для зарахування треба 70%. Слова з помилками вже в «Повторенні»."], ["Добре!", ""], ["Супер!", ""]][st];
+      const sub = study && pct < 70 ? "Картки переглянуто, тож можна грати далі. Слова, яких ще не знаєш, уже в «Повторенні»." : TT[1];
+      body.innerHTML = `<div class="gr${st === 3 ? " party" : ""}">${st === 3 ? `<div class="gr-conf">${Array.from({ length: 24 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * .12}s;--c:${PAL[i % PAL.length]}"></i>`).join("")}</div>` : ""}<div class="gr-stars">${[0, 1, 2].map(k => `<span class="${k < st ? "on" : "off"}">${SV(IC.star, 44)}</span>`).join("")}</div>
+        <h2>${study && pct < 70 ? "Картки переглянуто" : TT[0]}</h2><p>${esc(line)} ${esc(sub)}</p>
         ${ok && nx ? `<button class="gx-go" data-n="${nx}">${SV(IC.play, 20)} Далі: ${GAMES[nx].t}</button>` : ""}
         ${ok && !nx && nxSet && nxSet !== set ? `<button class="gx-go" data-ns="1">${SV(IC.play, 20)} Новий набір: ${esc(nxSet.title)}</button>` : ""}
         ${!ok ? `<button class="gx-go" data-n="${g}">${SV(IC.flip, 20)} Спробувати ще раз</button>` : ""}
         <button class="gx-go gr-2" data-back="1">До ігор</button></div>`;
-      try { if (ok && A.BUDDY && A.BUDDY.say) A.BUDDY.say(st === 3 ? "Amazing! You nailed it!" : "Well done!"); } catch (e) {}
+      try { if (A.BUDDY && A.BUDDY.say) A.BUDDY.say(st === 3 ? "Amazing! You nailed it!" : st === 2 ? "Good job!" : "Keep practising, you can do it!"); } catch (e) {}
       body.onclick = e => { const b = e.target.closest("button"); if (!b || !body.contains(b) || !b.closest(".gr")) return;
         if (b.dataset.n) play(set, b.dataset.n, host); else if (b.dataset.ns) play(nxSet, nextGame(nxSet) || "cards", host); else { close(); page(host); } };
     };
@@ -257,7 +264,7 @@
   function cards(set, body, bar, finish) {
     let q = shuffle(set.words.slice()), i = 0, first = new Set(), known = 0; const total = q.length;
     const show = () => {
-      if (i >= q.length) return finish(Math.max(70, Math.round(known / total * 100)), `Ти переглянула всі ${total} карток, з першого разу знала ${known}.`);
+      if (i >= q.length) return finish(Math.round(known / total * 100), `Ти переглянула всі ${total} карток, з першого разу знала ${known}.`, true);
       const w = q[i], c = PAL[(set.i + i) % PAL.length]; bar(i / q.length);
       body.innerHTML = `<p class="gp-h">Торкнись картки, щоб перевернути</p>
         <div class="gc-wrap"><div class="gc" style="--c:${c};--t:${rgba(c, .22)}"><div class="gc-in">

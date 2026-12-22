@@ -306,7 +306,7 @@
   function finishSet() {
     const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
     try { A.persist(); A.refreshChrome(); } catch (e) {}
-    SND.done(); const ok = s == null ? r >= Math.ceil(n * .6) : s >= 1, nx = c.next && c.next(), tr = tierOf(r / n, s);
+    SND.done(); const ok = !out.redo && (s == null ? r >= Math.ceil(n * .6) : s >= 1), nx = c.next && c.next(), tr = out.redo ? 0 : tierOf(r / n, s);
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
       <div class="ls-endh sm">${house(L.seed, ok ? "done lighting" : "cur", r / n, 1)}<div class="ls-endm${tr >= 2 ? " dance" : ""}">${liPic(tr)}</div></div>${party(tr)}
       ${s != null ? `<div class="ls-stars" data-raw-emoji role="img" aria-label="${s} з 3 зірок">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">${STAR(k < s)}</i>`).join("")}</div>` : ""}
@@ -582,7 +582,9 @@
   const GX = () => (A.GAME && A.GAME.ext) || null;
   const allTasks = lvl => (A.GAME && A.GAME.tasks && (A.GAME.tasks()[lvl] || [])) || [];
   const tasksOf = (lvl, uid) => allTasks(lvl).filter(t => t.unit && t.unit.id === uid);
-  const tStars = t => { try { return A.GAME.unitStars(t) || 0; } catch (e) { return 0; } };
+  // Lana 12-22 «Якщо мала оцінка то урок потрібно перепройти, не пускати далі»: a street task counts as passed only with ≥70% (or 2★+); S.tpct[id] = best %
+  const tpWeak = (t, raw) => { const P = (S().tpct || {})[t.id]; return P != null && P < 70 && raw < 2; };
+  const tStars = t => { try { const raw = A.GAME.unitStars(t) || 0; return raw >= 1 && tpWeak(t, raw) ? 0 : raw; } catch (e) { return 0; } };
   // Lana 12-18: Duolingo-like path: tasks open one by one, a done task stays open, the next one waits for the previous
   const lvlOf = t => { try { const T = A.GAME.tasks(); for (const k in T) if ((T[k] || []).indexOf(t) >= 0) return k; } catch (e) {} return t.lvl || ""; };
   const curN = lvl => { const ts = allTasks(lvl); const c = ts.find(x => tStars(x) < 1); return c ? c.n : Infinity; };
@@ -606,7 +608,8 @@
       return R.map((_, k) => k).filter(k => !gmIn(t.unit.id, k)).sort((x, y) => sc(y) - sc(x) || x - y).slice(0, 2).sort((x, y) => x - y).flatMap(k => gmRuleSteps(t.unit.id, k, "new").filter(x => x.k === "card")).map(raw => ({ raw })); } catch (e) { return []; } })();
     const its = () => [...pre, ...mixIn(lvl, t.unit, t.items(), t.n)];
     openSet({ lvl, mix: true, unit: t.unit, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
-      done: (r, n) => GX().finishTask(t.id, r, n),
+      done: (r, n) => { const pc = Math.round(r / (n || 1) * 100), TP = S().tpct = S().tpct || {}; TP[t.id] = Math.max(TP[t.id] || 0, pc); const out = GX().finishTask(t.id, r, n) || {};
+        if (tStars(t) < 1) { out.redo = 1; out.msg = `Завдання ${t.n} ще не зараховано: потрібно 70% і більше. Спробуй ще раз!`; } try { A.persist(); } catch (e) {} return out; },
       next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
   }
   function playResident(r, lvl) { if (!GX()) return; openSet({ lvl, col: "#fde68a", title: `${r.name}: ${r.en}`, ask: r.name, items: GX().residentItems(r.type), again: () => GX().residentItems(r.type), seed: r.name.length,
