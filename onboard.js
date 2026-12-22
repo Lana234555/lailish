@@ -212,3 +212,184 @@
   .tip-card.shut { width: auto; max-width: calc(100vw - 24px); padding: 7px 13px; border-radius: 999px; cursor: pointer; } .tip-card.shut p, .tip-card.shut .tip-btns { display: none; } .tip-card.shut b { margin: 0; font-size: 13.5px; white-space: nowrap; }
   `; document.head.appendChild(css);
 })();
+
+/* ---------- LEVEL TEST 2.0 (Lana 12-22: «рівень на рівні Гарварду», a test on the very first visit, and a menu button «Мій рівень» based on what she has learned)
+   Multistage CEFR test like the big placement exams: every level is one block of 11 items in four skills
+   (4 grammar, 3 vocabulary, 1 reading text with 2 questions, 2 listening). A block is passed with 8/11 (≥73%); the first block
+   not passed is the level to study. A block stops early once it can no longer be passed. Skill profile = right/total per skill.
+   Items: the correct option is always written first and shuffled on screen. Seen items are remembered (lana-pl-seen) so a re-check gets fresh ones. ---------- */
+(function () {
+  const A = window.APP; if (!A) return;
+  const LV = ["A1", "A2", "B1", "B2", "C1", "C2"];
+  const B = {
+    A1: { g: ["She ___ a teacher.|is|are|am|be", "I ___ coffee every morning.|drink|drinks|drinking|am drink", "___ you like music?|Do|Does|Are|Is", "There ___ two cats in the garden.|are|is|be|has", "He ___ got a brother.|has|have|is|does", "This is ___ book. (мій)|my|me|I|mine", "We ___ in Warsaw now.|live|lives|living|are live", "I can ___ the guitar.|play|plays|to play|playing"],
+      v: ["The opposite of «hot» is…|cold|warm|wet|old", "Which word is food?|bread|chair|shirt|window", "Monday, Tuesday, ___|Wednesday|Friday|Sunday|Thursday", "You sleep in a…|bed|kitchen|bus|shop", "How do you write 15?|fifteen|fifty|five|fiveteen", "At 8 a.m. I have ___.|breakfast|dinner|lunch|supper"],
+      r: [["Hi! I'm Tom. I'm 25 and I live in Kraków with my sister Anna. I work in a café. Every Saturday I play football with my friends.", "Where does Tom work?|in a café|in a school|in a shop|at home", "Who does Tom live with?|his sister|his friends|his parents|alone"],
+          ["Lisa gets up at seven. She has tea and toast. She goes to work by bus. In the evening she reads or watches TV.", "How does Lisa go to work?|by bus|by car|on foot|by train", "What does Lisa drink in the morning?|tea|coffee|juice|milk"]],
+      l: ["My name is Sarah and I'm from Canada.|Where is Sarah from?|Canada|Spain|China|England", "The shop opens at nine o'clock.|When does the shop open?|9:00|5:00|9:30|19:00", "I have two dogs and a cat.|How many dogs?|2|1|3|0", "Can I have a cup of tea, please?|What does the person want?|tea|coffee|water|juice"] },
+    A2: { g: ["Yesterday I ___ to the cinema.|went|go|have gone|was go", "She is ___ than her sister.|taller|more tall|tallest|the taller", "I ___ TV when you called.|was watching|watched|am watching|watch", "We ___ to Paris next summer. (вже план)|are going to travel|travel|travelled|have travelled", "Did you ___ my message?|get|got|gets|getting", "There isn't ___ milk in the fridge.|any|some|a|many", "You ___ wear a seatbelt in a car. (обов'язково)|must|can|might|would", "This is the ___ film I've ever seen.|best|better|good|most good"],
+      v: ["I'm ___ in history; I read about it a lot.|interested|interesting|boring|bored", "Can you ___ me your pen? I'll give it back.|lend|borrow|take|keep", "The train was ___, so we waited an hour.|delayed|early|fast|empty", "Let's ___ a table for two at 8.|book|order|make|take", "I need to ___ my keys. I can't find them.|look for|look after|look up|look like", "He ___ a lot of money on clothes.|spends|pays|costs|buys"],
+      r: [["Dear Kate, thanks for your email! Sorry I didn't reply earlier: I was in Spain for a week with my cousins. The weather was great, but the hotel was noisy, so we didn't sleep well. Next month I'm starting a new job in a design studio, and I'm a bit nervous. Write soon! Mia", "Why didn't Mia reply earlier?|She was away|She was ill|She forgot|She was busy at work", "What was the problem on the trip?|the noisy hotel|the bad weather|her cousins|the food"],
+          ["NOTICE. The swimming pool will be closed on Monday and Tuesday for cleaning. On Wednesday it opens at 10 a.m. instead of 7 a.m. Members can use the gym as usual.", "What can members do on Monday?|use the gym|swim|nothing|swim after 10", "On Wednesday the pool opens…|later than usual|earlier than usual|at 7 a.m.|in the evening only"]],
+      l: ["Sorry I'm late. I missed the bus, so I had to walk.|Why was the speaker late?|missed the bus|overslept|the car broke down|got lost", "The tickets are twelve pounds each, but children go free.|How much is a ticket for a child?|nothing|£12|£2|£6", "Turn left at the bank, and the post office is next to the bakery.|Where is the post office?|next to the bakery|opposite the bank|behind the bakery|inside the bank", "I'd love to come, but I'm working on Saturday. How about Sunday?|What does the speaker suggest?|meeting on Sunday|meeting on Saturday|not meeting at all|meeting after work"] },
+    B1: { g: ["If it rains tomorrow, we ___ at home.|will stay|stay|would stay|stayed", "I ___ here since 2020.|have lived|live|am living|lived", "The museum ___ in 1890.|was built|built|is building|has built", "She asked me where ___.|I lived|did I live|do I live|I do live", "I'm used to ___ up early.|getting|get|got|have got", "You ___ have told me! I would have helped.|should|must|can|will", "The man ___ car was stolen called the police.|whose|who|which|who's", "I've known her ___ ten years.|for|since|during|from"],
+      v: ["I can't ___ with the noise any more.|put up|get on|take off|look out", "The meeting was ___ until next week.|postponed|prevented|pretended|proposed", "She ___ her driving test on the first try.|passed|past|succeeded|won", "Could you ___ this form and sign it?|fill in|make up|get in|put off", "He's very ___: he never shares anything.|selfish|generous|shy|confident", "Prices keep ___; everything is more expensive.|rising|raising|growing up|lifting"],
+      r: [["When Jana started working from home, she loved it: no commute, no office noise. After a few months, though, she noticed she was talking to almost nobody all day. Now she works from a café two mornings a week and goes to the office on Fridays. «I'm more productive at home,» she says, «but I need people around me sometimes.»", "Why did Jana change her routine?|She felt lonely|She was less productive|Her boss asked her to|Her home was noisy", "What does Jana think about working at home?|It helps her get more done|It is too noisy|It is boring|It is expensive"],
+          ["The new app promises to teach you a language in ten minutes a day. The lessons are fun and short, and the pronunciation tool is surprisingly accurate. However, after two weeks I could order a coffee but still couldn't hold a simple conversation. Good for beginners, but don't expect miracles.", "The writer's overall opinion is…|useful but limited|excellent|useless|too difficult", "What does the writer praise?|the pronunciation tool|the conversations|the price|the long lessons"]],
+      l: ["I was going to call you, but my phone died and I didn't have a charger.|Why didn't the speaker call?|the phone battery was dead|forgot|had no number|was too busy", "If I were you, I'd take the job in Berlin. The salary's better and you've always wanted to live abroad.|What is the speaker doing?|giving advice|complaining|apologising|asking permission", "The flight to Rome has been delayed by forty minutes. Passengers are asked to stay near gate twelve.|What should passengers do?|stay near gate 12|go to gate 40|board now|leave the airport", "Honestly, the film wasn't as good as the book, but the music was amazing.|What did the speaker like?|the music|the story|the acting|the ending"] },
+    B2: { g: ["By the time we arrived, the film ___.|had already started|already started|has already started|was already starting", "I wish I ___ more time to travel.|had|have|would have|will have", "If I had known, I ___ you.|would have told|would tell|told|had told", "Not only ___ late, but he also forgot the tickets.|was he|he was|he is|did he be", "She denied ___ the money.|taking|to take|take|that take", "The report needs ___ before Friday.|to be finished|to finish|be finished|finish", "He might ___ the train; he's not answering.|have missed|missed|be missed|had missed", "It's high time we ___ home.|went|go|will go|going"],
+      v: ["I'm not ___ to working at weekends.|accustomed|familiar|common|habitual", "Her argument was so ___ that everyone agreed.|convincing|convinced|confusing|confused", "We need to ___ a solution before Monday.|come up with|come across|come down with|come off", "The new law will come into ___ next year.|force|strength|power|order", "He's a ___ smoker: a pack a day.|heavy|strong|big|hard", "Can you keep an ___ on my bag for a minute?|eye|look|watch|view"],
+      r: [["Most people believe that multitasking makes them more efficient. Research suggests the opposite: when we switch between tasks, the brain needs time to refocus, and small delays add up. Students who checked messages while studying took longer to finish and remembered less. The researchers conclude that the feeling of being busy is often mistaken for being productive.", "What is the main idea?|Multitasking reduces efficiency|Students study too little|Messages help learning|The brain is faster with more tasks", "«mistaken for» means…|confused with|better than|caused by|replaced by"],
+          ["Although the city council promised that the new tram line would be finished by spring, residents are sceptical. Similar projects have run months over schedule, and the contractor has already asked for more funding. Officials insist the delays were caused by «unforeseen ground conditions» and that the problem has now been solved.", "How do residents feel?|doubtful|enthusiastic|relieved|indifferent", "What do officials claim?|the cause of the delays is fixed|the line is finished|no more money is needed|residents caused the delays"]],
+      l: ["I'd have gone to the party if I hadn't had to finish that report.|Did the speaker go to the party?|No, because of the report|Yes, after the report|Yes, but late|The party was cancelled", "Frankly, I couldn't care less who wins. I only watch for the adverts.|How interested is the speaker in the result?|not at all|very|a little|it depends on the team", "It's not that I don't trust him, it's just that he's let us down before.|What does the speaker mean?|past experience makes her doubt him|she trusts him completely|she has never met him|he has never failed them", "Hardly had we sat down when the fire alarm went off.|When did the alarm go off?|right after they sat down|before they arrived|an hour later|after dinner"] },
+    C1: { g: ["___ the weather been better, we would have gone hiking.|Had|If|Should|Were", "Little ___ that she was being watched.|did she know|she knew|she did know|knew she", "I'd rather you ___ smoke in here.|didn't|don't|won't|not", "Were he ___ the truth, he would lose his job.|to tell|telling|tell|told", "The project, funding ___ was approved last year, has stalled.|for which|which|whose|that", "Only after the meeting ___ how serious the problem was.|did I realise|I realised|I did realise|realised I", "She is said ___ a fortune in tech.|to have made|having made|to make it|that made", "No sooner ___ than it started to rain.|had we left|we had left|we left|did we left"],
+      v: ["The minister's speech was deliberately ___, avoiding any clear commitment.|vague|vivid|blunt|concise", "Her research ___ new light on the problem.|sheds|makes|gives|turns", "Sooner or later we'll have to ___ the consequences.|face up to|face off|face down|face in", "The evidence is ___; we can't draw firm conclusions.|inconclusive|inconsiderate|inconvenient|incomparable", "He tends to ___ the truth when it suits him.|bend|fold|crack|turn", "She was ___ by the news and couldn't speak.|taken aback|taken up|taken in|taken over"],
+      r: [["Proponents of the four-day week argue that it boosts wellbeing without harming output, citing trials in which productivity held steady. Critics counter that such trials are self-selecting: the companies that volunteer are likely those already suited to the model. Moreover, gains measured over six months may fade once the novelty wears off.", "What is the critics' main objection?|the results may not apply to most companies|productivity fell|workers disliked it|the trials were too long", "«once the novelty wears off» means…|when it stops being new|when workers get tired|when salaries fall|when the trial ends early"],
+          ["Few novelists have been as ambivalent about fame as Harper. She granted interviews reluctantly, yet curated her public image with remarkable care; she claimed to despise literary prizes, yet never declined one.", "The writer suggests Harper was…|contradictory about fame|indifferent to fame|openly hungry for fame|unknown to the public", "«curated her public image» means she…|carefully controlled how people saw her|ignored the media|painted portraits|avoided photographs"]],
+      l: ["I'm not saying the plan's flawed as such, but I'd want to see the figures before we commit.|What is the speaker's attitude?|cautious|enthusiastic|hostile|indifferent", "Had it not been for her quick thinking, things could have turned out far worse.|What does the speaker mean?|her quick reaction prevented a worse result|she made things worse|she reacted too slowly|things turned out badly", "The talk was pitched at experts, so most of the audience came away none the wiser.|How did most of the audience feel afterwards?|they understood no more than before|they learned a lot|they found it too easy|they left early", "Let's not get ahead of ourselves. One good quarter doesn't make a trend.|What is the speaker warning against?|drawing conclusions too early|being pessimistic|spending too much|working too slowly"] },
+    C2: { g: ["So ___ was the storm that the ferry was cancelled.|severe|severely|severity|much severe", "Try as she ___, she couldn't open the jar.|might|could|would|should", "___ it not for your help, I'd still be lost.|Were|Was|Had|If", "The more I think about it, ___.|the less sure I am|less sure I am|I am less sure|the less I am sure", "Such ___ his anger that he left without a word.|was|is being|had|did", "Not until the results were published ___ the scale of the error.|did anyone grasp|anyone grasped|grasped anyone|anyone did grasp", "Under no circumstances ___ to leave the building.|are visitors allowed|visitors are allowed|visitors allowed|allowed are visitors", "It's not so much the cost ___ the time that worries me.|as|than|but|that"],
+      v: ["His apology sounded ___; nobody believed him.|disingenuous|ingenious|ingenuous|genuine", "The scandal ___ his reputation beyond repair.|tarnished|polished|varnished|furnished", "She has a real ___ for languages.|flair|flare|flavour|fluency", "After weeks of talks the negotiations reached an ___.|impasse|impulse|impact|impetus", "The plan was ___ from the start; it never had a chance.|doomed|deemed|doled|dimmed", "He was ___ with praise, which made it all the more meaningful when it came.|sparing|spare|spared|sparse"],
+      r: [["The claim that technology isolates us is seductive precisely because it flatters our nostalgia. Yet the historical record is less obliging: the telephone, the novel and even the newspaper were each denounced in their day as corrosive of genuine community. What changes is not our appetite for connection but the forms through which we pursue it.", "The writer's main point is that…|fears about technology and isolation are old and overstated|technology clearly isolates people|newspapers destroyed communities|people no longer want connection", "«the historical record is less obliging» means history…|does not support the claim|confirms the claim|is hard to find|is too old to matter"],
+          ["Her prose is economical to the point of austerity: not a word wasted, not a feeling named outright. Some readers find this chilly; others discover, on a second reading, a warmth that is all the more affecting for being withheld.", "How does the writer see the style?|its restraint can make it more moving|it is simply cold|it is wordy|it names feelings directly", "«economical» here means…|using few words|cheap|about money|easy to read"]],
+      l: ["Far be it from me to tell you how to run your department, but that decision seems a tad hasty.|What is the speaker really doing?|politely criticising|praising the decision|refusing to comment|apologising", "The proposal was damned with faint praise: nobody actually opposed it, but nobody backed it either.|How was the proposal received?|with lukewarm support|with strong opposition|with enthusiasm|it wasn't discussed", "I wouldn't put it past him to claim the credit for himself.|What does the speaker think?|he is capable of taking the credit unfairly|he never takes credit|he deserves the credit|he gave the credit away", "That's all well and good in theory, but it won't wash with the board.|What does the speaker mean?|the board won't accept it|the theory is wrong|the board loves it|it needs to be cleaned"] }
+  };
+  A.PL_BANK = B;
+})();
+(function () {
+  const A = window.APP; if (!A || !A.PL_BANK) return;
+  const { C, $, esc, shuffle, today, persist, toast, EXTRA } = A, B = A.PL_BANK;
+  const LV = ["A1", "A2", "B1", "B2", "C1", "C2"], SK = { g: "Граматика", v: "Слова", r: "Читання", l: "Слухання" };
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const seen = (() => { try { return new Set(JSON.parse(get("lana-pl-seen") || "[]")); } catch (e) { return new Set(); } })();
+  const saveSeen = () => put("lana-pl-seen", JSON.stringify([...seen].slice(-400)));
+  const fresh = s => s.filter(x => !seen.has(x)).length >= 1 ? shuffle(s.filter(x => !seen.has(x))).concat(shuffle(s.filter(x => seen.has(x)))) : shuffle(s.slice());
+  const parse = (s, sk, lv, extra) => { const p = s.split("|"), lis = sk === "l"; return Object.assign({ key: s, sk, lv, say: lis ? p[0] : null, q: lis ? p[1] : p[0], opts: (lis ? p.slice(2) : p.slice(1)) }, extra || {}); };
+  // one block = 4 grammar, 3 vocabulary, 1 text with 2 questions, 2 listening (11 items), mixed so skills alternate
+  const block = lv => { const b = B[lv], g = fresh(b.g).slice(0, 4).map(s => parse(s, "g", lv)), v = fresh(b.v).slice(0, 3).map(s => parse(s, "v", lv)),
+      t = fresh(b.r.map(r => r.join("¦"))).slice(0, 1)[0].split("¦"), r = t.slice(1).map(s => parse(s, "r", lv, { text: t[0], tkey: t.join("¦") })), l = fresh(b.l).slice(0, 2).map(s => parse(s, "l", lv));
+    return [g[0], v[0], g[1], l[0], g[2], v[1], r[0], r[1], g[3], l[1], v[2]]; };
+  const NEED = 8, PER = 11;
+  const myLevel = () => (A.gLevel ? A.gLevel() : "A1");
+  const hadLevel = () => { try { return (A.S.placement && A.S.placement.level) || JSON.parse(get("lana-glevel") || "null"); } catch (e) { return null; } };
+  const unitsOf = lv => ((C.levels.find(l => l.id === lv) || { units: [] }).units);
+  const doneIn = lv => unitsOf(lv).filter(u => ((A.S.units[u.id] || {}).best || 0) >= 70).length;
+  const firstTodo = lv => unitsOf(lv).find(u => ((A.S.units[u.id] || {}).best || 0) < 70);
+  const bars = sk => Object.keys(SK).map(k => { const s = sk[k] || [0, 0], p = s[1] ? Math.round(s[0] / s[1] * 100) : 0; return `<div class="pl2-sk"><span>${SK[k]}</span><i><b style="width:${p}%"></b></i><em>${s[1] ? p + "%" : "—"}</em></div>`; }).join("");
+
+  /* «Мій рівень» for someone who already learns: level from finished lessons + last check, and a re-check that starts at her level */
+  const overview = host => {
+    const lv = myLevel(), i = LV.indexOf(lv), n = unitsOf(lv).length, d = doneIn(lv), need = Math.max(0, Math.ceil(n * .8) - d), pl = A.S.placement || {}, nx = LV[i + 1];
+    host.innerHTML = `<div class="pl2"><h1 class="page-h">Мій рівень</h1>
+      <div class="pl2-card pl2-me"><span class="lvt lvc-${lv}">${lv}</span><div><b>Зараз ти на рівні ${lv}</b><small>${pl.date ? `Перевірено ${esc(String(pl.date).split("-").reverse().join("."))}${pl.manual ? " (обрано вручну)" : ""}` : "Рівень з пройдених уроків"}</small></div></div>
+      <div class="pl2-card"><div class="pl2-h">Уроки ${lv}</div><div class="pl2-bar"><b style="width:${n ? Math.round(d / n * 100) : 0}%"></b></div>
+        <p class="pl2-p">${d} з ${n} уроків пройдено (тест від 70%). ${nx ? (need ? `Ще ${need}, і Lailish сам переведе тебе на ${nx}.` : `Готова до ${nx}: зроби перевірку нижче.`) : "Це найвищий рівень."}</p>
+        ${firstTodo(lv) ? `<button class="btn ghost pl2-wide" data-go="${lv}">Продовжити уроки ${lv} →</button>` : ""}</div>
+      ${pl.skills ? `<div class="pl2-card"><div class="pl2-h">Останній тест: сильні й слабкі сторони</div>${bars(pl.skills)}</div>` : ""}
+      <div class="pl2-card"><div class="pl2-h">Перевірка рівня</div><p class="pl2-p">Почнемо з ${lv}, а якщо впораєшся, піднімемося вище. Чотири навички: граматика, слова, читання, слухання. 11 питань на рівень, 5–12 хвилин. Рівень може тільки піднятися: якщо щось вийде слабше, Lailish просто підкаже, що підтягнути.</p>
+        <button class="btn accent pl2-wide" id="pl2Go">Перевірити рівень</button></div></div>`;
+    $("#pl2Go").onclick = () => run(host, i, "check");
+  };
+
+  /* first visit (or never tested): the full test from A1 */
+  const intro = host => {
+    host.innerHTML = `<div class="pl2"><h1 class="page-h">Тест рівня</h1>
+      <div class="pl2-card"><div class="pl2-h">Знайдемо, з чого почати</div><p class="pl2-p">Тест побудований як справжні міжнародні тести: рівні від A1 до C2, на кожному чотири навички (граматика, слова, читання, слухання). Почнемо з простого, і питання ставатимуть складнішими, поки не знайдемо твій рівень. Зазвичай 5–15 хвилин.</p></div>
+      <div class="pl2-card pl2-rules"><div><b>Не вгадуй.</b> Не знаєш: натисни «Не знаю». Так рівень буде чесним.</div><div><b>Слухання</b> можна ввімкнути двічі, як на справжньому іспиті.</div><div><b>Після тесту</b> уроки, план дня і повторення підлаштуються під твій рівень.</div></div>
+      <button class="btn accent pl2-wide" id="pl2Go">Почати тест</button></div>`;
+    $("#pl2Go").onclick = () => run(host, 0, "first");
+  };
+
+  function run(host, li, mode) {
+    const hist = [], skills = {}; let qs = block(LV[li]), i = 0, right = 0, wrong = 0;
+    const end = () => finish(host, hist, skills, mode, li);
+    const next = () => {
+      if (i >= qs.length || wrong > PER - NEED) { const ok = right >= NEED; hist.push({ lv: LV[li], r: right, n: PER, ok });
+        if (ok && li < LV.length - 1) { li++; qs = block(LV[li]); i = 0; right = 0; wrong = 0; toast(`Чудово! Далі ${LV[li]}`); } else return end(); }
+      draw();
+    };
+    const draw = () => {
+      const it = qs[i], idx = shuffle(it.opts.map((_, j) => j)), a = idx.indexOf(0); let plays = 0, pick = null;
+      host.innerHTML = `<div class="pl2"><h1 class="page-h pl2-hid">${mode === "check" ? "Перевірка рівня" : "Тест рівня"}</h1><div class="pl2-top"><span class="lvt lvc-${LV[li]}">${LV[li]}</span><span class="pl2-n">${SK[it.sk]} · ${i + 1}/${PER}</span><div class="pl-lv">${LV.map((l, k) => `<i class="${k < li ? "ok" : k === li ? "cur" : ""}"></i>`).join("")}</div></div>
+        ${it.text ? `<div class="pl2-card pl2-text">${esc(it.text)}</div>` : ""}
+        ${it.say ? `<button class="pl2-hear" data-hear="1" id="pl2Hear"><span>▶</span>Послухати<small id="pl2Left">ще 2 рази</small></button>` : ""}
+        <div class="pl2-q">${esc(it.q)}</div>
+        <div class="pl-opts">${idx.map((j, k) => `<button class="pl-opt" data-k="${k}">${esc(it.opts[j])}</button>`).join("")}<button class="pl-opt idk" data-k="-1">Не знаю</button></div>
+        <button class="btn accent pl2-wide" id="pl2Next" disabled>Далі →</button></div>`;
+      const h = $("#pl2Hear"); if (h) h.onclick = () => { if (plays >= 2) return; plays++; try { A.speak ? A.speak(it.say, false) : speechSynthesis.speak(new SpeechSynthesisUtterance(it.say)); } catch (e) {} $("#pl2Left").textContent = plays >= 2 ? "більше не можна" : "ще 1 раз"; if (plays >= 2) h.disabled = true; };
+      host.querySelectorAll(".pl-opt").forEach(b => b.onclick = () => { pick = +b.dataset.k; host.querySelectorAll(".pl-opt").forEach(x => x.classList.toggle("sel", x === b)); $("#pl2Next").disabled = false; });
+      $("#pl2Next").onclick = () => { const ok = pick === a, s = skills[it.sk] = skills[it.sk] || [0, 0]; s[1]++; if (ok) { s[0]++; right++; } else wrong++;
+        seen.add(it.sk === "r" ? it.tkey : it.key); saveSeen(); i++; next(); };
+      scrollTo(0, 0);
+    };
+    draw();
+  }
+
+  function finish(host, hist, skills, mode, li) {
+    const last = hist[hist.length - 1], lvl = last && !last.ok ? last.lv : LV[Math.min(li + (last && last.ok ? 1 : 0), LV.length - 1)];
+    const had = hadLevel(), cur = myLevel(), up = LV.indexOf(lvl) > LV.indexOf(cur);
+    const sk = {}; Object.keys(skills).forEach(k => sk[k] = skills[k]);
+    const weak = Object.keys(sk).filter(k => sk[k][1] >= 2).sort((x, y) => sk[x][0] / sk[x][1] - sk[y][0] / sk[y][1])[0];
+    const save = () => { put("lana-glevel", JSON.stringify(lvl)); A.S.placement = { level: lvl, date: today(), detail: hist, skills: sk, v: 2 }; persist(); A.refreshChrome && A.refreshChrome(); };
+    const isFirst = mode === "first" || !had;
+    if (isFirst || up) save(); else { A.S.placement = Object.assign({}, A.S.placement || { level: cur }, { checked: today(), skills: sk }); persist(); }
+    const shown = isFirst || up ? lvl : cur, u = firstTodo(shown);
+    host.innerHTML = `<div class="pl2"><h1 class="page-h">${isFirst ? "Твій рівень" : up ? "Новий рівень!" : "Перевірка рівня"}</h1>
+      <div class="pl2-card pl2-me"><span class="lvt lvc-${shown}">${shown}</span><div><b>${isFirst ? `Починаємо з ${shown}` : up ? `Ти перейшла на ${shown}` : `Залишаємося на ${cur}`}</b><small>${isFirst ? "Уроки, план дня і повторення тепер під цей рівень." : up ? `Тест показав ${lvl}, тож Lailish одразу підняв рівень.` : `Тест показав ${lvl}. Рівень не знижується: пройдене не зникає.`}</small></div></div>
+      <div class="pl2-card"><div class="pl2-h">Навички</div>${bars(sk)}${weak && sk[weak][0] / sk[weak][1] < .75 ? `<p class="pl2-p">Найбільше варто підтягнути: <b>${SK[weak].toLowerCase()}</b>.</p>` : ""}</div>
+      <div class="pl2-card"><div class="pl2-h">Рівні в тесті</div><div class="pl-res">${hist.map(h => `<div><span class="lvt lvc-${h.lv}">${h.lv}</span> ${h.r}/${h.n} ${h.ok ? "✓ пройдено" : "← тут твій рівень"}</div>`).join("")}</div></div>
+      <button class="btn accent pl2-wide" data-go="${u ? shown : "home"}">${u ? `Почати уроки ${shown} →` : "До мого плану →"}</button>
+      ${mode === "first" ? `<button class="btn ghost pl2-wide" id="pl2Tour">Показати, що де в Lailish</button>` : `<button class="btn ghost pl2-wide" data-go="placement">Мій рівень</button>`}</div>`;
+    const t = $("#pl2Tour"); if (t) t.onclick = () => A.tour && A.tour();
+    scrollTo(0, 0);
+  }
+
+  EXTRA.placement = (host, arg) => { const had = hadLevel(), started = Object.keys(A.S.units || {}).length || Object.keys(A.S.words || {}).length;
+    if (arg === "first" || (!had && !started)) intro(host); else overview(host); };
+
+  /* first visit: name card → straight to the test (the short tour comes after it, from the result screen) */
+  const newbie = () => !get("lana-pl-first") && !A.S.placement && !Object.keys(A.S.units || {}).length && !Object.keys(A.S.words || {}).length;
+  if (newbie()) {
+    let named = false, n = 0;
+    const go = () => { clearInterval(tm); put("lana-onb", "1"); put("lana-pl-first", "1"); A.go("placement~first"); };
+    const tm = setInterval(() => { if (++n > 200 || !newbie()) return clearInterval(tm);
+      if (document.getElementById("mName")) { named = true; return; }
+      const ov = document.getElementById("tourOv"); if (ov) { ov.remove(); return go(); }
+      if (named || n > 6) go(); }, 600);
+  }
+  // the tour's last step offers the test again: once the level is known it just says «Готово»
+  new MutationObserver(() => { const ov = document.getElementById("tourOv"); if (!ov) return;
+    if (!A.S.placement) { if (/^#placement/.test(location.hash)) ov.remove(); return; } // no tour on top of the first test
+    const t = ov.querySelector('[data-t="test"], #tTest'); if (!t || ov.dataset.pl2) return; ov.dataset.pl2 = 1;
+    const h = ov.querySelector(".tour-card h3"), p = ov.querySelector(".tour-card p"); if (h) h.textContent = "Готово!"; if (p) p.textContent = `Твій рівень ${myLevel()}. Кольорова кнопка посередині меню веде просто до твоїх уроків.`;
+    const row = t.parentNode; row.innerHTML = t.id === "tTest" ? `<button class="btn accent" id="tSkip">Почати</button>` : `<button class="m-tb on" data-t="skip">Почати</button>`;
+    const s = ov.querySelector("#tSkip"); if (s) s.onclick = () => { ov.remove(); put("lana-onb", "1"); }; }).observe(document.body, { childList: true, subtree: true });
+
+  // menu: «Тест рівня» → «Мій рівень» (the same place in «Вчитися»)
+  const rename = () => { try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "placement") { r[2] = "Мій рівень"; r[3] = "за пройденими уроками й тестом"; } }))); } catch (e) {}
+    try { Object.values(A.HUBS || {}).forEach(l => l.forEach(r => { if (String(r[0]) === "placement") r[1] = "🧭 Мій рівень"; })); } catch (e) {} };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", rename); else setTimeout(rename, 0);
+  // the level page has no sub-menu tags in its header (Lana 12-22: «Забери теги»)
+  const mark = () => document.documentElement.classList.toggle("pl-on", /^#placement/.test(location.hash));
+  addEventListener("hashchange", mark); mark();
+
+  const css = document.createElement("style"); css.textContent = `
+  html.pl-on #view .m-head .subnav, html.pl-on #view > .subnav, html.pl-on .hub2 > .subnav { display: none !important; }
+  .pl2 { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .pl2 > .page-h { margin: 0 0 4px; } .pl2 > .page-h.pl2-hid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+  .pl2-card { padding: 16px; border-radius: 20px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); -webkit-backdrop-filter: blur(6px) saturate(140%); backdrop-filter: blur(6px) saturate(140%); }
+  .pl2-h { font-weight: 700; font-size: 15px; margin-bottom: 8px; } .pl2-p { margin: 8px 0 0; line-height: 1.5; opacity: .88; font-size: 14.5px; }
+  .pl2-me { display: flex; align-items: center; gap: 14px; } .pl2-me .lvt { font-size: 20px; padding: 8px 14px; } .pl2-me b { display: block; font-size: 17px; } .pl2-me small { display: block; opacity: .75; margin-top: 3px; line-height: 1.4; }
+  .pl2-bar, .pl2-sk i { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } .pl2-bar b, .pl2-sk i b { display: block; height: 100%; border-radius: 4px; background: #5eead4; }
+  .pl2-sk { display: grid; grid-template-columns: 92px minmax(0,1fr) 42px; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; } .pl2-sk em { font-style: normal; text-align: right; opacity: .8; font-variant-numeric: tabular-nums; }
+  .pl2-rules { display: flex; flex-direction: column; gap: 10px; line-height: 1.45; font-size: 14.5px; }
+  .pl2-wide { width: 100%; min-height: 48px; justify-content: center; }
+  .pl2-top { display: flex; align-items: center; gap: 10px; } .pl2-n { font-size: 13.5px; opacity: .8; }
+  .pl2-text { line-height: 1.6; font-size: 15.5px; }
+  .pl2-q { font: 600 19px/1.4 Montserrat, Inter, sans-serif; margin: 6px 0 2px; }
+  .pl2-hear { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; border: 1px solid rgba(94,234,212,.45); background: rgba(94,234,212,.12); color: inherit; font: 600 16px Inter, sans-serif; cursor: pointer; }
+  .pl2-hear span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #5eead4; color: #10223a; font-size: 16px; }
+  .pl2-hear small { margin-left: auto; font-weight: 500; opacity: .7; font-size: 13px; } .pl2-hear:disabled { opacity: .5; }
+  .pl2 .pl-opts { display: flex; flex-direction: column; gap: 8px; } .pl2 .pl-opt.idk { opacity: .75; }
+  .pl2 .pl-res { display: flex; flex-direction: column; gap: 6px; }`;
+  document.head.appendChild(css);
+})();

@@ -314,7 +314,7 @@
       ${s != null ? `<div class="ls-stars" data-raw-emoji role="img" aria-label="${s} з 3 зірок">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">${STAR(k < s)}</i>`).join("")}</div>` : ""}
       <div class="ls-sign">${esc(out.msg || (ok ? "Вікно засвічено!" : "Майже вийшло"))}</div><p class="ls-endp">${esc(c.title || "")}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${r}/${n}</b><span>правильно</span></div><div style="--c:#facc15"><b>+${out.earn != null ? out.earn : r}</b><span>монет</span></div><div style="--c:#f472b6"><b>${s != null ? s + "★" : "✓"}</b><span>${s != null ? "зірок" : "зараховано"}</span></div></div>
-      <div class="ls-endb">${(L.cardHist || []).length && L.steps.every(x => x.k === "card") ? `<button class="ls-ghost" data-lundo><span>↶ Повернути останню</span></button>` : ""}${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button>${L.log && L.log.length ? `<button class="ls-ghost" data-lrev><span>📋 Переглянути відповіді</span></button>` : ""}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
+      <div class="ls-endb">${(L.cardHist || []).length && L.steps.every(x => x.k === "card") ? `<button class="ls-ghost" data-lundo><span>↶ Повернути останню</span></button>` : ""}${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button>${L.log && L.log.length ? `<button class="ls-ghost" data-lrev><span>📋 Відповіді</span></button>` : ""}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
     L.nx = nx; { const ch = L.cheer; setTimeout(() => leadLi(ch), 450); }
   }
   function close() { const hs = document.querySelector("body > .ls-hsheet"); if (hs) hs.remove(); const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
@@ -598,7 +598,7 @@
       <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm${p >= 80 ? " dance" : ""}">${liPic(tierOf(p / 100))}</div></div>${party(tierOf(p / 100))}
       <div class="ls-sign">${pass ? "Будинок засвічено!" : "Ще кілька вікон"}</div><p class="ls-endp">${pass ? (was ? "Ти пройшла тему ще раз, і вона краще запам'яталась." : "Тема зарахована в прогрес курсу. На вулиці стало світліше.") : "Щоб засвітити будинок, потрібно 70% правильних відповідей з першої спроби."}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${p}%</b><span>з першої спроби</span></div><div style="--c:#facc15"><b>${L.right}/${n}</b><span>вікон світиться</span></div><div style="--c:#f472b6"><b>${mm}</b><span>час</span></div></div>
-      <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}${L.log && L.log.length ? `<button class="ls-ghost" data-lrev><span>📋 Переглянути відповіді</span></button>` : ""}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
+      <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}${L.log && L.log.length ? `<button class="ls-ghost" data-lrev><span>📋 Відповіді</span></button>` : ""}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
     { const ch = L.cheer; setTimeout(() => leadLi(ch), 500); }
   }
 
@@ -1146,6 +1146,19 @@
   .lx-res span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .lx-res b { font-size: 13px; } .lx-res small { font-size: 11px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lx-res i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: #fff; color: #17142b; } .lx-res.done i { background: #5eead4; color: #062a24; }
   .ls-endh.sm { width: 150px; height: 160px; }
+  /* Lana 12-22 «Тест завеликий, всі кнопки не поміщаються»: compact result screen, every button visible without scrolling */
+  #lsn .ls-end { justify-content: flex-start; gap: 6px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); min-height: 0; overflow-y: auto; }
+  #lsn .ls-endh { width: 128px; height: 136px; flex: none; } #lsn .ls-endh.sm { width: 108px; height: 116px; }
+  #lsn .ls-endm { width: 64px; height: 64px; right: -46px; }
+  #lsn .ls-cheer { margin-top: 0; padding: 8px 14px; } #lsn .ls-cheer b { font-size: 15px; }
+  #lsn .ls-stars svg { width: 30px; height: 30px; }
+  #lsn .ls-sign { font-size: 20px; line-height: 1.25; max-width: 30ch; }
+  #lsn .ls-endp { font-size: 13px; margin: 0 0 4px; }
+  #lsn .ls-stats { margin-bottom: 4px; } #lsn .ls-stats div { padding: 8px 6px; border-radius: 16px; } #lsn .ls-stats b { font-size: 19px; }
+  #lsn .ls-endb { margin-top: auto; display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  #lsn .ls-endb > .ls-check { flex: 1 1 100%; }
+  #lsn .ls-endb > .ls-ghost { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 6px; font-size: 13px; line-height: 1.2; white-space: normal; }
+  @media (min-height: 760px) { #lsn .ls-endh { width: 160px; height: 170px; } #lsn .ls-endh.sm { width: 130px; height: 140px; } #lsn .ls-sign { font-size: 22px; } }
   .ls-stars { display: flex; gap: 8px; font-size: 34px; } .ls-stars i { font-style: normal; color: rgba(255,255,255,.15); } .ls-stars i.on { color: #ffd27a; text-shadow: 0 0 14px rgba(255,210,122,.8); animation: starIn .5s var(--d) both; } .ls-stars i svg { display: block; } .ls-stars i.on svg { filter: drop-shadow(0 0 10px rgba(255,214,10,.6)); }
   @keyframes starIn { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
   .lps-more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .lps-more button { min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
