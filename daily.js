@@ -211,7 +211,7 @@
     const head = `<div class="unit-head"><div><span class="badge">${new Date().toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}</span><h1 class="page-h" style="margin-top:12px">Слова дня</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">${words.length} нових слів (з нашої дошки і з тем рівня ${myLv()}) і ${verbs.length} неправильних дієслів. Спершу картки з картинками, потім перевірка. Правильні позначаться як вивчені, помилки повернуться в повторенні.</p></div>
       <div class="lvl-stat"><div><div class="lbl">Банк</div><div class="num">${learnedN}<span class="muted" style="font-size:.5em">/${BANK.length}</span></div></div><div><div class="lbl">Дієслова</div><div class="num">${vN}<span class="muted" style="font-size:.5em">/${VERBS.length}</span></div></div><div><div class="lbl">Днів поспіль</div><div class="num">${streak()}</div></div></div></div>`;
     if (day.done) { host.innerHTML = head + `<div class="dl-done"><div class="dl-big">🎉</div><h2>Сьогодні все зроблено: ${day.score || 0}%</h2><p class="muted">Нові слова чекатимуть завтра. Можна пройти ще раз або вчити теми з банку.</p><div class="row" style="justify-content:center;gap:10px"><button class="btn accent" id="dlAgain">Пройти ще раз</button><button class="btn ghost" data-go="bank">Банк слів</button></div></div>`; $("#dlAgain").onclick = () => runSession(host, head, words, verbs); return; }
-    runSession(host, head, words, verbs, score => { day.done = true; day.score = Math.max(day.score || 0, score); return ""; });
+    runSession(host, head, words, verbs, score => { try { A.learned(); } catch (e) {} day.done = true; day.score = Math.max(day.score || 0, score); return ""; });
   };
   A.BANK = { TOP, BANK, B, isL, todaySet };
 

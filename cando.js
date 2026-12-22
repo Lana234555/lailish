@@ -81,7 +81,7 @@
   function week() {
     const s = S(), days = []; const t0 = new Date(); for (let i = 6; i >= 0; i--) { const d = new Date(t0); d.setDate(t0.getDate() - i); const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); days.push([k, (s.days || {})[k] || {}]); }
     const sum = f => days.reduce((a, [, v]) => a + (+v[f] || 0), 0);
-    const active = days.filter(([, v]) => Object.keys(v).some(k => +v[k] > 0)).length;
+    const active = days.filter(([k]) => A.dayActive(k)).length;
     const rows = [["🎬", "Сцени", sum("scenes")], ["📖", "Читання", sum("read")], ["🎧", "Слухання", sum("listen")], ["💬", "Чат і розмови", sum("chat") + sum("role") + sum("speak")], ["✏️", "Вправи й тести", sum("ex") + sum("test")], ["🔁", "Повторення слів", sum("rev")], ["🪙", "Монетки", sum("coins")]];
     const max = Math.max(1, ...rows.map(r => r[2]));
     const weakest = rows.slice(0, 4).sort((a, b) => a[2] - b[2])[0];

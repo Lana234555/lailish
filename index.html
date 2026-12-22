@@ -852,37 +852,39 @@ function grade(w, g) {
   else { w.right = (w.right || 0) + 1; w.box = Math.min(INTERVALS.length - 1, w.box + 1); w.due = dayAdd(today(), INTERVALS[w.box]); }
   bump("rev"); persist();
 }
-/* Lana 12-23: a day counts in the streak when she OPENED the app or did anything at all (lessons, street tasks, reading, listening…).
-   S.days[d].v = 1 marks a visit. One rule for every screen: A.dayActive / A.dayWorked / A.streak. */
-const dayWorked = d => Object.entries((S.days || {})[d] || {}).some(([k, v]) => k !== "v" && (typeof v === "number" ? v > 0 : !!v));
-const dayActive = d => !!((S.days || {})[d] || {}).v || dayWorked(d);
+/* Lana 12-23: a day counts in the streak when she did at least ONE learning thing: a lesson, a task, a game, a book chapter, a text,
+   listening, speaking, review… Only opening the app does NOT count. One rule for every screen: A.dayActive / A.streak.
+   Coins (they also come from walking and gifts) prove a day only before 12-23, when many tasks left no other mark. */
+const DAY_KEYS = ["rev", "added", "test", "ex", "lesson", "daily", "read", "listen", "speak", "chat", "role", "scenes", "learn"];
+const dayActive = d => { const x = (S.days || {})[d]; return !!x && (DAY_KEYS.some(k => +x[k] > 0) || (d < "2026-12-23" && +x.coins > 0)); };
+// for activities without their own counter (city residents, missions, cases, park games, phrases…)
+function learned() { const d = today(); S.days[d] = S.days[d] || {}; if (S.days[d].learn) return; S.days[d].learn = 1; persist(); refreshChrome(); }
 function streak() {
   let d = today(), n = 0; if (!dayActive(d)) d = dayAdd(d, -1);
   while (dayActive(d)) { n++; d = dayAdd(d, -1); }
   return n;
 }
-// past days that left a dated trace (history, answers, words, grammar…) but were never written to S.days
+// past days when something was finished or answered (dated in the history, answers, words, grammar…) but never written to S.days
 function tracedDays() {
   const out = new Set(), t = today(), vals = o => Object.values(o || {});
   const iso = x => { if (typeof x === "string" && /^20\d\d-\d\d-\d\d/.test(x)) x = x.slice(0, 10); else if (+x > 1.7e12 && +x < 1e14) { const d = new Date(+x); x = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); } else return; if (x <= t) out.add(x); };
   const H = S.hist || {}, P = S.gmPlan || {};
-  vals(H.d).forEach(iso); vals(H.o).forEach(iso);
+  vals(H.d).forEach(iso);
   vals(S.words).forEach(w => { if (w) { iso(w.added); iso(w.last); } });
   vals(S.runs).forEach(r => iso(r && r.at)); vals(S.units).forEach(u => iso(u && u.lsn && u.lsn.at));
   vals(S.gm).forEach(u => vals(u).forEach(r => { if (r) { iso(r.at); iso(r.t0); iso(r.rv); } }));
-  Object.keys(P.days || {}).forEach(iso); Object.keys(P.pd || {}).forEach(iso);
+  Object.keys(P.days || {}).forEach(iso); vals(S.gp).forEach(u => vals(u).forEach(r => iso(r && r.at)));
   vals(S.phr).forEach(p => iso(p && p.at)); vals(S.gram).forEach(g => iso(g && g.last)); (Array.isArray(S.skillLog) ? S.skillLog : []).forEach(x => iso(x && x.d));
-  vals(S.scenes).forEach(x => iso(x && x.at)); vals(S.known).forEach(iso); vals(S.tomb).forEach(iso);
-  vals((S.cases || {}).solved).forEach(iso); Object.keys((S.cases || {}).days || {}).forEach(iso); Object.keys((S.bank || {}).days || {}).forEach(iso);
-  Object.keys(S.mascotLog || {}).forEach(iso); ((S.teacher || {}).list || []).forEach(x => iso(x && x.added));
+  vals(S.scenes).forEach(x => iso(x && x.at)); vals(S.known).forEach(iso);
+  vals((S.cases || {}).solved).forEach(iso); Object.keys((S.cases || {}).days || {}).forEach(iso); Object.entries((S.bank || {}).days || {}).forEach(([d, x]) => { if (x && x.done) iso(d); });
   return out;
 }
-// mark today's visit + restore traced days. Never touches S.updatedAt: opening an old device must not make its data look newer than the cloud's
-function markVisit() {
+// write the traced days into S.days. Never touches S.updatedAt: opening an old device must not make its data look newer than the cloud's
+function restoreDays() {
   try {
     if (document.hidden) return; S.days = S.days || {}; let ch = false;
-    [today(), ...tracedDays()].forEach(d => { if (!dayActive(d)) { (S.days[d] = S.days[d] || {}).v = 1; ch = true; } });
-    if (!(S.days[today()] || {}).v) { (S.days[today()] = S.days[today()] || {}).v = 1; ch = true; }
+    for (const d in S.days) if (S.days[d] && S.days[d].v) { delete S.days[d].v; if (!Object.keys(S.days[d]).length) delete S.days[d]; ch = true; } // visit marks of a version that lived for some minutes
+    tracedDays().forEach(d => { if (!dayActive(d)) { (S.days[d] = S.days[d] || {}).learn = 1; ch = true; } });
     if (!ch) return; localStorage.setItem(LS_KEY, JSON.stringify(S)); refreshChrome(); if (window.APP && APP.SYNC) APP.SYNC.dirty();
   } catch (e) { console.warn(e); }
 }
@@ -1528,12 +1530,12 @@ $("#view").addEventListener("click", e => {
 
 addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(refreshChrome, 200); });
 window.isKnown = isKnown; window.setKnown = setKnown; /* teacher.js and add-ons use these */
-window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, dayAdd, dayActive, dayWorked, streak, persist, bump, addWord, hasWord, wordKey, lookup, speak, toast, plural, ICON, getSample, go, render, refreshChrome, dueWords, grade, isKnown, setKnown, tokenize, mountEx, mountTest, findUnit, exKeep, resumeLesson, resumeTab, City, EXTRA, UNIT_TABS, HUBS, weakCount, MASTER, route: () => route,
+window.APP = { C, get S() { return S; }, wipeAll, $, esc, norm, shuffle, today, dayAdd, dayActive, learned, streak, persist, bump, addWord, hasWord, wordKey, lookup, speak, toast, plural, ICON, getSample, go, render, refreshChrome, dueWords, grade, isKnown, setKnown, tokenize, mountEx, mountTest, findUnit, exKeep, resumeLesson, resumeTab, City, EXTRA, UNIT_TABS, HUBS, weakCount, MASTER, route: () => route,
   reroute() { route = parseHash(); render(); } };
 route = parseHash(); City.start(); render();
-markVisit(); // also after the cloud answers, on return to the app and after midnight
-{ let day = today(); const again = () => { if (!document.hidden && today() !== day) { day = today(); markVisit(); } };
-  document.addEventListener("lailish-cloud", markVisit); document.addEventListener("visibilitychange", () => { if (!document.hidden) markVisit(); }); addEventListener("pointerdown", again, true); }
+restoreDays(); document.addEventListener("lailish-cloud", restoreDays); // also after the cloud answers
+{ let day = today(); const fresh = () => { if (!document.hidden && today() !== day) { day = today(); refreshChrome(); } }; // the app stayed open past midnight
+  document.addEventListener("visibilitychange", fresh); addEventListener("pointerdown", fresh, true); }
 })();
 </script>
 <script src="sync.js"></script>

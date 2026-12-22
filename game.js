@@ -443,9 +443,9 @@
       : i === 2 ? T.sents.map(([q, o, a]) => ({ q, o, a, say: q.replace("___", o[a]) }))
       : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[1])], a: 0, say: en }));
     if (i === 3 && A.speak) setTimeout(() => A.speak(items[0].say), 400);
-    runQuiz(items, (r, n) => { const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist();
+    runQuiz(items, (r, n) => { try { A.learned(); } catch (e) {} const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist();
       return Object.assign(sideDone(h.name, r, n, earn), { msg: all ? (first ? `Ти виконала всі три завдання героя! ${h.name} тепер твій друг 🏅 (+30 🪙 бонус)` : `${h.name} радіє, що ти повернулась!`) : `${h.name} дякує! Завдання ${i} з 3 виконано ✓` }); }, { name: h.name, col, title: `${h.emo} ${h.name} · завдання ${i}/3` }); }
-  function sideDone(name, right, n, coins) {
+  function sideDone(name, right, n, coins) { try { A.learned(); } catch (e) {}
     const g = st(), d = A.today(); g.helped = g.helped || {}; if (g.helped.d !== d) g.helped = { d, n: 0, who: {} }; if (!g.helped.who[name]) { g.helped.who[name] = 1; g.helped.n++; } scoreHelped(name, right, n); persist();
     const nx = nextStage();
     return { earn: coins, side: true, helped: g.helped.n, nextStage: nx,
@@ -691,7 +691,7 @@
     // Lana 12-17: from the lesson street the «?» residents and the week hero open in their own place in the city, as before
     openRes(name) { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "npc" && JOBTXT[o.j.k] && JOBTXT[o.j.k][0] === name); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },
     openHero() { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "hero"); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },
-    heroDone(i, r, n) { const h = A.City.info().hero; if (!h) return null; const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist(); return { earn, all }; }
+    heroDone(i, r, n) { const h = A.City.info().hero; if (!h) return null; try { A.learned(); } catch (e) {} const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist(); return { earn, all }; }
   };
   /* streetlife.js (street events, missions of the day, phrase stars, level boss) plugs into the game through this */
   const UI = { showPanel, closePanel, npcHead, walkTo, buddy, toast: t => toast(t), esc, LCOL, persist: () => persist(), st, panelOn: () => houseOpen || !!(panel && panel.classList.contains("on")), dist: () => DIST[curBlock], walking: () => !!player.walk, hud: () => hud, panel: () => panel,

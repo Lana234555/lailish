@@ -92,7 +92,7 @@
     let tries = 0;
     host.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => {
       const i = +b.dataset.acc, R = $("#csRes"); tries++;
-      if (i === c.culprit) { b.classList.add("ok"); st.solved[c.id] = today(); st.days[today()] = 1; persist(); A.refreshChrome && A.refreshChrome();
+      if (i === c.culprit) { b.classList.add("ok"); st.solved[c.id] = today(); st.days[today()] = 1; persist(); try { A.learned(); } catch (e) {} A.refreshChrome && A.refreshChrome();
         R.innerHTML = `<div class="cs-win"><div style="font-size:44px">🕵️‍♀️🎉</div><b>Справу розкрито${tries === 1 ? " з першої спроби" : ""}!</b><p>${esc(c.why_uk)}</p><button class="btn accent" data-go="cases">Наступна справа →</button></div>`; say("Case closed! Great job, detective!", "airy", 1); }
       else { b.classList.add("no"); b.disabled = true; R.innerHTML = `<div class="cs-lose">Хм, у ${esc(c.suspects[i].name)} є пояснення. Перечитай історію ще раз і подумай, яка деталь не сходиться 🔍</div>`; }
     });

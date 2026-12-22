@@ -40,7 +40,7 @@
   }
   function close() { if (stopFn) { stopFn(); stopFn = null; } if (ov) { ov.remove(); ov = null; } }
   const earned = n => { const c = ov && ov.querySelector("#pkC"); if (c) c.textContent = `+${n} 🪙`; };
-  function finish(body, big, text, total, why) { if (total > 0) coins(total, why);
+  function finish(body, big, text, total, why) { try { A.learned(); } catch (e) {} if (total > 0) coins(total, why);
     body.innerHTML = `<div class="pk-end"><div class="pk-big">${big}</div><p>${text}</p><p class="pk-gain">${total > 0 ? `+${total} 🪙 додано` : "Спробуй ще раз, щоб отримати монети"}</p><div class="pk-row"><button class="btn accent" id="pkAgain">Ще раз</button><button class="btn ghost" id="pkBack">Назад у парк</button></div></div>`;
     body.querySelector("#pkBack").onclick = close; return body.querySelector("#pkAgain"); }
 

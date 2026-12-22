@@ -267,7 +267,7 @@
       talk({ who: ev[0], line: ev[1], uk: ev[2], right: ev[3], wrong: [ev[4], ev[5]], why: ev[6], col: U.LCOL[lv], tag: `Подія на вулиці · ${lv} · відповідай за 15 с`, timer: 15,
         foot: repLine(lv),
         onSkip: () => { evOn = false; skips++; },
-        onDone: ok => { evOn = false; skips = 0; s.evDay = (s.evDay || 0) + 1;
+        onDone: ok => { try { A.learned(); } catch (e) {} evOn = false; skips = 0; s.evDay = (s.evDay || 0) + 1;
           if (ok) { const r = s.rep[lv] = Math.min(10, (s.rep[lv] || 0) + 1); A.GAME.addCoins(3); save(); U.buddy("Nice! That sounded really natural.", "Клас! Прозвучало дуже природно.");
             if (r === 5 || r === 10) { A.GAME.addCoins(r === 10 ? 50 : 20, `Репутація району ${lv}: ${r}/10`); try { A.CELEBRATE && (r === 10 ? A.CELEBRATE.big("🏙", `Район ${lv} тебе любить!`, "Репутація 10/10", ["The whole district loves you!", "Весь район тебе любить!"]) : A.CELEBRATE.small(2)); } catch (e) {} }
             setTimeout(() => { const f = U.panel().querySelector(".sl-rep"); if (f) f.outerHTML = repLine(lv); }, 30); }
@@ -289,7 +289,7 @@
   function step() {
     const U = G(), m = mission(), md = misData(m), k = m.done, st = md.s[k]; if (!st) return;
     talk({ who: st[1], line: st[2], uk: st[3], right: st[4], wrong: [st[5], st[6]], why: st[7], col: U.LCOL[m.lv], tag: `Місія дня «${md.t}» · справа ${k + 1}/3 · ${st[0]}`,
-      onDone: ok => { if (!ok) return { btn: "Спробувати ще раз", go: () => step() };
+      onDone: ok => { try { A.learned(); } catch (e) {} if (!ok) return { btn: "Спробувати ще раз", go: () => step() };
         m.done = k + 1; A.GAME.addCoins(5); save();
         if (m.done >= 3 && !m.paid) { m.paid = 1; save(); A.GAME.addCoins(30, "Скриня місії дня"); try { A.CELEBRATE && A.CELEBRATE.small(3); } catch (e) {} U.buddy("Mission complete! You handled the whole day in English.", "Місію виконано! Ти прожила цілий день англійською.");
           return { btn: "Забрати скриню ✓" }; }
@@ -308,7 +308,7 @@
     const P = U.panel(); delete P.dataset.sl; speak(ph[0], false);
     P.querySelector(".gq-opts").onclick = e => { const b = e.target.closest(".gq-opt"); if (!b || P.dataset.sl) return; P.dataset.sl = 1; const ok = +b.dataset.j === a;
       P.querySelectorAll(".gq-opt").forEach((x, k) => { x.disabled = true; if (k === a) x.classList.add("ok"); else if (x === b) x.classList.add("no"); });
-      st.got.push(i); if (ok) { A.GAME.addCoins(2); try { const R = A.S.phr = A.S.phr || {}, q = R[ph[0]] = R[ph[0]] || {}; q.ok = (q.ok || 0) + 1; q.at = Date.now(); } catch (e) {} } save();
+      st.got.push(i); try { A.learned(); } catch (e) {} if (ok) { A.GAME.addCoins(2); try { const R = A.S.phr = A.S.phr || {}, q = R[ph[0]] = R[ph[0]] || {}; q.ok = (q.ok || 0) + 1; q.at = Date.now(); } catch (e) {} } save();
       $(".sl-out", P).innerHTML = `<div class="sl-why">${ok ? "<b>Так ✓</b> Фраза зарахована у «Фрази цілком»." : `<b>Насправді:</b> ${E(ph[1])}`}${ph[3] ? `<div style="margin-top:6px">${E(ph[3])}</div>` : ""}</div>`;
       const all = st.got.length >= st.pts.length; if (all) { A.GAME.addCoins(20, "Усі фрази-зірки зібрано"); try { A.CELEBRATE && A.CELEBRATE.small(2); } catch (e) {} }
       $(".gq-next", P).innerHTML = `<button class="btn accent" id="slOk">${all ? "Усі зірки зібрано ✓" : "Шукати наступну"}</button>`; $("#slOk", P).onclick = () => U.closePanel(); };
@@ -327,7 +327,7 @@
     const U = G(), units = (A.GAME.tasks()[lv] || []); let items = []; for (const u of shuffle(units).slice(0, 12)) { try { items.push(...u.items().slice(0, 2)); } catch (e) {} } items = shuffle(items.filter(it => it && Array.isArray(it.o) && it.o.length >= 3 && it.o.every(o => String(o).length > 1))); { /* Lana 12-22: words she has met first; unmet words only if the boss would have too few questions */ const sw = A.GAME.seenWord, ok = it => !it.say || !sw || sw(it.say) || String(it.say).split(" ").length > 3; items = items.filter(ok).concat(items.filter(it => !ok(it))).slice(0, 10); }
     if (items.length < 5) { U.toast("Для цього рівня ще мало питань"); return; }
     let i = 0, right = 0, lives = 3, left = 90; const P = U.panel(); let iv = 0;
-    const finish = () => { clearInterval(iv); const sv = gst(), win = right >= 7 && lives > 0, first = win && !(sv.boss[lv] >= 7), pb = sv.boss[lv] || 0; sv.boss[lv] = Math.max(sv.boss[lv] || 0, right); save();
+    const finish = () => { clearInterval(iv); try { A.learned(); } catch (e) {} const sv = gst(), win = right >= 7 && lives > 0, first = win && !(sv.boss[lv] >= 7), pb = sv.boss[lv] || 0; sv.boss[lv] = Math.max(sv.boss[lv] || 0, right); save();
       if (first) { A.GAME.addCoins(60, `Бос ${lv} переможений`); } if (win && right >= 9 && pb < 9) { /* Lana 12-22: the big party only for 9–10 of 10 */ try { A.CELEBRATE && A.CELEBRATE.big("⚔", `Бос ${lv} переможений!`, `${right}/10`, [`You beat the ${lv} boss!`, `Ти перемогла боса ${lv}!`]); } catch (e) {} }
       U.showPanel(`<div class="gq-result gq-talk"><div class="gq-big">${right} / ${items.length}</div><p class="gq-p">${win ? (right >= 9 ? "Блискуча перемога! Ворота рівня світяться золотом." : "Перемога! Але кілька помилок: варто ще потренуватися, щоб бити боса на 9–10.") : lives <= 0 ? "Життя закінчились. Бос ще стоїть, спробуй знову!" : left <= 0 ? "Час вийшов. Майже! Спробуй ще раз." : "Не вистачило правильних. Ще раз?"}</p>
         <div class="gq-row"><button class="btn accent" id="slAgain">↻ Ще раз</button><button class="btn ghost" id="slOk">Далі по місту</button></div></div>`);

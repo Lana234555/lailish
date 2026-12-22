@@ -111,7 +111,7 @@
       }
       host.querySelector(".ph-big")?.addEventListener("click", () => say(q.q));
       chk.onclick = () => {
-        const good = pick === q.a; if (good) right++; mark(p, good); if (good) coins(1);
+        const good = pick === q.a; if (good) right++; mark(p, good); try { A.learned(); } catch (e) {} if (good) coins(1);
         host.querySelectorAll(".ph-opt").forEach(x => { x.disabled = true; if (q.opts[+x.dataset.i] === q.a) x.classList.add("ok"); else if (x.classList.contains("sel")) x.classList.add("no"); });
         log.push({ q, pick, good });
         host.querySelectorAll(".ph-part").forEach(x => x.disabled = true);
