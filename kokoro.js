@@ -105,8 +105,9 @@
      so on an iPhone they are read by the hero too, not by the phone's own voice. texts.json = { keys: [sentence], h: { hero: [[offset, length], …] } };
      tx-<hero>.mp3 = all that hero's sentences one after another (each slice is a whole mp3). */
   /* 12-22: second pack = everything the lessons say (unit words, phrases, slang, grammar examples), because on an iPhone only recordings
-     sound in the hero's voice. lx.json = { keys, files: { hero: [file names] }, h: { hero: [[file, offset, length], …] } }, one file per level group. */
-  const PK = [{ j: "texts.json", key: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), d: null, p: null }], txBuf = {};
+     sound in the hero's voice. lx.json = { keys, files: { hero: [file names] }, h: { hero: [[file, offset, length], …] } }, one file per level group.
+     gx.json (12-22) = the same for everything outside lessons (word bank, city, cases, scenes, questions). */
+  const PK = [{ j: "texts.json", key: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), d: null, p: null }, { j: "gx.json", key: new Map(), d: null, p: null }], txBuf = {};
   let TX = null; // texts pack (kept for txPre)
   const txSents = t => (String(t).match(/[^.!?…]+[.!?…]+["”’']?|\S[^.!?…]*$/g) || []).map(s => s.trim()).filter(Boolean);
   const loadPk = P => P.p || (P.p = getJ(P.j).then(j => { P.d = j; if (j) j.keys.forEach((x, i) => P.key.set(x, i)); if (P === PK[0]) TX = j; return j; }));
