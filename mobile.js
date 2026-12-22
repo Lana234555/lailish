@@ -1086,10 +1086,15 @@
       <div class="mn-g"><button data-g="f" aria-pressed="true">Вона: «готова»</button><button data-g="m" aria-pressed="false">Він: «готовий»</button></div>
       <button class="mh-btn3d" data-ok>Далі</button></div>`;
     document.body.appendChild(ov); let g = "f";
-    ov.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { g = b.dataset.g; ov.querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
-      if (e.target.closest("[data-ok]")) { const n = ov.querySelector("#mnIn").value.trim().slice(0, 24); if (!n) { ov.querySelector("#mnIn").focus(); return; }
-        const s = S(); s.profile = s.profile || {}; s.profile.name = n; s.profile.g = g; try { A.persist && A.persist(); } catch (x) {}
-        ov.remove(); try { A.render && A.render(); } catch (x) {} setTimeout(then, 500); } });
+    let done = false;
+    const act = e => { const b = e.target.closest("[data-g]"); if (b) { g = b.dataset.g; ov.querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+      if (e.target.closest("[data-ok]")) { if (done) return; const n = ov.querySelector("#mnIn").value.trim().slice(0, 24); if (!n) { ov.querySelector("#mnIn").focus(); return; }
+        done = true; const s = S(); s.profile = s.profile || {}; s.profile.name = n; s.profile.g = g; try { A.persist && A.persist(); } catch (x) {}
+        try { document.activeElement && document.activeElement.blur(); } catch (x) {} ov.remove(); try { A.render && A.render(); } catch (x) {} setTimeout(then, 500); } };
+    // act on pointerdown: when the keyboard closes the card moves, so a later click can land on the backdrop (seen on github.io 12-22)
+    ov.addEventListener("pointerdown", e => { if (e.target.closest("[data-ok], [data-g]")) { e.preventDefault(); act(e); } });
+    ov.addEventListener("click", act);
+    ov.querySelector("#mnIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); act({ target: ov.querySelector("[data-ok]") }); } });
   }
   if (phone() && freshUser()) { lss("lana-onb", "1"); /* stop the desktop tour in onboard.js */
     setTimeout(() => { if (location.hash && location.hash !== "#home") return; askName(() => ptour(0)); }, 1700); }
