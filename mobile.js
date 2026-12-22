@@ -1112,6 +1112,11 @@
     ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, stop, { passive: false }));
     document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1 && !(e.target.closest && e.target.closest("#city"))) e.preventDefault(); }, { passive: false });
   })();
+  /* «Збережи прогрес · Увійти» (sync.js #sbNudge) was a fixed pill over the bottom of Home and covered «Почати» (daily test 12-22).
+     On the phone it now sits in the page flow, centred just above the «Головне»/plan blocks, so it never covers anything. */
+  (() => { const place = () => { const el = document.getElementById("sbNudge"); if (!el || !phone() || el.dataset.inflow) return; const body = document.querySelector("#mHome .mh-body"); if (!body) return;
+      el.dataset.inflow = 1; for (const [k, v] of [["position", "relative"], ["left", "auto"], ["bottom", "auto"], ["transform", "none"], ["z-index", "2"], ["margin", "0 auto 16px"]]) el.style.setProperty(k, v, "important"); body.before(el); };
+    new MutationObserver(place).observe(document.body, { childList: true }); })();
   A.MOBILE = { open, phone };
   if (/^#(me|all|learn|practice)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();
