@@ -275,11 +275,12 @@
   async function greet(g, then) { const gw = document.querySelector("#lsn .ls-who.gst"); if (gw) gw.classList.add("talk");
     try { if (!(window.isMuted && window.isMuted()) && window.sayOne) await window.sayOne(g.en, guestVoice(), 1, true, guestHero()); } catch (e) {}
     if (gw) gw.classList.remove("talk"); if (L && L.guest === g) { if (gw && gw.isConnected && L.askB) gw.outerHTML = bubble(L.askB[0], L.askB[1]); lead(then); } }
-  function open(id) {
-    const f = A.findUnit(id); if (!f) return;
+  function open(id, opt) {
+    const f = A.findUnit(id); if (!f) return; opt = opt || {};
+    { const run = runOf(id); if (run && !opt.go && !opt.steps) { chooser(run, f.unit.title, () => open(id, { steps: run.steps }), () => open(id, { go: 1 })); return; } }
     if (!(window.GRAM_MAX && window.MEANINGS) && !open.w) { open.w = 1; const t = setTimeout(() => { open.w = 0; open(id); }, 2500); gmLoad().then(() => { clearTimeout(t); if (open.w) { open.w = 0; open(id); } }); return; }
-    const steps = build(f.unit); if (!steps.length) { A.go("u-" + id); return; } gmPracUsed(steps);
-    L = { f, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: f.idx + 3 };
+    const steps = opt.steps ? JSON.parse(JSON.stringify(opt.steps)) : build(f.unit); if (!steps.length) { A.go("u-" + id); return; } if (!opt.steps) gmPracUsed(steps);
+    L = { f, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: f.idx + 3, log: [], logged: {} };
     let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
     o.style.setProperty("--lc", LVC[f.level.id] || "#a78bfa"); o.style.setProperty("--li", LVI[f.level.id] || "#fff");
     document.body.classList.add("lsn-open"); o.className = "on";
@@ -298,13 +299,14 @@
       { const lt = laterStep(); if (lt) steps.splice(Math.min(1, steps.length), 0, lt); }
     }
     const lvl = cfg.lvl || "A1", fake = { level: { id: lvl, units: [] }, unit: { id: "" }, idx: 0 };
-    L = { f: fake, cfg, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: cfg.seed || 5, guest: cfg.guest || null };
+    L = { f: fake, cfg, steps, queue: steps.map((s, i) => i), i: 0, first: {}, solved: {}, right: 0, combo: 0, t0: Date.now(), seed: cfg.seed || 5, guest: cfg.guest || null, log: [], logged: {} };
     let o = document.getElementById("lsn"); if (!o) { o = document.createElement("div"); o.id = "lsn"; document.body.appendChild(o); bind(o); }
     o.style.setProperty("--lc", cfg.col || LVC[lvl] || "#a78bfa"); o.style.setProperty("--li", LVI[lvl] || "#fff");
     document.body.classList.add("lsn-open"); o.className = "on"; draw();
   }
   function finishSet() {
     const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
+    if (c.rid) saveRun(c.rid, c.title, Math.round(r / n * 100), c.lvl);
     try { A.persist(); A.refreshChrome(); } catch (e) {}
     SND.done(); const ok = !out.redo && (s == null ? r >= Math.ceil(n * .6) : s >= 1), nx = c.next && c.next(), tr = out.redo ? 0 : tierOf(r / n, s);
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
@@ -312,7 +314,7 @@
       ${s != null ? `<div class="ls-stars" data-raw-emoji role="img" aria-label="${s} з 3 зірок">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">${STAR(k < s)}</i>`).join("")}</div>` : ""}
       <div class="ls-sign">${esc(out.msg || (ok ? "Вікно засвічено!" : "Майже вийшло"))}</div><p class="ls-endp">${esc(c.title || "")}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${r}/${n}</b><span>правильно</span></div><div style="--c:#facc15"><b>+${out.earn != null ? out.earn : r}</b><span>монет</span></div><div style="--c:#f472b6"><b>${s != null ? s + "★" : "✓"}</b><span>${s != null ? "зірок" : "зараховано"}</span></div></div>
-      <div class="ls-endb">${(L.cardHist || []).length && L.steps.every(x => x.k === "card") ? `<button class="ls-ghost" data-lundo><span>↶ Повернути останню</span></button>` : ""}${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button><button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
+      <div class="ls-endb">${(L.cardHist || []).length && L.steps.every(x => x.k === "card") ? `<button class="ls-ghost" data-lundo><span>↶ Повернути останню</span></button>` : ""}${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button>${L.log && L.log.length ? `<button class="ls-ghost" data-lrev><span>📋 Переглянути відповіді</span></button>` : ""}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
     L.nx = nx; { const ch = L.cheer; setTimeout(() => leadLi(ch), 450); }
   }
   function close() { const hs = document.querySelector("body > .ls-hsheet"); if (hs) hs.remove(); const o = document.getElementById("lsn"); if (o) o.className = ""; document.body.classList.remove("lsn-open"); L = null; try { const v = (A.route() || {}).view; if (v !== "play" && v !== "home") A.render(); } catch (e) {} }
@@ -437,7 +439,8 @@
       const h = t.closest("[data-say]"); if (h) { say(h.dataset.say); h.classList.add("pulse"); setTimeout(() => h.classList.remove("pulse"), 900); return; }
       if (t.closest("[data-lnext]")) { next(); return; }
       if (t.closest("[data-lfin]")) { const lv = L && L.f.level.id; close(); if (lv && (A.route() || {}).view !== lv) A.go(lv); return; }
-      if (t.closest("[data-lredo]")) { open(L.f.unit.id); return; }
+      if (t.closest("[data-lredo]")) { open(L.f.unit.id, { go: 1 }); return; }
+      if (t.closest("[data-lrev]")) { const k = L.cfg ? L.cfg.rid : L.f.unit.id; showReview(runOf(k) || (L.log && { at: Date.now(), p: 0, t: "", log: L.log })); return; }
       if (t.closest("[data-lagain]")) { const c = L.cfg; openSet(Object.assign({}, c, { items: c.again ? c.again() : c.items })); return; }
       if (t.closest(".ls-end [data-lundo]")) { cardUndo(); return; }
       if (t.closest("[data-lnextset]")) { const nx = L && L.nx; if (nx) nx.go(); return; }
@@ -504,6 +507,7 @@
     o.querySelector(".ls-lamps").innerHTML = lamps(); if (ok) { const lm = o.querySelectorAll(".ls-lamps .lm")[qi]; if (lm) lm.classList.add("lmx"); }
     const cb = o.querySelector(".ls-combo"); cb.textContent = "×" + L.combo; cb.classList.toggle("on", L.combo >= 3);
     const right = s.k === "gap" ? s.say : s.k === "match" ? "" : s.k === "type" ? s.say : s.a;
+    if (L.log && !L.logged[qi] && !s.intro) { L.logged[qi] = 1; try { L.log.push({ q: qText(s), me: myAns(s), r: right || "", ok: !!ok }); } catch (e) {} }
     const [en, uk] = ok ? (L.combo >= 3 ? [`${L.combo} in a row!`, `${L.combo} поспіль!`] : pick(HAPPY)) : matchDone ? ["Pairs found!", "Пари знайдено, одну переплутала"] : pick(OOPS);
     const who = o.querySelector(".ls-who:not(.gst)") || o.querySelector(".ls-who.gst"); o.querySelectorAll(".ls-who.gst").forEach(x => { if (x !== who) x.remove(); }); if (who) who.outerHTML = bubble(en, uk, ok ? "good" : "bad"); // Lana 12-18: one character bubble, never two in a row
     if (ok) { (L.combo >= 3 && L.combo % 3 === 0 ? SND.combo : SND.ok)(); setTimeout(() => say(s.k !== "match" && s.say ? s.say : en), 200); }
@@ -540,6 +544,26 @@
     SND.tap(); const o = document.getElementById("lsn"); if (o) o.className = "on"; draw();
   }
   // Lana 12-17: a cute «task complete» moment: her character dances and cheers, confetti in bright colours
+  /* Lana 12-22: «після кожного уроку я хочу переглянути відповіді» + a past lesson reopens as the SAME lesson.
+     S.runs[key] = {at, p, t (title), log:[{q, me, r, ok}], steps (the exact steps), lvl}; key = unit id (lesson) or task id (street task). Max 40 kept. */
+  function qText(s) { if (s.k === "word") return s.en; if (s.k === "wordrev" || (s.k === "type" && s.w)) return s.uk; if (s.k === "type" && s.g) return s.q; if (s.k === "type") return "🎧 Послухай і напиши"; if (s.k === "order") return s.tr ? s.tr : s.hear ? "🎧 Послухай і склади речення" : (s.h || "Склади речення"); if (s.k === "speak") return "🎤 " + s.say; if (s.k === "match") return "Знайди пари"; return s.q || s.h || ""; }
+  function myAns(s) { const o = document.getElementById("lsn"); if (s.k === "word" || s.k === "wordrev" || s.k === "choice") return L.sel != null ? String(s.o[L.sel]) : ""; if (s.k === "type") { const i = o && o.querySelector(".ls-type"); return i ? i.value.trim() : ""; } if (s.k === "speak") { const i = o && o.querySelector(".ls-sptype"); return L.heard || (i ? i.value : ""); } if (s.k === "order") return (L.line || []).map(j => s.tiles[j]).join(" "); if (s.k === "gap") return (L.fill || []).map(j => j == null ? "…" : s.bank[j]).join(" / "); return ""; }
+  function saveRun(key, title, p, lvl) { if (!key || !L || !L.log || !L.log.length) return; try { const R = S().runs = S().runs || {}; const steps = JSON.parse(JSON.stringify(L.steps.filter(x => !x.later))); R[key] = { at: Date.now(), p, t: title, log: L.log.slice(0, 60), steps, lvl };
+    const ks = Object.keys(R); if (ks.length > 40) ks.sort((a, b) => R[a].at - R[b].at).slice(0, ks.length - 40).forEach(k => delete R[k]); A.persist(); } catch (e) {} }
+  const runOf = key => ((S().runs || {})[key]) || null;
+  function reviewHtml(run) { const d = new Date(run.at), when = d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
+    const bad = run.log.filter(x => !x.ok).length;
+    return `<div class="ls-rv" role="dialog" aria-label="Мої відповіді"><div class="ls-rvc"><div class="ls-rvh"><div><b>Мої відповіді</b><small>${esc(run.t || "")} · ${when} · ${run.p}%</small></div><button class="ls-x" data-rvx aria-label="Закрити">✕</button></div>
+      <div class="ls-rvs"><span class="ok">✓ ${run.log.length - bad}</span><span class="no">✗ ${bad}</span></div>
+      <div class="ls-rvl">${run.log.map((x, i) => `<div class="ls-rvr ${x.ok ? "ok" : "no"}"><i>${x.ok ? "✓" : "✗"}</i><div><p><small>${i + 1}.</small> ${esc(x.q)}</p>${x.ok ? `<span class="me">${esc(x.me || x.r)}</span>` : `<span class="me">Твоя відповідь: <s>${esc(x.me || "—")}</s></span><span class="rt">Правильно: <b>${esc(x.r)}</b></span>`}</div></div>`).join("")}</div></div></div>`; }
+  function showReview(run) { if (!run) return; let h = document.querySelector("body > .ls-rvh0"); if (h) h.remove(); h = document.createElement("div"); h.className = "ls-rvh0"; h.innerHTML = reviewHtml(run); document.body.appendChild(h);
+    h.addEventListener("click", e => { if (e.target.closest("[data-rvx]") || e.target === h.firstElementChild) h.remove(); }); }
+  // a past lesson or task: choose to see the answers, replay the SAME one, or get a new one
+  function chooser(run, title, same, fresh) { let h = document.querySelector("body > .ls-rvh0"); if (h) h.remove(); h = document.createElement("div"); h.className = "ls-rvh0";
+    h.innerHTML = `<div class="ls-rv"><div class="ls-rvc ls-ch"><div class="ls-rvh"><div><b>${esc(title)}</b><small>Ти вже проходила: ${run.p}%</small></div><button class="ls-x" data-rvx aria-label="Закрити">✕</button></div>
+      <button class="ls-check" data-chs="rev"><span>📋 Переглянути відповіді</span></button><button class="ls-ghost" data-chs="same"><span>↻ Пройти той самий ще раз</span></button><button class="ls-ghost" data-chs="new"><span>✨ Нові питання з цієї теми</span></button></div></div>`;
+    document.body.appendChild(h);
+    h.addEventListener("click", e => { const b = e.target.closest("[data-chs]"); if (e.target.closest("[data-rvx]") || e.target === h.firstElementChild) { h.remove(); return; } if (!b) return; const k = b.dataset.chs; if (k === "rev") { h.innerHTML = reviewHtml(run); return; } h.remove(); (k === "same" ? same : fresh)(); }); }
   function party(t) { if (t === true) t = 3; else if (t === false) t = 0; const ok = t >= 2; const [en, uk] = t === 2 ? pick([["Good job! Just a few slips.", "Добре! Лише кілька помилок."], ["Nice work! Almost perfect.", "Гарно! Майже ідеально."]]) : t === 1 ? pick([["Done, but let's practise a bit more.", "Пройдено, але варто ще потренуватися."], ["You passed! Try again for more stars.", "Зараховано! Спробуй ще раз, щоб отримати більше зірок."]]) : t >= 3 ? pick([["Task complete! You're amazing, Lana!", "Завдання виконано! Ти неймовірна, Лано!"], ["Woohoo! Another one done!", "Ура! Ще одне готово!"], ["You did it! I'm so proud of you!", "Ти зробила це! Я так тобою пишаюся!"]]) : ["Good try! We'll get it next time!", "Гарна спроба! Наступного разу вийде!"];
     if (L) L.cheer = en;
     return `<div class="ls-party${ok ? " on" : ""}">${ok ? Array.from({ length: t >= 3 ? 26 : 10 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * .12}s;--r:${(k * 67) % 360}deg;--c:${["#5eead4", "#f472b6", "#facc15", "#a78bfa", "#60a5fa"][k % 5]}">${["★", "♥", "●", "▲", "✦"][k % 5]}</i>`).join("") : ""}</div>
@@ -565,7 +589,7 @@
   function finish() {
     const o = document.getElementById("lsn"), n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, p = Math.round(L.right / n * 100), id = L.f.unit.id, U = S().units[id] = S().units[id] || {}, was = done(id);
     const sec = Math.round((Date.now() - L.t0) / 1000), mm = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
-    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n }; S().lsHard = p; try { if (U.best >= 70) syncLit(L.f.level.id); } catch (e) {}
+    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n }; S().lsHard = p; saveRun(id, L.f.unit.title, p, L.f.level.id); try { if (U.best >= 70) syncLit(L.f.level.id); } catch (e) {}
     if (p >= 70) { const d = A.today(); S().days[d] = S().days[d] || {}; S().days[d].lesson = 1; }
     try { A.bump("test"); A.bump("ex"); if (A.ANALYSIS) A.ANALYSIS.skill("grammar", L.right, n); } catch (e) {}
     A.persist(); try { A.refreshChrome(); } catch (e) {}
@@ -574,7 +598,7 @@
       <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm${p >= 80 ? " dance" : ""}">${liPic(tierOf(p / 100))}</div></div>${party(tierOf(p / 100))}
       <div class="ls-sign">${pass ? "Будинок засвічено!" : "Ще кілька вікон"}</div><p class="ls-endp">${pass ? (was ? "Ти пройшла тему ще раз, і вона краще запам'яталась." : "Тема зарахована в прогрес курсу. На вулиці стало світліше.") : "Щоб засвітити будинок, потрібно 70% правильних відповідей з першої спроби."}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${p}%</b><span>з першої спроби</span></div><div style="--c:#facc15"><b>${L.right}/${n}</b><span>вікон світиться</span></div><div style="--c:#f472b6"><b>${mm}</b><span>час</span></div></div>
-      <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
+      <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}${L.log && L.log.length ? `<button class="ls-ghost" data-lrev><span>📋 Переглянути відповіді</span></button>` : ""}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
     { const ch = L.cheer; setTimeout(() => leadLi(ch), 500); }
   }
 
@@ -600,8 +624,8 @@
       if (w && other.length === 2) add.push({ q: p.replace(new RegExp("\\b" + w + "\\b"), "___"), o: [w, ...other], a: 0, h: `📖 Прочитай з тексту «${(unit.text || {}).title || unit.title}» і встав слово`, say: p }); }
     add.forEach((x, j) => out.splice(Math.min(1 + j * 2, out.length), 0, ...(Array.isArray(x) ? x : [x]))); return out;
   }
-  function playTask(t, lvl) {
-    if (!GX()) return; if (!tOpen(t)) { { const c = curN(lvlOf(t)); A.toast(`Спершу пройди завдання ${c}. Після нього відкриється наступне 🔓`); const w = document.querySelector(`#view .lp-w.now`); if (w) { w.scrollIntoView({ block: "center", behavior: "smooth" }); } }; return; }
+  function playTask(t, lvl, opt) {
+    if (!GX()) return; opt = opt || {}; if (!tOpen(t)) { { const c = curN(lvlOf(t)); A.toast(`Спершу пройди завдання ${c}. Після нього відкриється наступне 🔓`); const w = document.querySelector(`#view .lp-w.now`); if (w) { w.scrollIntoView({ block: "center", behavior: "smooth" }); } }; return; }
     // Lana 12-21 «Перевір все, де є такі провтики»: a grammar task of a topic whose rules she hasn't met starts with those rules (they join the 8 meetings)
     const pre = (() => { try { if (!t.unit || gmMet(t.unit.id) || !/^(gram|gap|ord|d-)/.test(t.key || "") || !gmOf(t.unit.id)) return []; const R = gmOf(t.unit.id), its0 = JSON.stringify(t.items ? t.items() : []).toLowerCase(), wd = x => (String(x).toLowerCase().match(/[a-z']{2,}/g) || []), tw = new Set(wd(its0)), STOP = new Set(["the", "and", "you", "are", "is", "a", "to", "it", "in", "of", "on", "at", "do", "be"]);
       const sc = k => { const [tt, , ex, items] = R[k]; return [...new Set(wd(tt + " " + (ex || []).join(" ") + " " + (items || []).map(i => i[1]).join(" ")))].filter(w => !STOP.has(w) && tw.has(w)).length; }; // rules that match this task's sentences
@@ -609,7 +633,9 @@
     // Lana 12-22 «уроки мають починатися з нових слів»: words of this topic used in the task that she never met come first as cards
     const nw = (() => { try { if (!t.unit) return []; const its0 = JSON.stringify(t.items ? t.items() : []).toLowerCase(); return (t.unit.vocab || []).map(v => v.split("|")).filter(v => v[0] && v[1]).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/\s+[—\/]\s+/)[0].trim()]).filter(([en]) => !(wlKey(en) in WL()) && its0.includes(en.toLowerCase().replace(/\s*\([^)]*\)/g, ""))).slice(0, 6).map(([en, uk]) => ({ raw: { k: "card", intro: 1, en, uk, say: en, sec: "words" } })); } catch (e) { return []; } })();
     const its = () => [...nw.filter(x => !(wlKey(x.raw.en) in WL())), ...pre, ...mixIn(lvl, t.unit, t.items(), t.n)];
-    openSet({ lvl, mix: true, unit: t.unit, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
+    const run = runOf(t.id), title = `Завдання ${t.n} · ${t.kind}: ${t.title}`;
+    if (run && !opt.go && !opt.same) { chooser(run, title, () => playTask(t, lvl, { same: 1 }), () => playTask(t, lvl, { go: 1 })); return; }
+    openSet({ lvl, mix: !opt.same, unit: t.unit, title, rid: t.id, ask: t.kind, items: opt.same && run ? run.steps.map(raw => ({ raw })) : its(), again: its, seed: t.n,
       done: (r, n) => { const pc = Math.round(r / (n || 1) * 100), TP = S().tpct = S().tpct || {}; TP[t.id] = Math.max(TP[t.id] || 0, pc); const out = GX().finishTask(t.id, r, n) || {};
         if (tStars(t) < 1) { out.redo = 1; out.msg = `Завдання ${t.n} ще не зараховано: потрібно 70% і більше. Спробуй ще раз!`; } try { A.persist(); } catch (e) {} return out; },
       next: () => { const nt = allTasks(lvl).find(x => x.n === t.n + 1); return nt && tOpen(nt) ? { label: `Далі: завдання ${nt.n} · ${nt.kind}`, go: () => playTask(nt, lvl) } : null; } });
@@ -845,6 +871,19 @@
   .ls-rhint summary::-webkit-details-marker { display: none; }
   #lsn .ls-rhint p { margin: 8px 0 6px; font-size: 15px; color: rgba(255,255,255,.9); opacity: 1; }
   .ls-rhint .ls-rl { margin-top: 4px; opacity: .9; }
+  .ls-rvh0 { position: fixed; inset: 0; z-index: 2147483400; }
+  .ls-rv { position: absolute; inset: 0; background: rgba(8,6,20,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  @media (min-width: 721px) { .ls-rv { align-items: center; } }
+  .ls-rvc { width: min(560px, 100%); max-height: min(86vh, 760px); display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: rgba(24,21,46,.92); border: 1px solid rgba(255,255,255,.18); color: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .ls-rvc.ls-ch .ls-check, .ls-rvc.ls-ch .ls-ghost { width: 100%; }
+  .ls-rvh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .ls-rvh b { display: block; font: 700 18px/1.3 inherit; } .ls-rvh small { display: block; margin-top: 2px; font-size: 13px; color: rgba(255,255,255,.6); }
+  .ls-rvh .ls-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font-size: 16px; }
+  .ls-rvs { display: flex; gap: 8px; } .ls-rvs span { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; } .ls-rvs .ok { background: rgba(20,240,192,.14); color: #5eead4; } .ls-rvs .no { background: rgba(251,146,60,.14); color: #fdba74; }
+  .ls-rvl { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; -webkit-overflow-scrolling: touch; }
+  .ls-rvr { display: flex; gap: 12px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); } .ls-rvr.no { border-color: rgba(251,146,60,.35); }
+  .ls-rvr > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 14px; background: rgba(20,240,192,.18); color: #5eead4; } .ls-rvr.no > i { background: rgba(251,146,60,.18); color: #fdba74; }
+  .ls-rvr p { margin: 0 0 4px; font-size: 15px; line-height: 1.35; } .ls-rvr p small { color: rgba(255,255,255,.5); }
+  .ls-rvr span { display: block; font-size: 14px; line-height: 1.35; color: rgba(255,255,255,.75); } .ls-rvr s { color: #fdba74; } .ls-rvr .rt b { color: #5eead4; }
   .ls-hint { margin-top: 10px; font: 600 20px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: rgba(255,255,255,.7); text-align: center; }
   .ls-xn { display: block; margin-top: 8px; font-size: 13px; color: rgba(255,255,255,.6); text-align: center; }
   .ls-type:focus { border-color: rgba(94,234,212,.6); } .ls-type.ok { border-color: #5eead4; box-shadow: 0 0 16px rgba(94,234,212,.3); } .ls-type.no { border-color: #fb923c; }

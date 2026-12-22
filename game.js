@@ -415,7 +415,7 @@
   function unitItems(u) { const items = [...(u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] }))]; for (const x of u.ex || []) if (x.t === "choice") for (const [q, o, a] of x.items) if (q) items.push({ q, o, a }); return shuffle(items).slice(0, 5); }
   function finishUnit(q, u, r, n) {
     const stars = r === n ? 3 : r >= n - 1 ? 2 : r >= Math.ceil(n * .6) ? 1 : 0, g = st(), was = g.stars[u.id] || 0;
-    if (stars > was) g.stars[u.id] = stars; const S = A.S; if (u.key === "gram" && u.unit) { const k = u.unit.id; S.units[k] = S.units[k] || {}; S.units[k].best = Math.max(S.units[k].best || 0, Math.round(r / n * 100)); }
+    if (stars > was) g.stars[u.id] = stars; const S = A.S; /* Lana 12-22 «рахує те що ми не проходили»: a grammar task no longer marks the whole topic lesson as passed (only the lesson itself does) */
     for (const k in trails) delete trails[k]; if (stars && !was) { const qs = quests.filter(o => o.kind === "unit" && o.lvl === q.lvl); if (qs.every(qDone)) { g.coins += 100; setTimeout(() => toast(`Рівень ${q.lvl} пройдено! +100 🪙`), 600); } }
     bump("test"); const earn = r * 1 + (stars > was ? (stars - was) * 4 : 0); g.coins += earn;
     const AN = A.ANALYSIS, SK = { voc: "vocab", voc2: "vocab", rev: "vocab", match: "vocab", gram: "grammar", gap: "grammar", ord: "write" }; if (/^d-/.test(u.key || "")) Object.assign(SK, { [u.key]: /tr|mean/.test(u.key) ? "read" : /ord/.test(u.key) ? "write" : "grammar" }); let tip = "";

@@ -641,3 +641,42 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   run(); const mo = new MutationObserver(run); ["nav", "view"].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true }); });
   addEventListener("hashchange", () => setTimeout(run, 50));
 })();
+
+/* Lana 12-22: «Уроки» in the menu. The middle button of the phone bar no longer opens «Усі сторінки» (the same tabs again; all pages
+   stay one tap away through the logo in every page header) — it is now a bright «Уроки» button that opens the lessons path (#levels).
+   Desktop: a matching bright «Уроки» button right after «Головна». */
+(function lessonsInMenu() {
+  const A = window.APP; if (!A) return setTimeout(lessonsInMenu, 300);
+  const PLAY = `<svg class="mb-les" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.4 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z"/></svg>`;
+  const css = document.createElement("style"); css.textContent = `
+  html #mBar .mb-logo.mb-lesson { width: 58px !important; height: 58px !important; margin-top: -18px !important; border-radius: 50% !important; color: #fff !important;
+    background: linear-gradient(140deg, #fbbf24, #fb7185 55%, #a78bfa) !important; box-shadow: 0 8px 22px rgba(251,113,133,.5), 0 0 0 4px rgba(255,255,255,.14) !important; animation: mbLes 2.6s ease-in-out infinite; }
+  html #mBar .mb-logo.mb-lesson .mb-all, html #mBar .mb-logo.mb-lesson i { display: none !important; }
+  html #mBar .mb-logo.mb-lesson .mb-les { display: block; width: 26px !important; height: 26px !important; margin-left: 2px; }
+  html #mBar .mb-logo.mb-lesson[aria-current="true"] { box-shadow: 0 8px 26px rgba(251,113,133,.75), 0 0 0 4px rgba(255,255,255,.32) !important; }
+  @keyframes mbLes { 50% { box-shadow: 0 8px 30px rgba(251,113,133,.8), 0 0 0 7px rgba(255,255,255,.08); } }
+  @media (prefers-reduced-motion: reduce) { html #mBar .mb-logo.mb-lesson { animation: none; } }
+  #nav .nav-les { background: linear-gradient(120deg, #fbbf24, #fb7185) !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 6px 18px rgba(251,113,133,.4) !important; }
+  #nav .nav-les svg { color: #fff !important; }
+  #nav .nav-les[aria-current="true"] { box-shadow: 0 0 0 2px rgba(255,255,255,.75), 0 6px 18px rgba(251,113,133,.5) !important; }`;
+  document.head.appendChild(css);
+  const myLv = () => { try { return (A.gLevel && A.gLevel()) || "A1"; } catch (e) { return "A1"; } };
+  const goLes = () => A.go(myLv()); // the lessons street of her level (crystal path), not the level list
+  document.addEventListener("click", e => { const b = e.target.closest("#nav .nav-les"); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); goLes(); }, true);
+  const isLes = () => { try { const k = A.NAV && A.NAV.routeKey ? A.NAV.routeKey() : ""; const v = (A.route && A.route().view) || ""; return k === "levels" || v === "levels" || v === "unit" || v === "level" || (A.C && A.C.levels.some(l => l.id === v)) || /^u-/.test(v); } catch (e) { return false; } };
+  // phone: take the middle button before the old «all pages» handler (window capture runs before document capture)
+  window.addEventListener("click", e => { const lg = e.target.closest("#mBar .mb-logo"); if (!lg) return; e.preventDefault(); e.stopImmediatePropagation(); const sh = document.getElementById("mSheet"); if (sh) sh.classList.remove("on"); goLes(); }, true);
+  const fix = () => {
+    const bar = document.getElementById("mBar"), lg = bar && bar.querySelector(".mb-logo");
+    if (lg) { if (!lg.classList.contains("mb-lesson")) { lg.classList.add("mb-lesson"); lg.insertAdjacentHTML("beforeend", PLAY); lg.setAttribute("aria-label", "Уроки"); lg.title = "Уроки"; lg.removeAttribute("aria-expanded"); }
+      const on = isLes(); if ((lg.getAttribute("aria-current") === "true") !== on) lg.setAttribute("aria-current", on ? "true" : "false");
+      if (on) bar.querySelectorAll("button[data-m]:not(.mb-logo)").forEach(b => b.getAttribute("aria-current") === "true" && b.setAttribute("aria-current", "false")); }
+    const nav = document.getElementById("nav");
+    if (nav) { let b = nav.querySelector(".nav-les"); const home = nav.querySelector('[data-go="home"]');
+      if (!b && home) { b = document.createElement("button"); b.className = "nav-les"; b.dataset.go = "levels"; b.innerHTML = PLAY.replace('class="mb-les"', 'class="nav-i dk-i"') + "Уроки"; home.after(b);
+        if (!nav.dataset.lesObs) { nav.dataset.lesObs = 1; new MutationObserver(() => setTimeout(fix, 0)).observe(nav, { childList: true }); } }
+      if (b) { const on = isLes(); b.setAttribute("aria-current", on ? "true" : "false"); if (on) nav.querySelectorAll('button[aria-current="true"]:not(.nav-les)').forEach(x => x.setAttribute("aria-current", "false")); } }
+  };
+  addEventListener("hashchange", () => { setTimeout(fix, 0); setTimeout(fix, 400); }); setTimeout(fix, 300); setTimeout(fix, 1500);
+  (function obsBar() { const bar = document.getElementById("mBar"); if (!bar) return setTimeout(obsBar, 400); let q = 0; new MutationObserver(() => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; fix(); }); }).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-current"] }); })();
+})();
