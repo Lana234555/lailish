@@ -96,10 +96,32 @@
         sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000 / Math.min(1, rate)); } catch (e) { res(false); }
     });
   }
+  /* Lana 12-21: the reading texts (68 texts, stories, game worlds) are pre-recorded sentence by sentence in every hero's voice,
+     so on an iPhone they are read by the hero too, not by the phone's own voice. texts.json = { keys: [sentence], h: { hero: [[offset, length], …] } };
+     tx-<hero>.mp3 = all that hero's sentences one after another (each slice is a whole mp3). */
+  let TX = null, txP = null; const txBuf = {}, txKey = new Map();
+  const txSents = t => (String(t).match(/[^.!?…]+[.!?…]+["”’']?|\S[^.!?…]*$/g) || []).map(s => s.trim()).filter(Boolean);
+  const loadTx = () => txP || (txP = getJ("texts.json").then(j => { TX = j; if (j) j.keys.forEach((x, i) => txKey.set(x, i)); return j; }));
+  const txHero = h => (!TX ? null : TX.h[h] ? h : TX.h.li ? "li" : Object.keys(TX.h)[0] || null); // only some heroes may ship (Claude artifact size cap): fall back to Li, then any recorded hero
+  const txFile = h => txBuf[h] || (txBuf[h] = cfetch(base + "tx-" + h + ".mp3").then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
+  async function txLine(text, hero, rate) {
+    if (!TX) { await Promise.race([loadTx(), new Promise(r => setTimeout(r, 1500))]); if (!TX) return false; }
+    const h = txHero(hero), idx = txSents(text).map(s => txKey.get(norm(s)));
+    if (!h || !idx.length || idx.some(i => i === undefined)) return false;
+    const my = ++gen; stopSrc();
+    let slow = setTimeout(() => { try { typeof toast === "function" && toast("Завантажую голос героя для текстів…"); } catch (e) {} }, 1200);
+    const buf = await txFile(h); clearTimeout(slow); if (!buf || my !== gen) return false;
+    for (const i of idx) { const [o, n] = TX.h[h][i]; const u = URL.createObjectURL(new Blob([buf.slice(o, o + n)], { type: "audio/mpeg" }));
+      const ok = await playUrl(u, my, rate); URL.revokeObjectURL(u); if (!ok || my !== gen) return ok; }
+    return true;
+  }
+  // opening the reading pages starts loading the chosen hero's text voice
+  const txPre = () => { if (/^#(reading|xv|practice)/.test(location.hash) || document.querySelector(".rd-play")) loadTx().then(j => { if (j) { let id = ""; try { id = String(window.APP && APP.MASCOT && APP.MASCOT.id() || "").replace(/^3d-/, ""); } catch (e) {} const th = txHero(id); th && txFile(th); } }); };
+  addEventListener("hashchange", () => setTimeout(txPre, 300)); setTimeout(txPre, 4000);
   // a recorded line of this hero → true when it played
   async function line(text, hero, rate = 1) {
-    hero = heroOf(hero); if (!LINES) { await Promise.race([loadLines(), new Promise(r => setTimeout(r, 150))]); if (!LINES) return false; }
-    const b = LINES[hero] && LINES[hero][norm(text)]; if (!b) return false;
+    hero = heroOf(hero); if (!LINES) { await Promise.race([loadLines(), new Promise(r => setTimeout(r, 150))]); if (!LINES) return txLine(text, hero, rate); }
+    const b = LINES[hero] && LINES[hero][norm(text)]; if (!b) return txLine(text, hero, rate);
     const my = ++gen; stopSrc(); return playUrl("data:audio/mpeg;base64," + b, my, rate);
   }
   // Ukrainian phrases recorded with the natural Ukrainian voices (HolosTTS; f = female, m = male hero)

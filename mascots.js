@@ -193,14 +193,18 @@
   const rankNeed = id => { const t = TIER[id]; return typeof t === "number" && A.ECON ? A.ECON.locked(t) : null; };
   const gst = () => { const S = A.S; S.game = S.game || { coins: 0, stars: {}, seen: {}, pos: null, gifts: {} }; S.game.owned = S.game.owned || {}; S.game.stars = S.game.stars || {}; return S.game; };
   const starsN = () => Object.values(gst().stars).reduce((a, b) => a + (+b || 0), 0);
-  const isOpen = id => { const t = TIER[id] || 0; return !t || (typeof t === "number" ? !!gst().owned["m:" + id] : starsN() >= t.s); };
+  /* Lana 12-22: live heroes are BOUGHT for stars (not opened just by having enough): buying spends stars from the balance
+     (S.game.starSpent); the rank still counts every star ever earned. A hero already chosen before this stays hers. */
+  const starBal = () => Math.max(0, starsN() - (+gst().starSpent || 0));
+  const isOpen = id => { const t = TIER[id] || 0; return !t || !!gst().owned["m:" + id]; };
   EXTRA.mascot = host => {
-    const cur = getId(), g = gst(), sN = starsN();
-    const groups = [["🆓 Безкоштовні", "Можна взяти одразу.", M.filter(m => !TIER[m.id] && !m.hero)], ["🪙 За монети", "Купуєш один раз, і персонаж твій назавжди. Найкрутіші коштують найбільше.", M.filter(m => !m.hero && typeof TIER[m.id] === "number" && TIER[m.id]).sort((a, b) => TIER[a.id] - TIER[b.id])], ["🎬 Живі герої · за зірки", "Живі мультяшні герої: моргають, говорять, стежать за курсором. Відкриваються самі, коли набереш потрібну кількість зірок. Зірки не витрачаються.", M.filter(m => m.hero).sort((a, b) => TIER[a.id].s - TIER[b.id].s)]].filter(g => g[2].length);
+    const cur = getId(), g = gst(); if (TIER[cur] && typeof TIER[cur] === "object" && !g.owned["m:" + cur]) { g.owned["m:" + cur] = 1; A.persist && A.persist(); }
+    const sN = starBal();
+    const groups = [["🆓 Безкоштовні", "Можна взяти одразу.", M.filter(m => !TIER[m.id] && !m.hero)], ["🪙 За монети", "Купуєш один раз, і персонаж твій назавжди. Найкрутіші коштують найбільше.", M.filter(m => !m.hero && typeof TIER[m.id] === "number" && TIER[m.id]).sort((a, b) => TIER[a.id] - TIER[b.id])], ["🎬 Живі герої · за зірки", "Живі мультяшні герої: моргають, говорять, стежать за курсором. Купуєш один раз за зірки ★, і герой твій назавжди. Зірки з рахунку списуються, а ранг рахує всі зароблені зірки.", M.filter(m => m.hero).sort((a, b) => TIER[a.id].s - TIER[b.id].s)]].filter(g => g[2].length);
     groups.unshift(groups.pop()); /* Lana 12-19: «Живі герої» first, in place of «Безкоштовні» */
     const card = (m, i) => { const t = TIER[m.id] || 0, open = isOpen(m.id), on = m.id === cur;
       const tag = !t ? `<span class="m-tier free">безкоштовно</span>` : open ? `<span class="m-tier own">твій ✓</span>` : typeof t === "number" ? (rankNeed(m.id) ? `<span class="m-tier star">🔒 ${rankNeed(m.id)[1]}</span>` : "") : `<span class="m-tier star">🔒 ${t.s} ★</span>`; /* Lana 12-19: price only on the button, tag = what is missing */
-      return `<button class="m-card ${on ? "on" : ""} ${open ? "" : "locked"}" data-m="${m.id}"><span class="m-n">${i + 1}</span><div class="m-pic">${m.svg ? svgOf(m, "robot m-svg", m.name) : `<div class="m-old"></div>`}</div><b>${esc(m.name)}</b><span class="muted">${esc(m.note)}</span>${tag}<span class="m-pick">${on ? "Обрано ✓" : open ? "Обрати" : typeof t === "number" ? `Купити за ${t} 🪙` : "Як відкрити?"}</span><span class="m-say" data-say="${m.id}" role="button" tabindex="0">🔊 Голос</span></button>`; };
+      return `<button class="m-card ${on ? "on" : ""} ${open ? "" : "locked"}" data-m="${m.id}"><span class="m-n">${i + 1}</span><div class="m-pic">${m.svg ? svgOf(m, "robot m-svg", m.name) : `<div class="m-old"></div>`}</div><b>${esc(m.name)}</b><span class="muted">${esc(m.note)}</span>${tag}<span class="m-pick">${on ? "Обрано ✓" : open ? "Обрати" : typeof t === "number" ? `Купити за ${t} 🪙` : `Купити за ${t.s} ★`}</span><span class="m-say" data-say="${m.id}" role="button" tabindex="0">🔊 Голос</span></button>`; };
     let n = 0;
     host.innerHTML = `<div class="unit-head"><div><span class="badge">${M.length} персонажів · 3 групи</span><h1 class="page-h" style="margin-top:12px">Обери персонажа</h1><p class="muted" style="margin:6px 0 0;max-width:62ch">Він живе на головній, кліпає, стежить очима за курсором і відкриває чат англійською. У тебе зараз <b>${g.coins || 0} 🪙</b> і <b>${sN} ★</b>.</p></div></div>
       ${groups.map(([t, sub, list]) => `<h2 class="m-gh">${t}</h2><p class="muted m-gs">${sub}</p><div class="m-grid">${list.map(m => card(m, n++)).join("")}</div>`).join("")}`;
@@ -210,7 +214,9 @@
       if (!isOpen(id)) {
         if (typeof t === "number" && rankNeed(id)) { const rk = rankNeed(id); A.WARDROBE ? A.WARDROBE.need(Math.max(0, t - (gg.coins || 0)), Math.max(1, rk[0] - starsN()), M.find(m => m.id === id).name + " (ранг " + rk[1] + ")") : A.toast(`Потрібен ранг ${rk[1]}`); return; }
         if (typeof t === "number") { if ((gg.coins || 0) >= t) { gg.coins -= t; gg.owned["m:" + id] = 1; A.persist(); A.toast && A.toast(`Персонаж твій! −${t} 🪙`); } else { A.WARDROBE ? A.WARDROBE.need(t - (gg.coins || 0), 0, M.find(m => m.id === id).name) : A.toast(`Бракує ${t - (gg.coins || 0)} 🪙`); return; } }
-        else { A.WARDROBE ? A.WARDROBE.need(0, t.s - starsN(), M.find(m => m.id === id).name) : A.toast(`Потрібно ${t.s} ★`); return; }
+        else { const nm = M.find(m => m.id === id).name;
+          if (starBal() >= t.s) { gg.starSpent = (+gg.starSpent || 0) + t.s; gg.owned["m:" + id] = 1; A.persist(); A.toast && A.toast(`${nm} тепер твій! −${t.s} ★`); }
+          else { A.WARDROBE ? A.WARDROBE.need(0, t.s - starBal(), nm) : A.toast(`Бракує ${t.s - starBal()} ★`); return; } }
       }
       say(id); setId(id); A.refreshChrome && A.refreshChrome(); EXTRA.mascot(host); A.toast && A.toast("Персонажа змінено. Він уже чекає на головній."); });
   };

@@ -115,7 +115,7 @@
 
   /* player */
   body.gx-open { overflow: hidden; } body.gx-open #mBar { display: none !important; }
-  #gxPlay { position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column; background: rgba(14,12,30,.72); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); color: #fff; font-family: Inter, sans-serif; touch-action: manipulation; }
+  #gxPlay { position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column; background-color: #14112b; background-image: radial-gradient(120% 60% at 15% 0%, var(--glow, rgba(167,139,250,.35)), transparent 60%), radial-gradient(90% 50% at 100% 100%, rgba(244,114,182,.22), transparent 60%), radial-gradient(3px 3px at 20% 30%, rgba(255,255,255,.5), transparent), radial-gradient(2px 2px at 70% 15%, rgba(255,255,255,.4), transparent), radial-gradient(2px 2px at 85% 55%, rgba(255,255,255,.35), transparent), radial-gradient(2px 2px at 35% 80%, rgba(255,255,255,.3), transparent); color: #fff; font-family: Inter, sans-serif; touch-action: manipulation; }
   #gxPlay .gp-top { display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; }
   #gxPlay .gp-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   #gxPlay .gp-bar { flex: 1; height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; } #gxPlay .gp-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--c); transition: width .3s; }
@@ -137,7 +137,7 @@
   .gp-btns .no { background: rgba(255,255,255,.1); color: #fff; } .gp-btns .ok { background: #fff; color: #1a1530; border-color: #fff; }
   /* pairs */
   .gpair { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 12px; }
-  @media (min-width: 721px) { #gxPlay { background: rgba(14,12,30,.93); } #gxPlay .gp-top { max-width: 760px; width: 100%; margin: 0 auto; box-sizing: border-box; padding-top: 28px; } .gpair { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 120px; align-content: center; } .gb-sky { max-height: 460px; } .gc { height: min(100%, 420px); } }
+  @media (min-width: 721px) { #gxPlay .gp-top { max-width: 760px; width: 100%; margin: 0 auto; box-sizing: border-box; padding-top: 28px; } .gpair { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 120px; align-content: center; } .gb-sky { max-height: 460px; } .gc { height: min(100%, 420px); } }
   .gpair button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; border-radius: 20px; border: 2px solid transparent; background-color: rgba(24,21,46,.45); background-image: linear-gradient(var(--t), var(--t)); color: #fff; font: 600 15px/1.2 Inter, sans-serif; text-align: center; cursor: pointer; word-break: break-word; min-height: 0; transition: transform .15s, opacity .3s; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
   .gpair button .gx-pic { font-size: 30px; }
   .gpair button.sel { border-color: #fff; transform: scale(1.04); }
@@ -160,7 +160,11 @@
   .gr .gr-stars { display: flex; gap: 8px; color: #facc15; } .gr .gr-stars .off { opacity: .25; color: #fff; }
   .gr h2 { margin: 0; font: 700 26px Unbounded, Inter, sans-serif; } .gr p { margin: 0; opacity: .85; font-size: 15px; max-width: 340px; }
   .gr .gx-go { max-width: 360px; } .gr .gr-2 { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.2); }
-.ge-door { color: #22d3ee; } .ge-lock { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+#gxPlay.th-cards { background-color: #221632; background-image: radial-gradient(60% 40% at 50% 0%, rgba(244,114,182,.32), transparent 70%), repeating-linear-gradient(0deg, transparent 0 34px, rgba(167,139,250,.16) 34px 35px), linear-gradient(90deg, transparent 0 46px, rgba(244,114,182,.28) 46px 48px, transparent 48px), linear-gradient(#2a1a3d, #1a1230); }
+  #gxPlay.th-pairs { background-color: #17132e; background-image: radial-gradient(14px 14px at 12% 18%, rgba(250,204,21,.5), transparent), radial-gradient(10px 10px at 82% 12%, rgba(52,211,153,.5), transparent), radial-gradient(16px 16px at 90% 70%, rgba(244,114,182,.45), transparent), radial-gradient(12px 12px at 8% 82%, rgba(96,165,250,.5), transparent), radial-gradient(9px 9px at 55% 94%, rgba(251,146,60,.5), transparent), radial-gradient(80% 50% at 50% 0%, rgba(167,139,250,.32), transparent 70%), linear-gradient(#211a42, #15112b); }
+  #gxPlay.th-bolt { background-color: #0f1428; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8Z' fill='%23facc15' fill-opacity='.14'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8Z' fill='%2360a5fa' fill-opacity='.14'/%3E%3C/svg%3E"), radial-gradient(90% 40% at 50% 0%, rgba(96,165,250,.35), transparent 70%), radial-gradient(70% 30% at 50% 100%, rgba(250,204,21,.18), transparent 70%), linear-gradient(#1b2142, #0f1428); background-repeat: no-repeat; background-size: 220px 220px, 140px 140px, auto, auto, auto; background-position: right -50px top 40px, left -30px bottom 60px, 0 0, 0 0, 0 0; }
+  #gxPlay.esc { background-color: #1a1326; background-image: radial-gradient(70% 45% at 50% 0%, rgba(250,204,21,.26), transparent 70%), radial-gradient(80% 40% at 50% 100%, rgba(34,211,238,.18), transparent 70%), repeating-linear-gradient(0deg, transparent 0 38px, rgba(0,0,0,.32) 38px 41px), repeating-linear-gradient(90deg, transparent 0 78px, rgba(0,0,0,.24) 78px 81px), linear-gradient(#2c1f36, #1a1326); }
+  .ge-door { color: #22d3ee; } .ge-lock { flex: 1; display: flex; flex-direction: column; gap: 12px; }
   .ge-t { display: flex; align-items: center; gap: 8px; font: 600 16px Inter, sans-serif; }
   .ge-row { display: flex; gap: 12px; justify-content: center; } .ge-slow { font-size: 22px; }
   .ge-f { display: flex; flex-direction: column; gap: 12px; } .ge-f input { min-height: 56px; padding: 0 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: 600 18px Inter, sans-serif; outline: none; }
@@ -228,7 +232,7 @@
 
   function play(set, g, host) {
     close(); document.body.classList.add("gx-open");
-    ov = document.createElement("div"); ov.id = "gxPlay"; ov.style.setProperty("--c", GAMES[g].c); ov.style.setProperty("--t", rgba(GAMES[g].c, .2));
+    ov = document.createElement("div"); ov.id = "gxPlay"; ov.className = g === "escape" ? "esc" : "th-" + g; ov.style.setProperty("--glow", rgba(GAMES[g].c, .35)); ov.style.setProperty("--c", GAMES[g].c); ov.style.setProperty("--t", rgba(GAMES[g].c, .2));
     ov.innerHTML = `<div class="gp-top"><button class="gp-x" aria-label="Закрити">${SV(IC.x, 20)}</button><div class="gp-bar"><i></i></div><span class="gp-tag">${GAMES[g].t}</span></div><div class="gp-body"></div>`;
     document.body.appendChild(ov);
     ov.querySelector(".gp-x").onclick = () => { close(); page(host); };

@@ -4,7 +4,7 @@
   const g = () => { const S = A.S; S.game = S.game || { coins: 0, stars: {}, seen: {}, pos: null, gifts: {} }; S.game.stars = S.game.stars || {}; return S.game; };
   const starsN = () => Object.values(g().stars).reduce((a, b) => a + (+b || 0), 0);
   const todayCoins = () => ((A.S.days || {})[A.today()] || {}).coins || 0;
-  A.wallet = () => ({ coins: g().coins || 0, stars: starsN(), today: todayCoins() });
+  A.wallet = () => ({ coins: g().coins || 0, stars: Math.max(0, starsN() - (+g().starSpent || 0)), earned: starsN(), today: todayCoins() }); // Lana 12-22: stars spent on live heroes leave the balance
   EXTRA.shop = host => {
     const w = A.wallet();
     const SPEND = [["👕", "Гардероб героя", "Одяг, зачіски, шапки, окуляри, речі. Від 20 до 120 🪙, найкращі речі за зірки.", "Відкрити гардероб", () => A.WARDROBE && A.WARDROBE.open()],
