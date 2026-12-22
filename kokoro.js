@@ -92,8 +92,11 @@
   function playUrl(u, my, rate = 1) {
     return new Promise(res => {
       // Lana 12-21: «Повільно» slows a recorded line itself (same voice, same pitch), not by switching to another voice
-      try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = true; el.playbackRate = el.defaultPlaybackRate = rate;
-        sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000 / Math.min(1, rate)); } catch (e) { res(false); }
+      try { el.onended = () => res(my === gen); el.onerror = () => res(false); el.src = u; el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = true;
+        /* Lana 12-22: on her iPhone «Повільно» still sounded normal. iOS can reset the speed when the clip loads, so set it again on load/play; and slow a bit more */
+        const r = rate < 1 ? Math.max(.55, Math.min(.68, rate * .85)) : rate, fix = () => { if (Math.abs(el.playbackRate - r) > .01) { el.defaultPlaybackRate = r; el.playbackRate = r; } };
+        el.playbackRate = el.defaultPlaybackRate = r; ["loadedmetadata", "canplay", "playing"].forEach(ev => el.addEventListener(ev, fix, { once: true }));
+        sess(true); const p = el.play(); if (p && p.catch) p.catch(() => res(false)); setTimeout(() => res(my === gen), 15000 / Math.min(1, r)); } catch (e) { res(false); }
     });
   }
   /* Lana 12-21: the reading texts (68 texts, stories, game worlds) are pre-recorded sentence by sentence in every hero's voice,
