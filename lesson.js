@@ -46,6 +46,14 @@
   const SND = {}; Object.keys(SND0).forEach(k => SND[k] = () => { const F = window.LailishSFX; if (!sndOn()) return; if (F && F.on()) return F.play(SFXMAP[k]); SND0[k](); });
 
   /* ---------- steps from a unit ---------- */
+  /* Lana 12-22 picked «Сходинки + більше писати»: every word climbs a ladder over lessons:
+     0 choose the meaning → 1 choose the English → 2 write it (first letters shown) → 3+ write it with no hint.
+     After a lesson ≥90% everything starts one step higher (hard()). S.wl[en] = step. */
+  const WL = () => (S().wl = S().wl || {}), wlKey = en => String(en || "").toLowerCase().trim();
+  const wlGet = en => WL()[wlKey(en)] || 0, hard = () => (S().lsHard || 0) >= 90;
+  function wlMark(s, ok) { const en = s.en || (s.w && s.a); if (!en) return; const W = WL(), k = wlKey(en), v = W[k] || 0; W[k] = ok ? Math.min(5, v + 1) : Math.max(0, v - 1); }
+  const hintOf = a => String(a).split(/\s+/).map(w => w.replace(/[A-Za-z]/g, (c, i) => i === 0 ? c : "_")).join("   ");
+  const wtype = (en, uk, hint) => { const a = String(en).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim() || en; return { k: "type", w: 1, en, uk, a, say: a, hint: hint ? hintOf(a) : "" }; };
   function wordSteps(unit) {
     // Lana 12-21: pairs like «busy — quiet|людний — тихий» are TWO words (busy = людний), never «busy = людний — тихий»
     const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,—]/)[0].trim()]).filter(v => v[0] && v[1]);
@@ -55,8 +63,11 @@
     pickW.forEach(([en, uk], i) => {
       const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
-      if (i < pickW.length - 2) out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
-      else out.push({ k: "wordrev", en, uk, o: shuffle([en, ...others.map(w => w[0])]), a: en, say: en });
+      const st = wlGet(en) + (hard() ? 1 : 0);
+      if (st >= 3) out.push(wtype(en, uk, false));
+      else if (st === 2) out.push(wtype(en, uk, true));
+      else if (st === 1 || i >= pickW.length - 2) out.push({ k: "wordrev", en, uk, o: shuffle([en, ...others.map(w => w[0])]), a: en, say: en });
+      else out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
     });
     return out;
   }
@@ -161,7 +172,8 @@
     const R = gmOf(u); if (!R || !R[k]) return []; const [t, x, ex, items] = R[k], f = A.findUnit(u), r = (gmSt(u)[k] || {}), out = [];
     out.push({ k: "card", intro: 1, en: "", uk: "", sec: "rule", rule: { gm: { t, x, ex }, k: k + 1, n: R.length, again: mode !== "new", mode, meet: mode === "rev" ? gmMeet(r) + 1 : mode === "new" ? 1 : gmMeet(r), topic: f && f.unit.title }, say: ex.join(". "), gmk: [u, k], gmNew: mode === "new" });
     const its = shuffle(items).slice(0, 2);
-    its.forEach(([q, a, ...w]) => { const say = /___/.test(q) ? gmFill(q, a) : (/^[A-Z][^:]*[.?!]$/.test(a) ? a : ""); out.push({ k: "choice", q, h: `Правило ${k + 1} · ${t}`, o: shuffle([a, ...w]), a, say, sec: "drill", gm: [u, k], gmRev: mode === "rev", gmN: its.length }); });
+    its.forEach(([q, a, ...w], j) => { if ((mode !== "new" || hard()) && (r.ok || 0) >= 2 && (j === 0 || hard()) && /___/.test(q) && String(a).split(/\s+/).length <= 3) { out.push({ k: "type", g: 1, q, a, say: gmFill(q, a), h: `Правило ${k + 1} · ${t}`, sec: "drill", gm: [u, k], gmRev: mode === "rev", gmN: its.length }); return; }
+      const say = /___/.test(q) ? gmFill(q, a) : (/^[A-Z][^:]*[.?!]$/.test(a) ? a : ""); out.push({ k: "choice", q, h: `Правило ${k + 1} · ${t}`, o: shuffle([a, ...w]), a, say, sec: "drill", gm: [u, k], gmRev: mode === "rev", gmN: its.length }); });
     const e = (ex || []).map(unbr).find(z => /^[A-Za-z][A-Za-z' ,]*[.?!]?$/.test(z) && z.split(/\s+/).length >= 3 && z.split(/\s+/).length <= 9);
     if (e && mode === "new") { const a = e.replace(/[.!?]+$/, ""); out.push({ k: "order", tiles: shuffle(a.split(/\s+/)), a, say: e, h: `Правило ${k + 1} · склади речення`, sec: "drill", gm: [u, k] }); }
     return out;
@@ -204,10 +216,17 @@
     if (sents[0]) mix.splice(Math.min(2, mix.length), 0, { k: "order", hear: 1, tiles: shuffle(sents[0].replace(/[.!?]+$/, "").split(/\s+/)), a: sents[0].replace(/[.!?]+$/, ""), say: sents[0] });
     if (sents[1]) mix.push({ k: "type", a: sents[1], say: sents[1] });
     { const lt = laterStep(); if (lt) mix.splice(Math.min(1, mix.length), 0, lt); }
+    // ladder inside the lesson: words met by choice now come back to be written (first letters shown)
+    words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, hard() ? 4 : 3).forEach((x, j) => mix.splice(Math.min(2 + j * 3, mix.length), 0, wtype(x.en, x.uk, true)));
+    // phrases she has met: build them in English from the Ukrainian, with 2 extra tiles
+    try { const f = A.findUnit(unit.id), lv = f ? f.level.id : "A1", D = (PHD() || {})[lv] || [], ps = f ? phrasesOf(lv, unit.id) : [];
+      ps.filter(p => !phNew(p.en)).slice(0, hard() ? 2 : 1).forEach(p => { const a = unbr(p.en).replace(/[.!?]+$/, ""), ws = a.split(/\s+/); if (ws.length < 2 || ws.length > 9) return;
+        const low = new Set(ws.map(x => x.toLowerCase())), ext = shuffle([...new Set(D.filter(x => x.en !== p.en).flatMap(x => unbr(x.en).replace(/[.!?,]+/g, "").split(/\s+/)))].filter(x => x && !low.has(x.toLowerCase()))).slice(0, 2);
+        mix.push({ k: "order", tr: p.uk, tiles: shuffle([...ws, ...ext]), xn: ext.length, a, say: p.en }); }); } catch (e) {}
     try { mix.splice(Math.min(1, mix.length), 0, ...mnSteps(words)); } catch (e) {}
     mix.forEach(x => { x.sec = "mix"; });
     // first-time-user test 12-18: a never-seen topic starts with «look and listen» cards of the words it will ask, then the quiz
-    const intro = fresh ? words.filter(x => x.k === "word" || x.k === "wordrev").slice(0, 6).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words", mn: w.mn })) : [];
+    const intro = fresh ? words.filter(x => x.en && x.uk).slice(0, 6).map(w => ({ k: "card", intro: 1, en: w.en, uk: w.uk, say: w.en, sec: "words", mn: w.mn })) : [];
     return [...intro, ...words, ...gmAll, ...mix];
   }
 
@@ -227,7 +246,7 @@
       <polygon class="hdoor" points="64,118 72,114 72,101 64,105"/></svg>`;
   }
   const LAMP = on => `<i class="lm${on ? " on" : ""}"><b></b></i>`;
-  const ASK = { speak: ["Listen, then say it!", "Послухай і скажи"], type: ["Listen and type it!", "Послухай і напиши"], card: ["Do you know this one?", "Знаєш це слово?"], word: ["What does it mean?", "Що означає?"], wordrev: ["How do you say it?", "Як сказати англійською?"], choice: ["Pick the right one!", "Обери відповідь"], gap: ["Fill the gaps!", "Заповни пропуски"], order: ["Build the sentence!", "Склади речення"], match: ["Find the pairs!", "Знайди пари"] };
+  const ASK = { wtype: ["Write it in English!", "Напиши англійською"], gtype: ["Write the missing word!", "Впиши пропущене слово"], trorder: ["Say it in English: build it!", "Склади англійською"], speak: ["Listen, then say it!", "Послухай і скажи"], type: ["Listen and type it!", "Послухай і напиши"], card: ["Do you know this one?", "Знаєш це слово?"], word: ["What does it mean?", "Що означає?"], wordrev: ["How do you say it?", "Як сказати англійською?"], choice: ["Pick the right one!", "Обери відповідь"], gap: ["Fill the gaps!", "Заповни пропуски"], order: ["Build the sentence!", "Склади речення"], match: ["Find the pairs!", "Знайди пари"] };
   const SEC = { words: "① Нові слова", rule: "② Правило", drill: "③ Відпрацювання", mix: "④ Усе разом" };
   const HAPPY = [["Nice one!", "Влучно!"], ["Yes! The window is lit!", "Так! Вікно засвітилось!"], ["Great job!", "Чудово!"], ["You got it!", "Саме так!"], ["Perfect!", "Ідеально!"]];
   const OOPS = [["Almost! Look:", "Майже! Дивись:"], ["Not this time. Here it is:", "Цього разу ні. Ось як:"]];
@@ -320,7 +339,7 @@
     const o = document.getElementById("lsn"), s = cur(); L.sel = null; L.locked = false;
     if (Array.isArray(s.o) && s.a != null) { const key = t => String(t).trim().toLowerCase(), seen = new Set([key(s.a)]); let had = 0; s.o = s.o.filter(t => { if (t === s.a) { if (had) return false; had = 1; return true; } const k = key(t); if (seen.has(k)) return false; seen.add(k); return true; }).map(t => typeof t === "string" ? t.trim() : t); if (typeof s.a === "string") s.a = s.a.trim(); if (s.o.length < 3 && typeof s.a === "string" && /^[A-Za-z]{4,}$/.test(s.a)) { const w = s.a, vs = [w.slice(0, 1) + w.slice(2, 3) + w.slice(1, 2) + w.slice(3), w.replace(/([aeiou])/, "$1$1"), w.slice(0, -1), w.replace(/(.)(.)$/, "$2$1")]; vs.forEach(v => { if (s.o.length < 3 && v !== w && !s.o.some(x => String(x).toLowerCase() === v.toLowerCase())) s.o.push(v); }); s.o = shuffle(s.o); } } // QA 12-21: no twin options («Are»/«are», «headphones »); a spelling task keeps 3 options
     if (noHear()) { if (!o.querySelector(".ls-nohear")) o.insertAdjacentHTML("beforeend", `<button class="ls-nohear" data-hon type="button">🔇 Слухання вимкнено на годину · <u>увімкнути</u></button>`);
-      if ((s.k === "order" && s.hear) || s.k === "type") { const qi = L.queue[L.i]; L.skipped = L.skipped || {}; L.skipped[qi] = 1; if (!s.later) { const H = (S().hearLater || []).filter(x => x.a !== s.a); H.unshift({ a: s.a, say: s.say, at: Date.now() }); S().hearLater = H.slice(0, 20); try { A.persist(); } catch (e) {} } L.i++; if (L.i >= L.queue.length) { (L.cfg ? finishSet : finish)(); return; } return draw(); } }
+      if ((s.k === "order" && s.hear) || (s.k === "type" && !s.w && !s.g)) { const qi = L.queue[L.i]; L.skipped = L.skipped || {}; L.skipped[qi] = 1; if (!s.later) { const H = (S().hearLater || []).filter(x => x.a !== s.a); H.unshift({ a: s.a, say: s.say, at: Date.now() }); S().hearLater = H.slice(0, 20); try { A.persist(); } catch (e) {} } L.i++; if (L.i >= L.queue.length) { (L.cfg ? finishSet : finish)(); return; } return draw(); } }
     else { const p = o.querySelector(".ls-nohear"); if (p) p.remove(); }
     const blank = q => esc(q).replace(/_{2,}/g, '<span class="ls-blank"></span>');
     let body = "", label = s.intro ? (s.phr ? "Нова фраза: подивись і послухай" : "Подивись і послухай нове слово") : "";
@@ -329,10 +348,12 @@
     if (s.k === "choice") { if (!s.test && s.h) label = s.h; body = `<div class="ls-card ls-q">${s.q && /[A-Za-z]/.test(s.q) ? `<button class="ls-hear sm" data-say="${esc(/_{2,}/.test(s.q) ? s.q.replace(/_{2,}/g, "…") : (s.say || s.q))}" aria-label="Послухати">${spk()}</button>` : ""}<span>${s.mnw ? hlW(s.q, s.mnw) : blank(s.q)}</span></div>${opts(s.o)}`; }
     if (s.k === "gap") { label = s.q; L.fill = s.blanks.map(() => null); body = `<div class="ls-card ls-gapq">${gapHtml(s)}</div><div class="ls-bank">${s.bank.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
     const hearBox = t => `<div class="ls-card ls-hearbox"><button class="ls-hear" data-say="${esc(t)}" aria-label="Послухати ще раз">${spk()}</button><button class="ls-slow" data-slow="${esc(t)}" type="button">🐢 Повільно</button></div><button class="ls-hskip" data-hskip type="button">🔇 Не можу зараз слухати</button>`;
-    if (s.k === "type") body = `${hearBox(s.say)}<input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши, що почула" aria-label="Напиши, що почула">`;
+    if (s.k === "type" && s.w) body = `<div class="ls-card"><div class="ls-big uk">${esc(s.uk)}</div>${s.hint ? `<div class="ls-hint" aria-label="Підказка">${esc(s.hint)}</div>` : ""}</div><input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши англійською" aria-label="Напиши англійською">`;
+    else if (s.k === "type" && s.g) { label = s.h || ""; body = `<div class="ls-card ls-q"><span>${blank(s.q)}</span></div><input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${String(s.a).split(/\s+/).length > 1 ? `Впиши пропущені слова (${String(s.a).split(/\s+/).length})` : "Впиши пропущене слово"}" aria-label="Впиши пропущене">`; }
+    else if (s.k === "type") body = `${hearBox(s.say)}<input class="ls-type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши, що почула" aria-label="Напиши, що почула">`;
     if (s.k === "speak") { L.heard = ""; const mic = A.L && A.L.hasMic && A.L.hasMic(); label = "Прочитай речення вголос"; // Lana 12-19: speaking as the same cards as the game
       body = `<div class="ls-card ls-q ls-spk"><button class="ls-hear sm" data-say="${esc(s.say)}" aria-label="Послухати">${spk()}</button><span class="ls-spt">${esc(s.say)}</span></div><div class="ls-spbar"><button class="ls-slow" data-slow="${esc(s.say)}" type="button">🐢 Повільно</button></div>${mic ? `<button class="ls-mic" type="button"><i><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span>Натисни і скажи</span></button><p class="ls-heard"></p>` : ""}<input class="ls-type ls-sptype" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" placeholder="${mic ? "Або впиши, що сказала" : "Мікрофона немає: впиши речення"}">`; }
-    if (s.k === "order") { L.line = []; body = `${s.hear ? hearBox(s.say) : ""}<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
+    if (s.k === "order") { L.line = []; body = `${s.hear ? hearBox(s.say) : s.tr ? `<div class="ls-card"><div class="ls-big uk">${esc(s.tr)}</div>${s.xn ? `<small class="ls-xn">є ${s.xn} зайві слова</small>` : ""}</div>` : ""}<div class="ls-card ls-line" aria-label="Твоє речення"></div><div class="ls-bank">${s.tiles.map((w, j) => `<button class="ls-tile" data-t="${j}">${esc(w)}</button>`).join("")}</div>`; }
     if (s.k === "card" && s.info) { label = "Граматика по черзі"; body = `<div class="ls-card ls-rule"><div class="ls-rh">🗓 Одна граматика за раз</div><div class="ls-rrow"><p class="ls-rx">Зараз ти закріплюєш граматику теми «${esc(s.info.t)}». Відпрацьовано правил: ${s.info.m} з ${s.info.n}. Щойно відпрацюєш їх усі, почнеться граматика наступної теми. Слова й завдання цієї теми можна проходити вже зараз.</p></div></div>`; }
     else if (s.k === "card" && s.rule) { label = s.rule.gm ? `${s.rule.mode === "rev" ? "Повторення" : s.rule.mode === "prac" ? "Ще раз" : "Нове правило"} · зустріч ${Math.min(8, s.rule.meet || 1)} з 8` : s.rule.again ? "Пригадай правило теми" : "Правило теми" + (s.rule.n > 1 ? ` · ${s.rule.k}/${s.rule.n}` : "");
       if (s.rule.gm) { const g = s.rule.gm, M = s.rule.mode; body = `<div class="ls-card ls-rule"><div class="ls-rh">📘 ${M === "rev" ? "Повторення правила" : M === "prac" ? "Ще раз відпрацюй" : "Нове правило"} <small>${s.rule.k}/${s.rule.n}</small><span class="ls-meet" title="Зустріч з правилом">${Math.min(8, s.rule.meet || 1)}/8</span></div>${s.rule.topic ? `<div class="ls-rtopic">${esc(s.rule.topic)}</div>` : ""}<div class="ls-rrow"><b>${esc(g.t)}</b><p class="ls-rx">${esc(g.x)}</p>${g.ex.map(l => `<div class="ls-rl"><button class="ls-hear xs" data-say="${esc(unbr(l).replace(/[✗]/g, ""))}" aria-label="Послухати">${spk()}</button><span>${esc(l)}</span></div>`).join("")}</div></div>`; }
@@ -340,17 +361,17 @@
     else if (s.k === "card") body = `<div class="ls-card ls-wcard sw" data-swipe><i class="sw-st k" aria-hidden="true">ЗНАЮ ✓</i><i class="sw-st l" aria-hidden="true">ВЧИТИ ＋</i><div class="sw-in"><div class="sw-face sw-front">${s.pic ? `<div class="ls-wpic">${s.pic}</div>` : ""}<button class="ls-hear" data-say="${esc(s.say || s.en)}" aria-label="Послухати">${spk()}</button><div class="ls-big">${esc(s.en)}</div>${s.ipa ? `<div class="ls-ipa">${esc(s.ipa)}</div>` : ""}<small class="ls-rhint">Згадай сама, потім торкнись картки: там переклад</small></div><div class="sw-face sw-back"><button class="ls-hear sm" data-say="${esc(s.say || s.en)}" aria-label="Послухати">${spk()}</button><div class="sw-en">${esc(s.en)}</div><div class="sw-uk">${esc(s.uk || "переклад ще не додано")}</div>${s.ex ? `<div class="ls-ex">${esc(s.ex)}</div>` : ""}<small class="ls-rhint">Торкнись, щоб перевернути назад</small></div></div></div>`;
     if (s.k === "match") { L.m = { l: null, r: null, ok: 0 }; const R = shuffle(s.pairs.map((p, j) => [p[1], j]));
       body = `<div class="ls-match"><div>${s.pairs.map((p, j) => `<button class="ls-mt" data-ml="${j}">${esc(p[0])}</button>`).join("")}</div><div>${R.map(([t, j]) => `<button class="ls-mt" data-mr="${j}">${esc(t)}</button>`).join("")}</div></div>`; }
-    const again = L.i >= L.steps.length, ask = s.info ? ["One grammar at a time!", "Граматика по черзі"] : s.rule && s.rule.mode === "rev" ? ["Do you remember this rule?", "Пам'ятаєш це правило?"] : s.rule ? ["Here is the rule. Read and listen!", "Правило теми. Прочитай і послухай"] : s.intro ? (s.phr ? ["A live phrase! Look and listen.", "Жива фраза! Подивись і послухай."] : ["A new word! Look and listen.", "Нове слово! Подивись і послухай."]) : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : (ASK[s.k] || ASK.choice); L.askB = [again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1])];
+    const again = L.i >= L.steps.length, ask = s.info ? ["One grammar at a time!", "Граматика по черзі"] : s.rule && s.rule.mode === "rev" ? ["Do you remember this rule?", "Пам'ятаєш це правило?"] : s.rule ? ["Here is the rule. Read and listen!", "Правило теми. Прочитай і послухай"] : s.intro ? (s.phr ? ["A live phrase! Look and listen.", "Жива фраза! Подивись і послухай."] : ["A new word! Look and listen.", "Нове слово! Подивись і послухай."]) : s.hear ? ["Listen and build it!", "Послухай і склади речення"] : s.tr ? ASK.trorder : s.w ? ASK.wtype : s.g ? ASK.gtype : (ASK[s.k] || ASK.choice); L.askB = [again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1])];
     if (s.k === "card" && s.intro && s.mn != null) body += mnBlock(s.en, s.mn);
     o.innerHTML = `${skyline()}<div class="ls-top"><button class="ls-x" data-lx aria-label="Закрити урок">✕</button><div class="ls-lamps" aria-label="Прогрес уроку">${lamps()}</div><span class="ls-combo${L.combo >= 3 ? " on" : ""}">×${L.combo}</span>${topicUnit() ? `<button class="ls-snd ls-help" data-lhelp aria-label="Не пам'ятаю тему">?</button>` : ""}<button class="ls-snd${sndOn() ? " on" : ""}" data-lsnd aria-pressed="${sndOn()}" aria-label="Звуки уроку">${sndOn() ? "🔊" : "🔇"}</button></div>
       <div class="ls-body">${s.sec && SEC[s.sec] ? `<div class="ls-secp sp-${s.sec}">${SEC[s.sec]}</div>` : ""}${L.i === 0 && L.guest && !L.greeted ? `<div class="ls-who gst"><div class="ls-av ls-gav" style="--g:${L.guest.col}">${L.guest.hero ? `<img src="heroes/${esc(L.guest.hero)}-0.webp" alt="" onerror="this.remove()">` : ""}<b>${esc(L.guest.name[0])}</b></div><div class="ls-bub"><small class="ls-gname">${esc(L.guest.name)}</small><b>${esc(L.guest.en)} ${esc(again ? "One more time!" : ask[0])}</b><span class="tuk">${esc(L.guest.uk)} ${esc(label || ask[1])}</span></div></div>` : bubble(again ? "One more time!" : ask[0], again ? "Ще раз ця помилка" : (label || ask[1]))}${body}</div>
       <div class="ls-foot"><div class="ls-ans"></div><button class="ls-check" data-lcheck disabled><span>Перевірити</span></button></div>`;
-    const kk = s.k + (s.rule ? "r" : s.sec === "drill" ? "d" : ""), lineMe = again ? "One more time!" : L.lastK !== kk ? ask[0] : ""; L.lastK = kk;
+    const kk = s.k + (s.w ? "w" : s.g ? "g" : s.tr ? "t" : "") + (s.rule ? "r" : s.sec === "drill" ? "d" : ""), lineMe = again ? "One more time!" : L.lastK !== kk ? ask[0] : ""; L.lastK = kk;
     if (L.i === 0 && L.guest && !L.greeted) { L.greeted = 1; const g = L.guest; setTimeout(() => greet(g, s.k === "word" ? s.en : lineMe), 300); }
     if (s.k === "speak") { const mb = o.querySelector(".ls-mic"), hp = o.querySelector(".ls-heard");
       if (mb && A.L && A.L.bindMic) A.L.bindMic(mb, { partial: t => { if (hp) hp.textContent = "Слухаю: " + t; }, done: h => { if (!L || cur() !== s) return; L.heard = h || ""; if (hp) hp.textContent = h ? "Почуто: " + h : "Не почула, спробуй ще раз"; ready(!!h); if (h) check(); } }); }
     if (s.k === "speak") setTimeout(async () => { if (lineMe) await lead(lineMe); if (L && cur() === s) say(s.say); }, 250);
-    else if (s.k === "type" || s.hear) setTimeout(async () => { if (lineMe) await lead(lineMe); if (L && cur() === s) say(s.say); }, 250);
+    else if ((s.k === "type" && !s.w && !s.g) || s.hear) setTimeout(async () => { if (lineMe) await lead(lineMe); if (L && cur() === s) say(s.say); }, 250);
     else if (s.k === "word") setTimeout(() => lead(s.en), 250);
     else if (lineMe) setTimeout(() => lead(lineMe), 250);
     if (s.k === "match") o.querySelector(".ls-foot").innerHTML = `<p class="ls-tip">Торкнись слова, потім його пару</p>`;
@@ -438,7 +459,7 @@
   function redrawLine() {
     const o = document.getElementById("lsn"), s = cur();
     if (s.k === "gap") { o.querySelector(".ls-gapq").innerHTML = gapHtml(s); ready(L.fill.every(v => v != null)); }
-    if (s.k === "order") { o.querySelector(".ls-line").innerHTML = L.line.map(j => `<button class="ls-tile" data-t="${j}">${esc(s.tiles[j])}</button>`).join(""); ready(L.line.length === s.tiles.length); }
+    if (s.k === "order") { o.querySelector(".ls-line").innerHTML = L.line.map(j => `<button class="ls-tile" data-t="${j}">${esc(s.tiles[j])}</button>`).join(""); ready(L.line.length >= s.tiles.length - (s.xn || 0)); }
   }
   function matchTap(b) {
     const o = document.getElementById("lsn"), s = cur(), side = b.dataset.ml != null ? "l" : "r";
@@ -464,6 +485,7 @@
   function result(ok, matchDone) {
     const o = document.getElementById("lsn"), s = cur(), qi = L.queue[L.i]; L.locked = true;
     if (L.first[qi] === undefined && s.gm) try { gmMark(s, ok); } catch (e) {}
+    if (L.first[qi] === undefined && (s.k === "word" || s.k === "wordrev" || s.w)) try { wlMark(s, ok); } catch (e) {}
     if (L.first[qi] === undefined) { L.first[qi] = ok; if (ok) L.right++; if (s.ph) try { phMark(s.ph, ok); A.persist(); } catch (e) {} }
     if (ok) { L.solved[qi] = 1; L.combo++; } else { L.combo = 0; L.req = L.req || {}; if (!L.req[qi]) { L.req[qi] = 1; L.queue.push(qi); } else L.solved[qi] = 1; }
     if (s.k === "word" || s.k === "wordrev" || s.k === "choice") o.querySelectorAll(".ls-opt").forEach((x, j) => { x.classList.remove("sel"); if (s.o[j] === s.a) x.classList.add("ok"); else if (j === L.sel) x.classList.add("no"); });
@@ -482,7 +504,7 @@
     o.querySelector(".ls-foot").innerHTML = `${ans}<button class="ls-check ls-next ${ok ? "good" : "bad"}" data-lnext><span>${ok ? "Далі" : "Зрозуміло, далі"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
     if (s.k === "word" && ok) try { if (A.addWord && !(window.isKnown && window.isKnown(s.en))) A.addWord(s.en, s.uk, "", true); } catch (e) {}
     // Lana 12-19: a word or phrase she didn't know goes to «Повторення» by itself
-    if (!ok) try { if (A.addWord) { if ((s.k === "word" || s.k === "wordrev") && s.en) A.addWord(s.en, s.uk, "", true); else if (s.ph) { const lv = (L.f && L.f.level && L.f.level.id) || (L.cfg && L.cfg.lvl) || "A1", p = ((PHD() || {})[lv] || []).find(x => x.en === s.ph); if (p) A.addWord(p.en, p.uk, p.ex || "", true); } } } catch (e) {}
+    if (!ok) try { if (A.addWord) { if ((s.k === "word" || s.k === "wordrev" || s.w) && s.en) A.addWord(s.en, s.uk, "", true); else if (s.ph) { const lv = (L.f && L.f.level && L.f.level.id) || (L.cfg && L.cfg.lvl) || "A1", p = ((PHD() || {})[lv] || []).find(x => x.en === s.ph); if (p) A.addWord(p.en, p.uk, p.ex || "", true); } } } catch (e) {}
     try { o.querySelectorAll(".ls-opts .ls-opt > span, .ls-ans b:not(.tuk), .ls-ans > span").forEach(wrapW); } catch (e) {}
     try { const bd = o.querySelector(".ls-body"); if (bd && s.mn != null && (s.k === "word" || s.k === "wordrev")) bd.insertAdjacentHTML("beforeend", mnBlock(s.en, s.mn));
       if (bd && s.mnShow) { const M = MN(s.mnShow.w); if (M) bd.insertAdjacentHTML("beforeend", `<div class="ls-card ls-mn"><div class="ls-mnl">Те саме слово, інше значення</div>${mnRow(M[s.mnShow.here], s.mnShow.w, 0, s.mnShow.here + 1)}</div>`); } } catch (e) {}
@@ -535,7 +557,7 @@
   function finish() {
     const o = document.getElementById("lsn"), n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, p = Math.round(L.right / n * 100), id = L.f.unit.id, U = S().units[id] = S().units[id] || {}, was = done(id);
     const sec = Math.round((Date.now() - L.t0) / 1000), mm = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
-    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n }; try { if (U.best >= 70) syncLit(L.f.level.id); } catch (e) {}
+    U.best = Math.max(U.best || 0, p); U.lsn = { p, at: Date.now(), n }; S().lsHard = p; try { if (U.best >= 70) syncLit(L.f.level.id); } catch (e) {}
     if (p >= 70) { const d = A.today(); S().days[d] = S().days[d] || {}; S().days[d].lesson = 1; }
     try { A.bump("test"); A.bump("ex"); if (A.ANALYSIS) A.ANALYSIS.skill("grammar", L.right, n); } catch (e) {}
     A.persist(); try { A.refreshChrome(); } catch (e) {}
@@ -804,6 +826,9 @@
   .ls-mic:disabled { opacity: .45; } .ls-heard { min-height: 20px; margin: 0 0 10px; text-align: center; font-size: 13.5px; opacity: .8; }
   .ls-sptype { margin-top: 4px; min-height: 48px !important; font-size: 16px !important; }
   .ls-type { width: 100%; min-height: 56px; padding: 0 18px; border-radius: 18px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #fff; font: 500 18px/1.3 inherit; outline: none; }
+  body.lsn-open #sbNudge { display: none !important; }
+  .ls-hint { margin-top: 10px; font: 600 20px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: rgba(255,255,255,.7); text-align: center; }
+  .ls-xn { display: block; margin-top: 8px; font-size: 13px; color: rgba(255,255,255,.6); text-align: center; }
   .ls-type:focus { border-color: rgba(94,234,212,.6); } .ls-type.ok { border-color: #5eead4; box-shadow: 0 0 16px rgba(94,234,212,.3); } .ls-type.no { border-color: #fb923c; }
   .ls-endm.dance { animation: lsDance 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
   @keyframes lsDance { 0%,100% { transform: translateY(0) rotate(0) scale(1); } 20% { transform: translateY(-18px) rotate(-8deg) scale(1.04,.96); } 40% { transform: translateY(0) rotate(0) scale(1.08,.92); } 60% { transform: translateY(-14px) rotate(8deg) scale(.97,1.04); } 80% { transform: translateY(0) scale(1.05,.95); } }
