@@ -663,6 +663,17 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
       if ((nb.getAttribute("aria-current") === "true") !== on) nb.setAttribute("aria-current", on ? "true" : "false");
       const lb = nav.querySelector('[data-go="learn"]'); if (on && lb && lb.getAttribute("aria-current") === "true") lb.setAttribute("aria-current", "false"); }
   };
+  // «Рівень A1» pill on the profile card opens «Мій рівень» too (the profile hides its list rows on the phone)
+  document.addEventListener("click", e => { if (e.target.closest("#view .pf-id .mh-lv")) { e.preventDefault(); A.go("placement"); } });
+  { const st = document.createElement("style"); st.textContent = `#view .pf-id .mh-lv { cursor: pointer; } #view .pf-id .mh-lv::after { content: " ›"; }`; document.head.appendChild(st); }
+  // Lana 12-22: «Мій рівень» (#placement) is a menu button of its own: one place, top of «Я» → «Мій шлях» (no longer under «Вчитися»)
+  (function movePl() { const N = A.NAV; if (!N || !N.SECTIONS) return setTimeout(movePl, 300); let row = null;
+    for (const [k, sec] of Object.entries(N.SECTIONS)) for (const g of sec.groups) { const i = g[1].findIndex(r => r[0] === "placement"); if (i >= 0 && !(k === "all" && g === N.SECTIONS.all.groups[0])) row = g[1].splice(i, 1)[0]; }
+    const g0 = N.SECTIONS.all && N.SECTIONS.all.groups[0]; if (!g0) return;
+    if (!g0[1].some(r => r[0] === "placement")) { row = row || ["placement", "🧭", "Мій рівень", "за пройденими уроками й тестом"]; row[2] = "Мій рівень"; row[3] = "за пройденими уроками й тестом"; g0[1].unshift(row); }
+    N.GROUP_OF.placement = "all/" + g0[0]; N.SEC_OF.placement = "all";
+    try { Object.entries(A.HUBS || {}).forEach(([k, l]) => { const i = l.findIndex(r => String(r[0]) === "placement"); if (i >= 0 && k !== "all") l.splice(i, 1); }); } catch (e) {}
+  })();
   addEventListener("hashchange", () => { setTimeout(fix, 0); setTimeout(fix, 400); }); setTimeout(fix, 300); setTimeout(fix, 1500);
   for (const id of ["mBar", "nav"]) (function obs() { const el = document.getElementById(id); if (!el) return setTimeout(obs, 400); let q = 0; new MutationObserver(() => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; fix(); }); }).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-current"] }); })();
 })();
