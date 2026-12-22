@@ -66,7 +66,7 @@
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
     const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
-      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
+      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
       const st = wlGet(en) + (hard() ? 1 : 0);
       if (st >= 3) out.push(wtype(en, uk, false));

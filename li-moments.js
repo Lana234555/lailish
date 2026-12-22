@@ -154,7 +154,7 @@
     for (const m of ms) {
       for (const nd of m.addedNodes) { if (nd.nodeType !== 1) continue; const r = nd.matches && nd.matches(".pl-res") ? nd : nd.querySelector && nd.querySelector(".pl-res");
         if (r) { const lv = [...r.querySelectorAll("div")].find(x => /твій рівень/.test(x.textContent)), k = lv && lv.querySelector(".lvt") ? lv.querySelector(".lvt").textContent.trim() : ""; setTimeout(() => say("place", { force: true, k: k || "A1" }), 900); } }
-      for (const nd of m.removedNodes) if (nd.id === "tourOv") setTimeout(() => { if (!document.getElementById("tourOv")) say("tour", { force: true, ms: 5200 }); }, 900);
+      for (const nd of m.removedNodes) if (nd.id === "tourOv") setTimeout(() => { if (!document.getElementById("tourOv") && !/^#placement/.test(location.hash) && window.APP && APP.S && APP.S.placement) say("tour", { force: true, ms: 5200 }); }, 900); // 12-22: not while the first level test is still running
     }
   });
   const start = () => { mo.observe(document.body, { childList: true, subtree: true }); mo2.observe(document.body, { childList: true, subtree: true }); moments(); window.addEventListener("hashchange", moments); };
