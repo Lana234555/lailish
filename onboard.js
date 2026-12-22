@@ -374,11 +374,15 @@
 
   const css = document.createElement("style"); css.textContent = `
   html.pl-on #view .m-head .subnav, html.pl-on #view > .subnav, html.pl-on .hub2 > .subnav { display: none !important; }
-  .pl2 { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  html.pl-on .hub2 { grid-template-columns: minmax(0, 1fr) !important; }
+  .pl2 { width: 100%; box-sizing: border-box; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   .pl2 > .page-h { margin: 0 0 4px; } .pl2 > .page-h.pl2-hid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
   .pl2-card { padding: 16px; border-radius: 20px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); -webkit-backdrop-filter: blur(6px) saturate(140%); backdrop-filter: blur(6px) saturate(140%); }
-  .pl2-h { font-weight: 700; font-size: 15px; margin-bottom: 8px; } .pl2-p { margin: 8px 0 0; line-height: 1.5; opacity: .88; font-size: 14.5px; }
-  .pl2-me { display: flex; align-items: center; gap: 14px; } .pl2-me .lvt { font-size: 20px; padding: 8px 14px; } .pl2-me b { display: block; font-size: 17px; } .pl2-me small { display: block; opacity: .75; margin-top: 3px; line-height: 1.4; }
+  .pl2-card { display: flex; flex-direction: column; gap: 12px; } /* Lana 12-23: every block inside a card gets the same 12px gap (text, bar, button) */
+  .pl2-card > * { margin-top: 0 !important; margin-bottom: 0 !important; } .pl2-card > .pl2-wide { margin-top: 4px !important; }
+  .pl2-h { font-weight: 700; font-size: 15px; } .pl2-p { line-height: 1.5; opacity: .88; font-size: 14.5px; }
+  .pl2-sk { margin: 0 !important; }
+  .pl2-card.pl2-me { flex-direction: row; align-items: center; gap: 14px; } .pl2-me .lvt { font-size: 20px; padding: 8px 14px; } .pl2-me b { display: block; font-size: 17px; } .pl2-me small { display: block; opacity: .75; margin-top: 3px; line-height: 1.4; }
   .pl2-bar, .pl2-sk i { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; } .pl2-bar b, .pl2-sk i b { display: block; height: 100%; border-radius: 4px; background: #5eead4; }
   .pl2-sk { display: grid; grid-template-columns: 92px minmax(0,1fr) 42px; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; } .pl2-sk em { font-style: normal; text-align: right; opacity: .8; font-variant-numeric: tabular-nums; }
   .pl2-rules { display: flex; flex-direction: column; gap: 10px; line-height: 1.45; font-size: 14.5px; }

@@ -14,8 +14,7 @@
     star: [["wow", "A new star!", "Нова зірка!"], ["thumbs", "Star collected!", "Зірку зібрано!"]],
     big: [["trophy", "This is a big day!", "Це великий день!"], ["trophy", "You did it! I'm so proud!", "Вийшло! Я так пишаюся!"]],
     /* Lana 12-21 (report «Де в Lailish потрібен Лі», priority 1): Li pops up on Home, Мій день, Повторення, level test result, after the tour */
-    nudge: [["clock", "Hi, {n}! Only 5 minutes today and your streak grows!", "Привіт, {n}! Лише 5 хвилин сьогодні, і серія росте!"], ["clock", "One short lesson today, {n}?", "Один короткий урок сьогодні, {n}?"]],
-    risk: [["sleep", "Your streak is sleepy… one lesson saves it!", "Серія засинає… один урок її врятує!"]],
+    nudge: [["clock", "One short lesson today, {n}?", "Один короткий урок сьогодні, {n}?"]],
     day: [["clock", "Here is your plan for today. Let's go!", "Ось твій план на сьогодні. Почнемо!"], ["clock", "Step by step. Start with the first one!", "Крок за кроком. Почни з першого!"]],
     dayDone: [["party", "Your day is done! Amazing!", "День виконано! Неймовірно!"]],
     revDue: [["clock", "{k} words are waiting for you!", "На тебе чекають слова: {k}!"]],
@@ -105,7 +104,7 @@
     pend = null; requestAnimationFrame(() => b.classList.add("on"));
     clearTimeout(hideT); hideT = setTimeout(hide, opt.ms || (LONG[kind] ? 4600 : 2400));
   }
-  const LONG = { end: 1, hello: 1, nudge: 1, risk: 1, day: 1, dayDone: 1, revDue: 1, revDone: 1, revEmpty: 1, place: 1, tour: 1, big: 1 };
+  const LONG = { end: 1, hello: 1, nudge: 1, day: 1, dayDone: 1, revDue: 1, revDone: 1, revEmpty: 1, place: 1, tour: 1, big: 1 };
   let pend = null, pendT = 0;
   const retry = () => { clearTimeout(pendT); pendT = setTimeout(() => { if (!pend || !box || box.classList.contains("on")) return; if (Date.now() > pend.until) { pend = null; return; }
     box.className = pend.cls; box.innerHTML = pend.html; if (place()) { pend = null; requestAnimationFrame(() => box.classList.add("on")); clearTimeout(hideT); hideT = setTimeout(hide, 4600); } }, 450); };
@@ -132,18 +131,17 @@
     C.big = (...a) => { const r = b0.apply(C, a); setTimeout(() => say("big", { force: true }), 1600); return r; };
   }
 
-  /* once a day on Home: hello, or a nudge if nothing done today, or «streak is sleepy» in the evening */
+  /* once a day on Home: hello, or a nudge if nothing done today (opening the app already keeps the streak) */
   const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const tday = () => { try { return A.today ? A.today() : dayKey(); } catch (e) { return dayKey(); } };
-  const act = d => { const x = ((A.S && A.S.days) || {})[d]; return !!x && ((x.rev || 0) + (x.added || 0) + (x.test || 0) + (x.ex || 0)) > 0; };
-  const streakN = () => { if (!A.dayAdd) return 0; let n = 0, d = A.dayAdd(tday(), -1); for (let i = 0; i < 400 && act(d); i++) { n++; d = A.dayAdd(d, -1); } return n; };
+  const act = d => !!(A.dayWorked && A.dayWorked(d));
   const busy = () => document.getElementById("lSplash") || document.querySelector("#mName, #tourOv, .tour-card, body.lsn-open, [aria-modal=true]");
   const once = (key, fn) => { try { const d = new Date().toDateString(); if (localStorage.getItem(key) === d) return; let tries = 0; const go = () => { if (busy() && tries++ < 240) return setTimeout(go, 500); if (fn() !== false) localStorage.setItem(key, d); }; setTimeout(go, 1200); } catch (e) {} };
   const view = () => location.hash.replace(/^#/, "").split(/[~\/]/)[0] || "home";
   function moments() {
     const v = view();
     if (v === "home") once("lana-lihi", () => { if (view() !== "home") return false;
-      if (act(tday())) say("hello", { force: true }); else if (new Date().getHours() >= 18 && streakN() > 0) say("risk", { force: true }); else say("nudge", { force: true }); });
+      if (act(tday())) say("hello", { force: true }); else say("nudge", { force: true }); });
     if (v === "today") once("lana-li-today", () => { if (view() !== "today") return false;
       const done = !!((((A.S || {}).bank || {}).days || {})[tday()] || {}).done; say(done ? "dayDone" : "day", { force: true }); });
     if (v === "review") { const w = Object.values((A.S && A.S.words) || {}), t = tday(), n = w.filter(x => x && x.due && x.due <= t).length, st = !w.length ? "revEmpty" : n ? "revDue" : "revDone";

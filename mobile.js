@@ -809,9 +809,9 @@
   const monthsWith = () => { const j = new Date(joined() + "T00:00:00"), n = new Date(); return Math.max(0, (n.getFullYear() - j.getFullYear()) * 12 + n.getMonth() - j.getMonth() - (n.getDate() < j.getDate() ? 1 : 0)); };
   const W = (n, a, b, c) => `${n} ${plural(n, a, b, c)}`;
   const BADGES = [
-    { id: "streak", e: "🔥", t: "Вогник", how: "Займайся щодня без перерви. Рахується твоя найдовша серія.", u: ["день", "дні", "днів"], tiers: [3, 7, 30, 100, 365], v: bestStreak, go: "today", c: ["#fb923c", "#c2410c"] },
+    { id: "streak", e: "🔥", t: "Вогник", how: "Заходь щодня без перерви. Рахується твоя найдовша серія.", u: ["день", "дні", "днів"], tiers: [3, 7, 30, 100, 365], v: bestStreak, go: "today", c: ["#fb923c", "#c2410c"] },
     { id: "months", e: "🗓️", t: "Разом з Lailish", how: "Залишайся з Lailish місяць за місяцем.", u: ["місяць", "місяці", "місяців"], tiers: [1, 3, 6, 12, 24], v: monthsWith, go: "home", c: ["#a78bfa", "#6d28d9"] },
-    { id: "days", e: "☀️", t: "Активні дні", how: "Кожен день, коли ти щось вчиш, додає один день.", u: ["день", "дні", "днів"], tiers: [7, 30, 100, 200, 365], v: () => Object.keys(S().days || {}).length, go: "today", c: ["#facc15", "#a16207"] },
+    { id: "days", e: "☀️", t: "Активні дні", how: "Кожен день, коли ти заходиш у Lailish, додає один день.", u: ["день", "дні", "днів"], tiers: [7, 30, 100, 200, 365], v: () => Object.keys(S().days || {}).length, go: "today", c: ["#facc15", "#a16207"] },
     { id: "units", e: "📘", t: "Уроки", how: "Пройди урок на 70% або більше.", u: ["урок", "уроки", "уроків"], tiers: [1, 10, 25, 50, 100], v: () => A.C.levels.flatMap(l => l.units).filter(u => ((S().units[u.id] || {}).best || 0) >= 70).length, go: "levels", c: ["#60a5fa", "#1d4ed8"] },
     { id: "words", e: "📚", t: "Колекція слів", how: "Додавай нові слова в банк: з уроків, текстів і з тічером.", u: ["слово", "слова", "слів"], tiers: [50, 100, 250, 500, 1000], v: () => Object.keys(S().words || {}).length, go: "bank", c: ["#5eead4", "#0f766e"] },
     { id: "memory", e: "🧠", t: "Залізна пам'ять", how: "Слово стає вивченим назавжди, коли ти пройдеш усі повторення.", u: ["слово", "слова", "слів"], tiers: [10, 50, 150, 300, 600], v: () => cnt(S().words, x => x.box >= (A.MASTER || 5)), go: "review", c: ["#f472b6", "#be185d"] },
@@ -897,7 +897,7 @@
   function railWidgets() {
     const rail = document.querySelector("aside.rail"), first = rail && rail.querySelector(".tile.first"); if (!first || !A.S || !window.COURSE) return;
     const S = A.S, C = window.COURSE, iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    const done = id => ((S.units[id] || {}).best || 0) >= 70, act = k => { const x = (S.days || {})[k]; return !!(x && ((x.rev || 0) + (x.added || 0) + (x.test || 0) + (x.ex || 0)) > 0); };
+    const done = id => ((S.units[id] || {}).best || 0) >= 70, act = k => A.dayActive(k);
     const now = new Date(), tk0 = iso(now);
     let my0 = "A1"; try { my0 = (A.gLevel && A.gLevel()) || "A1"; } catch (e) {}
     let n = null; { const ORD = C.levels.map(l => l.id), mi0 = Math.max(0, ORD.indexOf(my0)), lid = S.lastUnit;
@@ -912,7 +912,7 @@
     const LVC = { A1: "#fbbf24", A2: "#fb923c", B1: "#f87171", B2: "#f472b6", C1: "#a78bfa", C2: "#60a5fa" }, LVS = Object.keys(LVC), mi = LVS.indexOf(my);
     const lvl = C.levels.find(l => l.id === my) || C.levels[0], tot = lvl.units.length, dn = lvl.units.filter(u => done(u.id)).length, need = Math.max(0, Math.ceil(tot * .8) - dn), nxt = LVS[mi + 1];
     const dw = st % 10 === 1 && st % 100 !== 11 ? "день" : st % 10 >= 2 && st % 10 <= 4 && (st % 100 < 12 || st % 100 > 14) ? "дні" : "днів";
-    const sig = [n && n.u.id, n && n.tab, due, week.map(w => +w.on).join(""), st, my, dn].join("|");
+    const sig = [n && n.u.id, n && n.tab, due, week.map(w => +w.on).join(""), st, +A.dayWorked(tk), my, dn].join("|");
     let w = rail.querySelector(".rl-w"); if (w && w.dataset.sig === sig) return;
     if (!w) { w = document.createElement("div"); w.className = "rl-w"; first.after(w); }
     w.dataset.sig = sig;
@@ -922,7 +922,7 @@
       (n ? `<div class="rw rw-next"><small>Далі · <b style="color:${LVC[n.l.id] || "#fff"}">${esc(n.l.id)}</b></small><b class="rw-t">${esc(n.u.title || "Урок")}</b><span class="rw-bar"><i style="width:${Math.max(lp, 3)}%"></i></span><button class="rw-go" data-go="u-${esc(n.u.id)}--${esc(n.tab || "text")}">Продовжити ›</button></div>`
           : `<div class="rw rw-next"><small>Далі</small><b class="rw-t">Усі уроки пройдено!</b></div>`) +
       `<button class="rw rw-due ${due ? "on" : ""}" data-go="review"><b>${due}</b><span><b>${due ? "на повторення" : "усе повторено"}</b><small>${due ? "пора, кілька хвилин" : "нові прийдуть завтра"}</small></span></button>` +
-      `<div class="rw rw-st"><div class="rw-h"><b>Серія</b><em>${st} ${dw}</em></div><div class="rw-days">${week.map((d, i) => `<span class="${d.on ? "on" : ""} ${d.today ? "now" : ""} ${d.fut ? "fut" : ""}" style="--d:${i * .25}s"><i></i>${"пнвтсрчтптсбнд".substr(i * 2, 2)}</span>`).join("")}</div><small>${act(tk) ? "сьогодні вже є, так тримати" : st ? `сьогодні 1 урок, і серія ${st + 1}` : "один урок сьогодні почне серію"}</small></div>` +
+      `<div class="rw rw-st"><div class="rw-h"><b>Серія</b><em>${st} ${dw}</em></div><div class="rw-days">${week.map((d, i) => `<span class="${d.on ? "on" : ""} ${d.today ? "now" : ""} ${d.fut ? "fut" : ""}" style="--d:${i * .25}s"><i></i>${"пнвтсрчтптсбнд".substr(i * 2, 2)}</span>`).join("")}</div><small>${A.dayWorked(tk) ? "сьогодні вже є, так тримати" : "день зараховано, зроби ще 1 урок"}</small></div>` +
       `<div class="rw rw-lv"><div class="rw-h"><b>Мій рівень</b><em>${dn}/${tot} тем</em></div><div class="rw-lvs">${LVS.map((l, i) => `<i class="${i < mi ? "past" : i === mi ? "me" : ""}" style="--c:${LVC[l]}">${l}</i>`).join("")}</div><span class="rw-bar"><i style="width:${Math.max(tot ? dn / tot * 100 : 0, 3)}%"></i></span><small>${nxt ? (need ? `ти тут · ще ${need} ${need === 1 ? "тема" : need < 5 ? "теми" : "тем"} до ${nxt}` : `${nxt} уже близько`) : "найвищий рівень"}</small></div>`;
     [["rw-next", "next"], ["rw-due", "due"], ["rw-st", "st"], ["rw-lv", "lv"]].forEach(([c, k]) => { const e = w.querySelector("." + c); if (e) e.dataset.k = k; });
     if (prog) { prog.dataset.k = "prog"; w.appendChild(prog); }

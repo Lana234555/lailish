@@ -307,6 +307,7 @@
   function finishSet() {
     const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
     if (c.rid) saveRun(c.rid, c.title, Math.round(r / n * 100), c.lvl);
+    try { A.bump("ex"); } catch (e) {}
     try { A.persist(); A.refreshChrome(); } catch (e) {}
     SND.done(); const ok = !out.redo && (s == null ? r >= Math.ceil(n * .6) : s >= 1), nx = c.next && c.next(), tr = out.redo ? 0 : tierOf(r / n, s);
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
