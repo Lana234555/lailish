@@ -28,7 +28,7 @@
   const theme = () => TH[themeKey()];
   const coins = (n, why) => { try { A.GAME.addCoins(Math.max(1, Math.round(n * .4)), why); } catch (e) {} };
   const say = w => { try { A.speak && A.speak(w); } catch (e) {} };
-  const reviewWords = () => { let ws = []; try { ws = A.GAME.allWords(); } catch (e) {} return ws.filter(w => w[0] && w[1] && w[0].length < 22); };
+  const reviewWords = () => { let ws = []; try { ws = A.GAME.allWords(); } catch (e) {} ws = ws.filter(w => w[0] && w[1] && w[0].length < 22); /* Lana 12-22: only words she has met, when there are enough */ const sw = A.GAME.seenWord, seen = sw ? ws.filter(w => sw(w[0])) : ws; return seen.length >= 12 ? seen : ws; };
   const emoList = s => [...s].filter(c => c.trim() && c !== "️" && c !== "‍");
 
   let ov = null, stopFn = null;

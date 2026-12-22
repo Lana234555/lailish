@@ -460,6 +460,7 @@
     if (!items.length) { toast("Тут поки немає питань"); return; }
     let i = 0, right = 0; const res = [];
     const draw = () => {
+      if (i < items.length && items[i].nw && !items[i]._c && items[i].say && !seenW(items[i].say)) { items[i]._c = 1; return wordCard(items[i], draw); }
       if (i >= items.length) { const out = done(right, items.length) || {}; const s = out.stars;
         // Lana 12-18: a poor score always offers «Ще раз» (same task again) and never jumps on by itself
         const low = right < items.length * .7; if (low && !out.retry) out.retry = () => { i = 0; right = 0; res.length = 0; streak5 = 0; delete panel.dataset.lock; draw(); }; if (low) out.lowScore = 1;
@@ -488,22 +489,37 @@
   }
 
   /* word pools */
+  /* Lana 12-22: never quiz a word she hasn't met. Seen = shown on a card or asked in a lesson word step (S.wl, same rule as lesson.js).
+     Seen words come first; if there are too few, the rest get a «Нове слово» card before their question (runQuiz). */
+  const wlKey = en => String(en || "").toLowerCase().trim();
+  const seenW = en => !!((A.S || {}).wl && wlKey(en) in A.S.wl);
+  const markSeen = en => { const S = A.S; S.wl = S.wl || {}; const k = wlKey(en); if (!(k in S.wl)) { S.wl[k] = 0; persist(); } };
   function allWords() {
     const S = A.S, mine = Object.values(S.words || {}).filter(w => w.en && w.uk).map(w => [w.en, w.uk, w]);
-    if (mine.length >= 12) return mine;
     const pool = []; for (const l of C.levels.slice(0, 2)) for (const u of l.units) for (const v of u.vocab || []) { const [en, uk] = v.split("|"); if (en && uk && en.length < 24) pool.push([en, uk]); }
-    return mine.concat(pool);
+    const have = new Set(), all = mine.concat(pool).filter(w => { const k = wlKey(w[0]); return !have.has(k) && have.add(k); });
+    const seen = all.filter(w => seenW(w[0]));
+    if (seen.length >= 12) return seen;
+    return seen.concat(all.filter(w => !seenW(w[0])).slice(0, Math.max(0, 12 - seen.length) + 12));
+  }
+  /* quiz picks: seen words first, then (only if needed) unseen ones, which get a card first */
+  const pickWords = (ws, n) => { const s = shuffle(ws.filter(w => seenW(w[0]))), u = shuffle(ws.filter(w => !seenW(w[0]))); return s.concat(u).slice(0, n); };
+  function wordCard(it, next) {
+    markSeen(it.say);
+    showPanel(`<div class="gq-top"><span class="gq-who">Нове слово</span></div><div class="gq-new"><div class="gq-nw">${esc(it.say)}</div><button class="btn small ghost" id="gNwSay">🔊 Послухати</button><div class="gq-nuk tuk">${esc(it.uk || "")}</div><p class="gq-p">Спершу подивись і послухай, потім буде питання.</p></div><div class="gq-next"><button class="btn accent" id="gNwGo">Зрозуміло, далі →</button></div>`);
+    const say = () => { try { A.speak && A.speak(it.say, false); } catch (e) {} };
+    $("#gNwSay", panel).onclick = say; $("#gNwGo", panel).onclick = next; setTimeout(say, 250);
   }
   function wordQuiz(o) {
     let ws = allWords(); if (o.weak) { const weak = ws.filter(w => w[2] && (w[2].weak || w[2].miss)); if (weak.length >= 4) ws = weak; }
-    const picks = shuffle(ws.slice()).slice(0, 5), items = picks.map(([en, uk]) => { const wrong = shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0]); return { q: `«${uk}» англійською:`, o: [en, ...wrong], a: 0, say: en }; });
+    const picks = pickWords(ws, 5), items = picks.map(([en, uk]) => { const wrong = shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0]); return { q: `«${uk}» англійською:`, o: [en, ...wrong], a: 0, say: en, uk, nw: 1 }; });
     showPanel(npcHead(o.name, o.en, o.uk, o.col) + `<div class="gq-row"><button class="btn accent" id="gPlay">Почати · 5 слів</button><button class="btn ghost" id="gNo">Пізніше</button></div>`);
     $("#gNo", panel).onclick = closePanel; $("#gPlay", panel).onclick = () => runQuiz(items, (r, n) => { addCoins(r * 1); return sideDone(o.name, r, n, r); }, { name: o.name, col: o.col });
   }
   // QA 12-21: residents never ask grammar she hasn't met: only topics she opened, each question through A.LESSON.testMet (its own small rule)
   const metTests = () => { const LS = A.LESSON, U = (A.S || {}).units || {}; if (!window.GRAM_MAX || !LS || !LS.testMet) return []; return C.levels.flatMap(l => l.units).filter(u => U[u.id]).flatMap(u => LS.testMet(u)).map(t => ({ q: t[0], o: t[1], a: t[2] })); };
   const compMet = () => { const LS = A.LESSON; return !!(window.GRAM_MAX && LS && LS.gmMet && ((A.S || {}).gm || {})["a2-compare"] && LS.gmMet("a2-compare")); };
-  const wordItems = n => { const ws = allWords(); return shuffle(ws.slice()).slice(0, n).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en })); };
+  const wordItems = n => { const ws = allWords(); return pickWords(ws, n).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en, uk, nw: 1 })); };
   const mixedItems = () => { const t = shuffle(metTests()).slice(0, 5); return t.length >= 5 ? t : [...t, ...wordItems(5 - t.length)]; };
   function compQuiz(o) {
     if (!compMet()) { const has = A.findUnit && A.findUnit("a2-compare"); showPanel(npcHead(o.name, "I need help with comparing things, but first learn how to compare!", "Мені треба допомогти з порівнянням, але спершу дізнайся, як порівнювати!", o.col) + `<div class="gq-tag">Comparatives · порівняння ще попереду</div><div class="gq-row">${has ? `<button class="btn accent" id="gLrn">Урок: порівняння</button>` : ""}<button class="btn ghost" id="gWq">Допомогти зі словами</button></div>`);
@@ -665,7 +681,7 @@
     residentItems(type) { if (type === "comp" && !compMet()) type = "words"; if (type === "mixed") return mixedItems(); if (type === "comp") return shuffle((L.COMP_CHOICE || []).slice()).slice(0, 5).map(([q, op, a]) => ({ q, o: op, a }));
       if (type === "mixed") return shuffle(C.levels.flatMap(l => l.units).flatMap(u => (u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] })))).slice(0, 5);
       let ws = allWords(); if (type === "weakquiz") { const weak = ws.filter(w => w[2] && (w[2].weak || w[2].miss)); if (weak.length >= 4) ws = weak; }
-      return shuffle(ws.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en })); },
+      return pickWords(ws, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en, uk, nw: 1 })); },
     residentDone(name, r, n) { addCoins(r); return sideDone(name, r, n, r); },
     hero() { const h = A.City.info().hero, T = h && HERO_T[h.id]; return T ? { id: h.id, name: h.name, emo: h.emo, say: T.say, to: h.to, prog: Object.assign({}, heroProg(h)) } : null; },
     heroItems(i) { const h = A.City.info().hero, T = h && HERO_T[h.id]; if (!T) return []; const W = T.words;
@@ -680,7 +696,7 @@
   /* streetlife.js (street events, missions of the day, phrase stars, level boss) plugs into the game through this */
   const UI = { showPanel, closePanel, npcHead, walkTo, buddy, toast: t => toast(t), esc, LCOL, persist: () => persist(), st, panelOn: () => houseOpen || !!(panel && panel.classList.contains("on")), dist: () => DIST[curBlock], walking: () => !!player.walk, hud: () => hud, panel: () => panel,
     distCenter: d => { const k = Object.keys(DIST).find(k => DIST[k] === d); if (!k) return null; const [i, j] = k.split(",").map(Number); return [(BR[i][0] + BR[i][1]) / 2, (BR[j][0] + BR[j][1]) / 2]; }, zoom: () => zoom };
-  A.GAME = { ui: UI, ext: EXT, tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };
+  A.GAME = { ui: UI, ext: EXT, tasks: () => TASKS, unitStars, taskOpen, applyLook, hudStats: () => hudStats(), addCoins, allWords, seenWord: seenW, markSeen, levelPanel: d => levelPanel(d), coins: () => st().coins, taskList, openTask, enter, leave, active: () => !!G, markers: () => (G && G.markers) || [], openQuest, pos: () => [player.x, player.y], walkAt: (x, y) => { const c = cell(x, y); return walk[c[0] * GN + c[1]]; } };
   if (C.levels.some(l => "#" + l.id === location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
   A.L = Object.assign(A.L || {}, {});
 
@@ -828,6 +844,7 @@
   .gq-top { display: flex; justify-content: space-between; align-items: center; margin: 0 34px 8px 0; font-size: 12.5px; }
   .gq-dots { display: flex; gap: 5px; } .gq-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.18); } .gq-dots i.cur { background: #a78bfa; } .gq-dots i.ok { background: #5eead4; } .gq-dots i.no { background: #fb7185; }
   .gq-q { font-size: 17px; line-height: 1.45; margin: 4px 0 14px; }
+  .gq-new { text-align: center; padding: 10px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; } .gq-nw { font: 500 30px Unbounded, sans-serif; } .gq-nuk { font-size: 18px; color: #c4b5fd; }
   .gq-opts { display: flex; flex-direction: column; gap: 8px; }
   .gq-opt { text-align: left; padding: 11px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #fff; font-size: 15px; cursor: pointer; }
   .gq-opt:hover { border-color: #a78bfa; } .gq-opt.sel { border-color: #facc15; background: rgba(250,204,21,.16); } .gq-opt.ok { background: rgba(94,234,212,.18); border-color: #5eead4; } .gq-opt.no { background: rgba(251,113,133,.18); border-color: #fb7185; }

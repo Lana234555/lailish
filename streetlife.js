@@ -324,7 +324,7 @@
     document.getElementById("slFight").onclick = () => fight(lv);
   }
   function fight(lv) {
-    const U = G(), units = (A.GAME.tasks()[lv] || []); let items = []; for (const u of shuffle(units).slice(0, 12)) { try { items.push(...u.items().slice(0, 2)); } catch (e) {} } items = shuffle(items.filter(it => it && Array.isArray(it.o) && it.o.length >= 3 && it.o.every(o => String(o).length > 1))).slice(0, 10);
+    const U = G(), units = (A.GAME.tasks()[lv] || []); let items = []; for (const u of shuffle(units).slice(0, 12)) { try { items.push(...u.items().slice(0, 2)); } catch (e) {} } items = shuffle(items.filter(it => it && Array.isArray(it.o) && it.o.length >= 3 && it.o.every(o => String(o).length > 1))); { /* Lana 12-22: words she has met first; unmet words only if the boss would have too few questions */ const sw = A.GAME.seenWord, ok = it => !it.say || !sw || sw(it.say) || String(it.say).split(" ").length > 3; items = items.filter(ok).concat(items.filter(it => !ok(it))).slice(0, 10); }
     if (items.length < 5) { U.toast("Для цього рівня ще мало питань"); return; }
     let i = 0, right = 0, lives = 3, left = 90; const P = U.panel(); let iv = 0;
     const finish = () => { clearInterval(iv); const sv = gst(), win = right >= 7 && lives > 0, first = win && !(sv.boss[lv] >= 7), pb = sv.boss[lv] || 0; sv.boss[lv] = Math.max(sv.boss[lv] || 0, right); save();
