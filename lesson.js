@@ -744,7 +744,8 @@
   }
   function gdayHtml(id) { const c = gmCount(id); if (!c) { gmLoad().then(() => { const h = document.querySelector("#view .lp-head"); if (h && !document.querySelector("#view .lp-gday")) h.insertAdjacentHTML("afterend", gdayHtml(id)); }); return ""; } const fu = c.u && A.findUnit(c.u); return `<button class="lp-gday" data-gday="${id}" type="button"><span>📘</span><span><b>Граматика на сьогодні</b><small>${c.due ? `повторити правил: ${c.due}` : "повторень немає"} · ${c.nw ? `нових: ${c.nw}` : "нові завтра"}${fu ? ` · тема 5 днів: «${esc(fu.unit.title)}»` : ""}</small></span><i>›</i></button>`; }
   // Lana 12-19: a passed topic lesson (verified, best ≥ 70) also counts its street tasks as passed, so the crystals light up
-  function syncLit(lvl) { let ch = 0; try { const l = A.C.levels.find(x => x.id === lvl); if (!l) return; l.units.forEach(u => { if (!done(u.id)) return; tasksOf(lvl, u.id).forEach(t => { const G = S().game = S().game || { stars: {} }; G.stars = G.stars || {}; if (!G.stars[t.id]) { G.stars[t.id] = 1; ch = 1; } }); }); if (ch) A.persist(); } catch (e) {} }
+  // Lana 12-22 (card): street tasks count only when she passed them herself, so syncLit no longer gives stars (old ones are kept)
+  function syncLit(lvl) { return; let ch = 0; try { const l = A.C.levels.find(x => x.id === lvl); if (!l) return; l.units.forEach(u => { if (!done(u.id)) return; tasksOf(lvl, u.id).forEach(t => { const G = S().game = S().game || { stars: {} }; G.stars = G.stars || {}; if (!G.stars[t.id]) { G.stars[t.id] = 1; ch = 1; } }); }); if (ch) A.persist(); } catch (e) {} }
   function pathHtml(id) {
     syncLit(id);
     const l = A.C.levels.find(x => x.id === id); if (!l) return "";
