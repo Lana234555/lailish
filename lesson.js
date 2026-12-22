@@ -266,7 +266,10 @@
   const guestVoice = () => { let v = "buttery"; try { v = A.MASCOT.voice()[0]; } catch (e) {} return VOICES[(VOICES.indexOf(v) + 2) % 4]; };
   function talkAnim(on) { const w = document.querySelector("#lsn .ls-who:not(.gst)"); if (w) w.classList.toggle("talk", on); }
   // Lana 12-19: on result screens our own mascot Li cheers (not the chosen hero), with Li's own voice
-  const liPic = ok => `<img class="ls-li" src="stickers/li-${ok ? "party" : "hug"}.webp" alt="Лі" data-raw-emoji>`;
+  // Lana 12-22: praise must match the result. tier 3 great (party) · 2 good (thumbs) · 1 passed weakly (think) · 0 not yet (hug)
+  const tierOf = (pct, s) => s != null ? Math.max(0, Math.min(3, s)) : pct >= .9 ? 3 : pct >= .8 ? 2 : pct >= .6 ? 1 : 0;
+  const liPic = t => `<img class="ls-li" src="stickers/li-${t === true || t >= 3 ? "party" : t >= 2 ? "thumbs" : t >= 1 ? "think" : "hug"}.webp" alt="Лі" data-raw-emoji>`;
+  const STAR = on => `<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill="${on ? "#ffd60a" : "rgba(255,255,255,.08)"}" stroke="${on ? "#ffe680" : "rgba(255,255,255,.28)"}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
   async function leadLi(text) { if (!text) return; const m = document.querySelector("#lsn .ls-endm"); if (m) m.classList.add("talk"); try { if (!(window.isMuted && window.isMuted())) { if (window.sayHero) await window.sayHero(text, "li"); else await say(text); } } catch (e) {} setTimeout(() => { if (m) m.classList.remove("talk"); }, 1600); }
   async function lead(text) { if (!text) return; talkAnim(true); try { await say(text); } catch (e) {} setTimeout(() => talkAnim(false), 1600); }
   async function greet(g, then) { const gw = document.querySelector("#lsn .ls-who.gst"); if (gw) gw.classList.add("talk");
@@ -303,10 +306,10 @@
   function finishSet() {
     const o = document.getElementById("lsn"), c = L.cfg, n = L.steps.filter((x, i) => !x.intro && !(L.skipped || {})[i]).length || 1, r = L.right, out = (c.done && c.done(r, n)) || {}, s = out.stars;
     try { A.persist(); A.refreshChrome(); } catch (e) {}
-    SND.done(); const ok = s == null ? r >= Math.ceil(n * .6) : s >= 1, nx = c.next && c.next();
+    SND.done(); const ok = s == null ? r >= Math.ceil(n * .6) : s >= 1, nx = c.next && c.next(), tr = tierOf(r / n, s);
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
-      <div class="ls-endh sm">${house(L.seed, ok ? "done lighting" : "cur", r / n, 1)}<div class="ls-endm dance">${liPic(ok)}</div></div>${party(ok)}
-      ${s != null ? `<div class="ls-stars">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">★</i>`).join("")}</div>` : ""}
+      <div class="ls-endh sm">${house(L.seed, ok ? "done lighting" : "cur", r / n, 1)}<div class="ls-endm${tr >= 2 ? " dance" : ""}">${liPic(tr)}</div></div>${party(tr)}
+      ${s != null ? `<div class="ls-stars" data-raw-emoji role="img" aria-label="${s} з 3 зірок">${[0, 1, 2].map(k => `<i class="${k < s ? "on" : ""}" style="--d:${.3 + k * .18}s">${STAR(k < s)}</i>`).join("")}</div>` : ""}
       <div class="ls-sign">${esc(out.msg || (ok ? "Вікно засвічено!" : "Майже вийшло"))}</div><p class="ls-endp">${esc(c.title || "")}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${r}/${n}</b><span>правильно</span></div><div style="--c:#facc15"><b>+${out.earn != null ? out.earn : r}</b><span>монет</span></div><div style="--c:#f472b6"><b>${s != null ? s + "★" : "✓"}</b><span>${s != null ? "зірок" : "зараховано"}</span></div></div>
       <div class="ls-endb">${(L.cardHist || []).length && L.steps.every(x => x.k === "card") ? `<button class="ls-ghost" data-lundo><span>↶ Повернути останню</span></button>` : ""}${nx ? `<button class="ls-check" data-lnextset><span>${esc(nx.label)}</span></button>` : ""}<button class="${nx ? "ls-ghost" : "ls-check"}" data-lagain><span>Ще раз</span></button><button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
@@ -537,9 +540,9 @@
     SND.tap(); const o = document.getElementById("lsn"); if (o) o.className = "on"; draw();
   }
   // Lana 12-17: a cute «task complete» moment: her character dances and cheers, confetti in bright colours
-  function party(ok) { const [en, uk] = ok ? pick([["Task complete! You're amazing, Lana!", "Завдання виконано! Ти неймовірна, Лано!"], ["Woohoo! Another one done!", "Ура! Ще одне готово!"], ["You did it! I'm so proud of you!", "Ти зробила це! Я так тобою пишаюся!"]]) : ["Good try! We'll get it next time!", "Гарна спроба! Наступного разу вийде!"];
+  function party(t) { if (t === true) t = 3; else if (t === false) t = 0; const ok = t >= 2; const [en, uk] = t === 2 ? pick([["Good job! Just a few slips.", "Добре! Лише кілька помилок."], ["Nice work! Almost perfect.", "Гарно! Майже ідеально."]]) : t === 1 ? pick([["Done, but let's practise a bit more.", "Пройдено, але варто ще потренуватися."], ["You passed! Try again for more stars.", "Зараховано! Спробуй ще раз, щоб отримати більше зірок."]]) : t >= 3 ? pick([["Task complete! You're amazing, Lana!", "Завдання виконано! Ти неймовірна, Лано!"], ["Woohoo! Another one done!", "Ура! Ще одне готово!"], ["You did it! I'm so proud of you!", "Ти зробила це! Я так тобою пишаюся!"]]) : ["Good try! We'll get it next time!", "Гарна спроба! Наступного разу вийде!"];
     if (L) L.cheer = en;
-    return `<div class="ls-party${ok ? " on" : ""}">${ok ? Array.from({ length: 26 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * .12}s;--r:${(k * 67) % 360}deg;--c:${["#5eead4", "#f472b6", "#facc15", "#a78bfa", "#60a5fa"][k % 5]}">${["★", "♥", "●", "▲", "✦"][k % 5]}</i>`).join("") : ""}</div>
+    return `<div class="ls-party${ok ? " on" : ""}">${ok ? Array.from({ length: t >= 3 ? 26 : 10 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * .12}s;--r:${(k * 67) % 360}deg;--c:${["#5eead4", "#f472b6", "#facc15", "#a78bfa", "#60a5fa"][k % 5]}">${["★", "♥", "●", "▲", "✦"][k % 5]}</i>`).join("") : ""}</div>
       <div class="ls-cheer"><b>${esc(en)}</b><span class="tuk">${esc(uk)}</span></div>`; }
   // Lana 12-17: «I don't remember this topic»: Знаю → quick rule, back to the task; Не знаю → the lesson / all of the topic first
   function topicUnit() { if (!L) return null; const u = (L.cfg && L.cfg.unit) || (L.f && L.f.unit); return u && u.id && A.findUnit(u.id) ? A.findUnit(u.id).unit : null; }
@@ -568,7 +571,7 @@
     A.persist(); try { A.refreshChrome(); } catch (e) {}
     SND.done(); const nu = L.f.level.units[L.f.idx + 1], pass = p >= 70;
     o.innerHTML = `${skyline()}<div class="ls-end"><div class="ls-flies">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--y:${(k * 59) % 70}%;--d:${(k % 6) * .4}s"></i>`).join("")}</div>
-      <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm dance">${liPic(pass)}</div></div>${party(pass)}
+      <div class="ls-endh">${house(L.seed, pass ? "done lighting" : "cur", pass ? 1 : p / 100, 1)}<div class="ls-endm${p >= 80 ? " dance" : ""}">${liPic(tierOf(p / 100))}</div></div>${party(tierOf(p / 100))}
       <div class="ls-sign">${pass ? "Будинок засвічено!" : "Ще кілька вікон"}</div><p class="ls-endp">${pass ? (was ? "Ти пройшла тему ще раз, і вона краще запам'яталась." : "Тема зарахована в прогрес курсу. На вулиці стало світліше.") : "Щоб засвітити будинок, потрібно 70% правильних відповідей з першої спроби."}</p>
       <div class="ls-stats"><div style="--c:#5eead4"><b>${p}%</b><span>з першої спроби</span></div><div style="--c:#facc15"><b>${L.right}/${n}</b><span>вікон світиться</span></div><div style="--c:#f472b6"><b>${mm}</b><span>час</span></div></div>
       <div class="ls-endb">${pass && nu ? `<button class="ls-check" data-lesson="${esc(nu.id)}"><span>Наступний будинок: ${esc(nu.title)}</span></button>` : `<button class="ls-check" data-lredo><span>${pass ? "Пройти ще раз" : "Спробувати ще раз"}</span></button>`}<button class="ls-ghost" data-lfin>На вулицю ${esc(L.f.level.id)}</button></div></div>`;
@@ -1098,7 +1101,7 @@
   .lx-res span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .lx-res b { font-size: 13px; } .lx-res small { font-size: 11px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lx-res i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: #fff; color: #17142b; } .lx-res.done i { background: #5eead4; color: #062a24; }
   .ls-endh.sm { width: 150px; height: 160px; }
-  .ls-stars { display: flex; gap: 8px; font-size: 34px; } .ls-stars i { font-style: normal; color: rgba(255,255,255,.15); } .ls-stars i.on { color: #ffd27a; text-shadow: 0 0 14px rgba(255,210,122,.8); animation: starIn .5s var(--d) both; }
+  .ls-stars { display: flex; gap: 8px; font-size: 34px; } .ls-stars i { font-style: normal; color: rgba(255,255,255,.15); } .ls-stars i.on { color: #ffd27a; text-shadow: 0 0 14px rgba(255,210,122,.8); animation: starIn .5s var(--d) both; } .ls-stars i svg { display: block; } .ls-stars i.on svg { filter: drop-shadow(0 0 10px rgba(255,214,10,.6)); }
   @keyframes starIn { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
   .lps-more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .lps-more button { min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #fff; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { #lsn *, .lp *, #lpSheet * { animation: none !important; } }
