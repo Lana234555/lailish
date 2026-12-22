@@ -48,7 +48,7 @@
   function hunt() { const T = theme(), body = shell(`${T.emo} Збери подарунки`, "Знайди коробку з правильним англійським словом");
     const words = shuffle(T.words.slice()), rounds = words.slice(0, 8), em = emoList(T.gifts); let i = 0, right = 0, found = [];
     const draw = () => {
-      if (i >= rounds.length) { const b = finish(body, found.join(" ") || "🎁", `Ти знайшла ${right} з ${rounds.length} подарунків!`, right * 2, "Подарунки в парку"); b.onclick = hunt; return; }
+      if (i >= rounds.length) { const b = finish(body, found.join(" ") || "🎁", (right >= rounds.length * .9 ? `Чудово! Ти знайшла ${right} з ${rounds.length} подарунків!` : right >= rounds.length * .7 ? `Добре! Ти знайшла ${right} з ${rounds.length} подарунків.` : right >= rounds.length * .4 ? `Знайдено ${right} з ${rounds.length}. Варто ще потренуватися.` : `🤗 Знайдено ${right} з ${rounds.length}. Не страшно, спробуй ще раз.`), right * 2, "Подарунки в парку"); b.onclick = hunt; return; }
       const [en, uk] = rounds[i], opts = shuffle([rounds[i], ...shuffle(T.words.filter(w => w[0] !== en)).slice(0, 5)]);
       body.innerHTML = `<div class="pk-prog">${i + 1} / ${rounds.length} · знайдено ${found.join("") || "—"}</div><div class="pk-ask">Де ховається «<b>${esc(uk)}</b>»?</div>
         <div class="pk-boxes">${opts.map((w, k) => `<button class="pk-box" data-k="${k}" style="--h:${(k * 57) % 360}"><i></i><span>${esc(w[0])}</span></button>`).join("")}</div>`;
@@ -82,7 +82,7 @@
     const SPOTS = [[50, 14], [36, 34], [62, 32], [28, 54], [50, 48], [70, 56], [38, 72], [62, 74]];
     const scene = () => `<div class="pk-scene"><div class="pk-center">${T.center}</div>${SPOTS.slice(0, right).map((p, k) => `<i class="pk-orn" style="left:${p[0]}%;top:${p[1]}%">${orn[k % orn.length]}</i>`).join("")}</div>`;
     const draw = () => {
-      if (i >= qs.length) { const b = finish(body, scene(), right >= 6 ? "Яка краса! Твої слова тепер міцніше в пам'яті." : `Прикрашено ${right} з ${qs.length}.`, right * 3, T.deco); b.onclick = decorate; return; }
+      if (i >= qs.length) { const b = finish(body, scene(), right >= qs.length * .9 ? "Яка краса! Твої слова тепер міцніше в пам'яті." : right >= qs.length * .7 ? `Добре! Прикрашено ${right} з ${qs.length}.` : right >= qs.length * .4 ? `Прикрашено ${right} з ${qs.length}. Варто ще потренуватися, спробуй ще раз.` : `🤗 Прикрашено ${right} з ${qs.length}. Не страшно, спробуй ще раз.`, right * 3, T.deco); b.onclick = decorate; return; }
       const [en, uk] = qs[i], opts = shuffle([en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])]);
       body.innerHTML = `${scene()}<div class="pk-prog">${i + 1} / ${qs.length}</div><div class="pk-ask">«<b>${esc(uk)}</b>» англійською:</div><div class="pk-opts">${opts.map(o => `<button class="pk-opt" type="button">${esc(o)}</button>`).join("")}</div>`;
       body.querySelectorAll(".pk-opt").forEach(b => b.onclick = () => { const ok = b.textContent === en; body.querySelectorAll(".pk-opt").forEach(x => { x.disabled = true; if (x.textContent === en) x.classList.add("ok"); }); if (!ok) b.classList.add("no"); else { right++; earned(right * 3); } say(en); i++; setTimeout(draw, ok ? 800 : 1500); });

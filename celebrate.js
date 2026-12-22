@@ -12,7 +12,8 @@
 
   /* ---------- what changed ---------- */
   const snap = () => { const S = A.S || {}, g = S.game || {}; const stars = Object.values(g.stars || {}).reduce((a, b) => a + (+b || 0), 0);
-    return { stars, units: Object.values(S.units || {}).filter(u => (u && u.best || 0) >= 70).length, tests: Object.values(S.tests || {}).filter(v => +v >= 70).length,
+    /* Lana 12-22: parties only for a really good result: a task reaching 3★, a lesson or test at 90%+ */
+    return { stars, top: Object.values(g.stars || {}).filter(v => +v >= 3).length, units: Object.values(S.units || {}).filter(u => (u && u.best || 0) >= 90).length, tests: Object.values(S.tests || {}).filter(v => +v >= 90).length,
       goal: !!(((S.days || {})[day()] || {}).goalPaid), coins: g.coins || 0, rank: A.ECON ? A.ECON.rankIdx(stars) : 0 }; };
   let prev = null, prevS = null; const born = Date.now();
   function check() {
@@ -21,11 +22,11 @@
     const p = prev; prev = s; if (s.stars - p.stars > 30) return;
     if (s.rank > p.rank && A.ECON) return big("👑", "Новий ранг!", `Тепер ти ${A.ECON.rankName(s.rank)}. Відкрилися нові речі й персонажі.`, ["A new rank! You are amazing!", "Новий ранг! Ти неймовірна!"]);
     if (s.coins - p.coins >= 100 && s.stars > p.stars) return big("🏆", "Рівень пройдено!", "Усі завдання рівня в місті виконано. +100 🪙", ["You finished the whole level! Incredible!", "Ти пройшла цілий рівень!"]);
-    if (s.tests > p.tests) return big("🎓", "Тест пройдено!", "Ти добре склала тест рівня. Так тримати!", ["You passed the test! I'm so proud of you!", "Тест складено!"]);
+    if (s.tests > p.tests) return big("🎓", "Тест пройдено!", "Ти склала тест рівня на 90% і більше. Так тримати!", ["You passed the test! I'm so proud of you!", "Тест складено!"]);
     if (s.units > p.units && document.body.classList.contains("lsn-open")) return; // lesson.js shows its own result screen
     if (s.units > p.units) return big("📘", "Урок пройдено!", "Урок зараховано в прогрес курсу.", ["Lesson complete! Great work!", "Урок пройдено! Чудова робота!"]);
     if (s.goal && !p.goal) return big("🎯", "Мету на день виконано!", "Ти повторила всі слова на сьогодні.", ["Daily goal done! Fantastic!", "Мету на день виконано!"]);
-    if (s.stars > p.stars) small(s.stars - p.stars);
+    if (s.top > p.top) small(3);
   }
   setInterval(check, 700);
 

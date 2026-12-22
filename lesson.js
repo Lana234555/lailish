@@ -64,9 +64,9 @@
     const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,—]/)[0].trim()]).filter(v => v[0] && v[1]);
     const isKnown = en => { try { return window.isKnown ? window.isKnown(en) : false; } catch (e) { return false; } };
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
-    const pickW = shuffle(pool).slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
+    const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
-      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
+      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
       const st = wlGet(en) + (hard() ? 1 : 0);
       if (st >= 3) out.push(wtype(en, uk, false));
@@ -520,7 +520,7 @@
   // word cards (Lana 12-17): one card per screen, «Знаю» / «Ще не знаю», «не знаю» comes back once at the end
   function cardAnswer(ok) {
     const o = document.getElementById("lsn"), s = cur(), qi = L.queue[L.i]; L.locked = true;
-    if (s.intro) { try { gmIntro(s); } catch (e) {} L.solved[qi] = 1; SND.tap(); const r = o.querySelector(".ls-reveal"); if (r) r.classList.add("on"); setTimeout(next, 250); return; }
+    if (s.intro) { try { gmIntro(s); } catch (e) {} try { if (s.en && s.uk && !s.phr && !s.rule && !s.info && !(wlKey(s.en) in WL())) WL()[wlKey(s.en)] = 0; } catch (e) {} L.solved[qi] = 1; SND.tap(); const r = o.querySelector(".ls-reveal"); if (r) r.classList.add("on"); setTimeout(next, 250); return; }
     try { const k = A.wordKey ? A.wordKey(s.en) : s.en, w = S().words[k], kn = (S().known || {})[k]; (L.cardHist = L.cardHist || []).push({ ok, k, queue: L.queue.slice(), i: L.i, first: Object.assign({}, L.first), solved: Object.assign({}, L.solved), req: Object.assign({}, L.req || {}), right: L.right, combo: L.combo, w: w ? JSON.stringify(w) : null, kn }); } catch (e) {}
     if (L.first[qi] === undefined) { L.first[qi] = ok; if (ok) L.right++; }
     if (ok) { L.solved[qi] = 1; L.combo++; SND.ok(); } else { L.combo = 0; L.req = L.req || {}; if (!L.req[qi]) { L.req[qi] = 1; L.queue.push(qi); } else L.solved[qi] = 1; SND.no(); }
@@ -606,7 +606,9 @@
     const pre = (() => { try { if (!t.unit || gmMet(t.unit.id) || !/^(gram|gap|ord|d-)/.test(t.key || "") || !gmOf(t.unit.id)) return []; const R = gmOf(t.unit.id), its0 = JSON.stringify(t.items ? t.items() : []).toLowerCase(), wd = x => (String(x).toLowerCase().match(/[a-z']{2,}/g) || []), tw = new Set(wd(its0)), STOP = new Set(["the", "and", "you", "are", "is", "a", "to", "it", "in", "of", "on", "at", "do", "be"]);
       const sc = k => { const [tt, , ex, items] = R[k]; return [...new Set(wd(tt + " " + (ex || []).join(" ") + " " + (items || []).map(i => i[1]).join(" ")))].filter(w => !STOP.has(w) && tw.has(w)).length; }; // rules that match this task's sentences
       return R.map((_, k) => k).filter(k => !gmIn(t.unit.id, k)).sort((x, y) => sc(y) - sc(x) || x - y).slice(0, 2).sort((x, y) => x - y).flatMap(k => gmRuleSteps(t.unit.id, k, "new").filter(x => x.k === "card")).map(raw => ({ raw })); } catch (e) { return []; } })();
-    const its = () => [...pre, ...mixIn(lvl, t.unit, t.items(), t.n)];
+    // Lana 12-22 «уроки мають починатися з нових слів»: words of this topic used in the task that she never met come first as cards
+    const nw = (() => { try { if (!t.unit) return []; const its0 = JSON.stringify(t.items ? t.items() : []).toLowerCase(); return (t.unit.vocab || []).map(v => v.split("|")).filter(v => v[0] && v[1]).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/\s+[—\/]\s+/)[0].trim()]).filter(([en]) => !(wlKey(en) in WL()) && its0.includes(en.toLowerCase().replace(/\s*\([^)]*\)/g, ""))).slice(0, 6).map(([en, uk]) => ({ raw: { k: "card", intro: 1, en, uk, say: en, sec: "words" } })); } catch (e) { return []; } })();
+    const its = () => [...nw.filter(x => !(wlKey(x.raw.en) in WL())), ...pre, ...mixIn(lvl, t.unit, t.items(), t.n)];
     openSet({ lvl, mix: true, unit: t.unit, title: `Завдання ${t.n} · ${t.kind}: ${t.title}`, ask: t.kind, items: its(), again: its, seed: t.n,
       done: (r, n) => { const pc = Math.round(r / (n || 1) * 100), TP = S().tpct = S().tpct || {}; TP[t.id] = Math.max(TP[t.id] || 0, pc); const out = GX().finishTask(t.id, r, n) || {};
         if (tStars(t) < 1) { out.redo = 1; out.msg = `Завдання ${t.n} ще не зараховано: потрібно 70% і більше. Спробуй ще раз!`; } try { A.persist(); } catch (e) {} return out; },

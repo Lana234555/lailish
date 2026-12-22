@@ -327,9 +327,9 @@
     const U = G(), units = (A.GAME.tasks()[lv] || []); let items = []; for (const u of shuffle(units).slice(0, 12)) { try { items.push(...u.items().slice(0, 2)); } catch (e) {} } items = shuffle(items.filter(it => it && Array.isArray(it.o) && it.o.length >= 3 && it.o.every(o => String(o).length > 1))).slice(0, 10);
     if (items.length < 5) { U.toast("Для цього рівня ще мало питань"); return; }
     let i = 0, right = 0, lives = 3, left = 90; const P = U.panel(); let iv = 0;
-    const finish = () => { clearInterval(iv); const sv = gst(), win = right >= 7 && lives > 0, first = win && !(sv.boss[lv] >= 7); sv.boss[lv] = Math.max(sv.boss[lv] || 0, right); save();
-      if (first) { A.GAME.addCoins(60, `Бос ${lv} переможений`); try { A.CELEBRATE && A.CELEBRATE.big("⚔", `Бос ${lv} переможений!`, `${right}/10`, [`You beat the ${lv} boss!`, `Ти перемогла боса ${lv}!`]); } catch (e) {} }
-      U.showPanel(`<div class="gq-result gq-talk"><div class="gq-big">${right} / ${items.length}</div><p class="gq-p">${win ? "Перемога! Ворота рівня світяться золотом." : lives <= 0 ? "Життя закінчились. Бос ще стоїть, спробуй знову!" : left <= 0 ? "Час вийшов. Майже! Спробуй ще раз." : "Не вистачило правильних. Ще раз?"}</p>
+    const finish = () => { clearInterval(iv); const sv = gst(), win = right >= 7 && lives > 0, first = win && !(sv.boss[lv] >= 7), pb = sv.boss[lv] || 0; sv.boss[lv] = Math.max(sv.boss[lv] || 0, right); save();
+      if (first) { A.GAME.addCoins(60, `Бос ${lv} переможений`); } if (win && right >= 9 && pb < 9) { /* Lana 12-22: the big party only for 9–10 of 10 */ try { A.CELEBRATE && A.CELEBRATE.big("⚔", `Бос ${lv} переможений!`, `${right}/10`, [`You beat the ${lv} boss!`, `Ти перемогла боса ${lv}!`]); } catch (e) {} }
+      U.showPanel(`<div class="gq-result gq-talk"><div class="gq-big">${right} / ${items.length}</div><p class="gq-p">${win ? (right >= 9 ? "Блискуча перемога! Ворота рівня світяться золотом." : "Перемога! Але кілька помилок: варто ще потренуватися, щоб бити боса на 9–10.") : lives <= 0 ? "Життя закінчились. Бос ще стоїть, спробуй знову!" : left <= 0 ? "Час вийшов. Майже! Спробуй ще раз." : "Не вистачило правильних. Ще раз?"}</p>
         <div class="gq-row"><button class="btn accent" id="slAgain">↻ Ще раз</button><button class="btn ghost" id="slOk">Далі по місту</button></div></div>`);
       document.getElementById("slAgain").onclick = () => fight(lv); document.getElementById("slOk").onclick = () => U.closePanel(); };
     const draw = () => { if (i >= items.length || lives <= 0 || left <= 0) return finish();
