@@ -18,6 +18,8 @@
   const cfetch = async u => { try { const c = await caches.open("lailish-voices-v1"); let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } return r; } catch (e) { return fetch(u); } };
   const getJ = f => cfetch(base + f).then(r => r.ok ? r.json() : null).catch(() => null);
   /* voices.json grew (buddies got voices 12-19): drop the old cached copy once so the worker loads the new one */
+  // 12-22: the model now ships as raw .wasm parts (was base64 .txt, 30 MB bigger): drop the old copies from the device cache once
+  try { if (localStorage.getItem("lana-vm") !== "2" && window.caches) caches.open("lailish-voices-v1").then(c => Promise.all([0, 1, 2, 3, 4].map(i => c.delete(base + "model." + i + ".txt")))).then(() => { try { localStorage.setItem("lana-vm", "2"); } catch (e) {} }).catch(() => {}); } catch (e) {}
   try { if (localStorage.getItem("lana-vv") !== "2" && window.caches) caches.open("lailish-voices-v1").then(c => c.delete(base + "voices.json")).then(() => { try { localStorage.setItem("lana-vv", "2"); } catch (e) {} }).catch(() => {}); } catch (e) {}
   const loadLines = () => linesP || (linesP = Promise.all([getJ("lines.json"), getJ("lines2.json")]).then(([a, b]) => (LINES = a || b ? Object.assign({}, a || {}, b || {}) : null)));
   // Lana 12-18: voices download only after she agrees in the popup (or did before); iPhones get the recorded lines only (they cannot make the voice)
@@ -102,22 +104,36 @@
   /* Lana 12-21: the reading texts (68 texts, stories, game worlds) are pre-recorded sentence by sentence in every hero's voice,
      so on an iPhone they are read by the hero too, not by the phone's own voice. texts.json = { keys: [sentence], h: { hero: [[offset, length], …] } };
      tx-<hero>.mp3 = all that hero's sentences one after another (each slice is a whole mp3). */
-  let TX = null, txP = null; const txBuf = {}, txKey = new Map();
+  /* 12-22: second pack = everything the lessons say (unit words, phrases, slang, grammar examples), because on an iPhone only recordings
+     sound in the hero's voice. lx.json = { keys, files: { hero: [file names] }, h: { hero: [[file, offset, length], …] } }, one file per level group. */
+  const PK = [{ j: "texts.json", key: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), d: null, p: null }], txBuf = {};
+  let TX = null; // texts pack (kept for txPre)
   const txSents = t => (String(t).match(/[^.!?…]+[.!?…]+["”’']?|\S[^.!?…]*$/g) || []).map(s => s.trim()).filter(Boolean);
-  const loadTx = () => txP || (txP = getJ("texts.json").then(j => { TX = j; if (j) j.keys.forEach((x, i) => txKey.set(x, i)); return j; }));
-  const txHero = h => (!TX ? null : TX.h[h] ? h : TX.h.li ? "li" : Object.keys(TX.h)[0] || null); // only some heroes may ship (Claude artifact size cap): fall back to Li, then any recorded hero
-  const txFile = h => txBuf[h] || (txBuf[h] = cfetch(base + "tx-" + h + ".mp3").then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
+  const loadPk = P => P.p || (P.p = getJ(P.j).then(j => { P.d = j; if (j) j.keys.forEach((x, i) => P.key.set(x, i)); if (P === PK[0]) TX = j; return j; }));
+  const loadTx = () => loadPk(PK[0]);
+  const pkHero = (P, h) => { const d = P.d; return !d ? null : d.h[h] ? h : d.h.li ? "li" : Object.keys(d.h)[0] || null; }; // only some heroes may ship (Claude artifact size cap): Li, then any recorded hero
+  const txHero = h => pkHero(PK[0], h);
+  const pkFile = name => txBuf[name] || (txBuf[name] = cfetch(base + name).then(r => r.ok ? r.arrayBuffer() : null).catch(() => { delete txBuf[name]; return null; }));
+  const txFile = h => pkFile("tx-" + h + ".mp3");
+  // where one sentence lives: [pack, hero, [file, offset, length]] or null
+  const pkFind = (s, hero) => { const k = norm(s); for (const P of PK) { const i = P.key.get(k); if (i === undefined) continue; const h = pkHero(P, hero); if (!h) continue;
+      const e = P.d.h[h][i]; return P === PK[0] ? ["tx-" + h + ".mp3", e[0], e[1]] : [P.d.files[h][e[0]], e[1], e[2]]; } return null; };
   async function txLine(text, hero, rate) {
-    if (!TX) { await Promise.race([loadTx(), new Promise(r => setTimeout(r, 1500))]); if (!TX) return false; }
-    const h = txHero(hero), idx = txSents(text).map(s => txKey.get(norm(s)));
-    if (!h || !idx.length || idx.some(i => i === undefined)) return false;
+    if (PK.some(P => !P.d)) await Promise.race([Promise.all(PK.map(loadPk)), new Promise(r => setTimeout(r, 1500))]);
+    const parts = txSents(text).map(s => pkFind(s, hero));
+    if (!parts.length || parts.some(x => !x)) return false;
     const my = ++gen; stopSrc();
-    let slow = setTimeout(() => { try { typeof toast === "function" && toast("Завантажую голос героя для текстів…"); } catch (e) {} }, 1200);
-    const buf = await txFile(h); clearTimeout(slow); if (!buf || my !== gen) return false;
-    for (const i of idx) { const [o, n] = TX.h[h][i]; const u = URL.createObjectURL(new Blob([buf.slice(o, o + n)], { type: "audio/mpeg" }));
+    let slow = setTimeout(() => { try { typeof toast === "function" && toast("Завантажую голос героя…"); } catch (e) {} }, 1200);
+    const bufs = await Promise.all([...new Set(parts.map(x => x[0]))].map(n => pkFile(n).then(b => [n, b]))); clearTimeout(slow);
+    const B = Object.fromEntries(bufs); if (bufs.some(x => !x[1]) || my !== gen) return false;
+    for (const [n, o, len] of parts) { const u = URL.createObjectURL(new Blob([B[n].slice(o, o + len)], { type: "audio/mpeg" }));
       const ok = await playUrl(u, my, rate); URL.revokeObjectURL(u); if (!ok || my !== gen) return ok; }
     return true;
   }
+  // lessons: load the lesson index early and the chosen hero's file for the learner's level, so the first word is not late
+  const lxPre = () => loadPk(PK[1]).then(d => { if (!d) return; let id = "", lv = "A1"; try { id = String(APP.MASCOT.id() || "").replace(/^3d-/, ""); lv = APP.gLevel ? APP.gLevel() : "A1"; } catch (e) {}
+    const h = pkHero(PK[1], id), f = h && d.files[h]; if (!f) return; const g = d.groups ? d.groups[lv] : 0; f[g || 0] && pkFile(f[g || 0]); });
+  setTimeout(lxPre, 5000);
   // opening the reading pages starts loading the chosen hero's text voice
   const txPre = () => { if (/^#(reading|xv|practice)/.test(location.hash) || document.querySelector(".rd-play")) loadTx().then(j => { if (j) { let id = ""; try { id = String(window.APP && APP.MASCOT && APP.MASCOT.id() || "").replace(/^3d-/, ""); } catch (e) {} const th = txHero(id); th && txFile(th); } }); };
   addEventListener("hashchange", () => setTimeout(txPre, 300)); setTimeout(txPre, 4000);
