@@ -15,7 +15,10 @@
      so they play at once on every device, also on an iPhone that cannot make the voice itself */
   let LINES = null, linesP = null;
   const norm = t => String(t || "").replace(/\s+/g, " ").trim().toLowerCase();
-  const cfetch = async u => { try { const c = await caches.open("lailish-voices-v1"); let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } return r; } catch (e) { return fetch(u); } };
+  /* PKV: bump whenever recorded packs are re-recorded, so phones drop the old cached json + mp3 together */
+  const PKV = "3", pkClean = (async () => { try { if (localStorage.getItem("lana-pkv") === PKV || !window.caches) return; const c = await caches.open("lailish-voices-v1");
+    for (const r of await c.keys()) if (/\/kokoro\/(tx|lx|gx|wx|ln|texts)[-.]/.test(r.url)) await c.delete(r); localStorage.setItem("lana-pkv", PKV); } catch (e) {} })();
+  const cfetch = async u => { await pkClean; try { const c = await caches.open("lailish-voices-v1"); let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } return r; } catch (e) { return fetch(u); } };
   const getJ = f => cfetch(base + f).then(r => r.ok ? r.json() : null).catch(() => null);
   /* voices.json grew (buddies got voices 12-19): drop the old cached copy once so the worker loads the new one */
   // 12-22: the model now ships as raw .wasm parts (was base64 .txt, 30 MB bigger): drop the old copies from the device cache once
