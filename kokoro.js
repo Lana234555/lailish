@@ -230,5 +230,17 @@
   if (document.readyState === "complete") later(); else addEventListener("load", later);
 
   setTimeout(() => { try { loadUk(); } catch (e) {} }, 3000);
+  /* Lana 12-24: a listen button that is pressed again while its voice is playing stops it (one tap on, one tap off) */
+  let sayBtn = null, lastPlay = 0;
+  const isPlaying = () => (el && !el.paused && !el.ended) || Date.now() - lastPlay < 600;
+  el && ["playing", "timeupdate"].forEach(ev => el.addEventListener(ev, () => { lastPlay = Date.now(); }));
+  setInterval(() => { if (sayBtn && !isPlaying()) { sayBtn.classList.remove("say-on"); sayBtn = null; } }, 400);
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-say],[data-slow],#sayAll,.rd-play,.ls-hear,.ls-slow,.say-btn"); if (!b) return;
+    if (sayBtn === b && isPlaying()) { e.preventDefault(); e.stopImmediatePropagation(); try { stop(); } catch (x) {} try { window.hushAll && window.hushAll(); } catch (x) {}
+      lastPlay = 0; b.classList.remove("say-on"); sayBtn = null; return; }
+    if (sayBtn && sayBtn !== b) sayBtn.classList.remove("say-on"); sayBtn = b; lastPlay = Date.now() + 1500; b.classList.add("say-on");
+  }, true);
+  try { const st = document.createElement("style"); st.textContent = ".say-on{outline:2px solid rgba(126,224,208,.9)!important;outline-offset:3px}"; document.head.appendChild(st); } catch (e) {}
   window.KOKORO = { popup, line, ukLine, loadUk, hasLine, loadLines, prefetch, _synth: (t, h, r) => synth(t, heroOf(h), r), say, stop, start, ready: () => state === "ready", state: () => state, heroes: Object.keys(HERO) };
 })();
