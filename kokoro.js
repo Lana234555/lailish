@@ -115,7 +115,12 @@
   const loadTx = () => loadPk(PK[0]);
   const pkHero = (P, h) => { const d = P.d; return !d ? null : d.h[h] ? h : d.h.li ? "li" : Object.keys(d.h)[0] || null; }; // only some heroes may ship (Claude artifact size cap): Li, then any recorded hero
   const txHero = h => pkHero(PK[0], h);
-  const pkFile = name => txBuf[name] || (txBuf[name] = cfetch(base + name).then(r => r.ok ? r.arrayBuffer() : null).catch(() => { delete txBuf[name]; return null; }));
+  /* packs are cut by byte offset from a file whose ID3 tag is 45 bytes; a host that adds tag data
+     (e.g. a 5.8 KB C2PA frame) shifts every clip, so cut the extra bytes off the front */
+  const unstamp = b => { if (!b || b.byteLength < 10) return b; const u = new Uint8Array(b, 0, 10);
+    if (u[0] !== 73 || u[1] !== 68 || u[2] !== 51) return b; const n = ((u[6] & 127) << 21 | (u[7] & 127) << 14 | (u[8] & 127) << 7 | (u[9] & 127)) + 10 + (u[5] & 16 ? 10 : 0);
+    return n > 45 ? b.slice(n - 45) : b; };
+  const pkFile = name => txBuf[name] || (txBuf[name] = cfetch(base + name).then(r => r.ok ? r.arrayBuffer() : null).then(unstamp).catch(() => { delete txBuf[name]; return null; }));
   const txFile = h => pkFile("tx-" + h + ".mp3");
   // where one sentence lives: [pack, hero, [file, offset, length]] or null
   const pkFind = (s, hero) => { const k = norm(s); for (const P of PK) { const i = P.key.get(k); if (i === undefined) continue; const h = pkHero(P, hero); if (!h) continue;
