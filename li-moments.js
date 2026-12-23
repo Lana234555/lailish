@@ -93,8 +93,13 @@
     document.body.appendChild(box); return box;
   }
   function hide() { if (box) box.classList.remove("on"); }
+  // 12-23: Li stays quiet while the level test is on screen (intro or questions); only the result line «place» may speak there
+  const inTest = () => /^#placement/.test(location.hash) && document.querySelector("#pl2Next, #pl2Go");
+  addEventListener("click", e => { if (e.target.closest && e.target.closest("#pl2Go")) { pend = null; try { hide(); } catch (x) {} } }, true);
+  addEventListener("hashchange", () => { if (/^#placement/.test(location.hash)) { pend = null; try { hide(); } catch (x) {} } });
   function say(kind, opt = {}) {
     if (off() || !LINES[kind]) return;
+    if (kind !== "place" && (inTest() || /^#placement/.test(location.hash) && !document.querySelector(".pl-res"))) { pend = null; return; }
     const now = Date.now(); if (!opt.force && now - last < 1200) return; last = now;
     const [st, en, uk] = pick(LINES[kind]), b = el();
     b.className = kind === "end" || kind === "big" ? "big" : "";

@@ -121,7 +121,7 @@
     ["lhelp", ".ls-help", "Не памʼятаєш тему?", "Кнопка «?» нагадає коротке правило і поверне до завдання. А якщо тему ще не вчила, відкриє урок.", { say: "Забула правило? Натисни знак питання." }],
     // home, menu, review, city (Lana 12-18 «Ок»: the same bubbles for the rest of the app)
     ["start", "#mHome .mh-btn3d, #view .cd-cont", "Почни звідси", "«Почати» відкриває наступний крок твого плану на сьогодні. Кроки можна робити в будь-якому порядку.", { say: "Почни звідси. Я покажу наступний крок." }],
-    ["menu", "#mBar", "Нижнє меню", "Головна, Вчитися, Практика і Я. Кнопка з чотирма кружечками посередині відкриває всі сторінки.", { say: "Тут усі розділи. А посередині всі сторінки." }],
+    ["menu", "#mBar", "Нижнє меню", "Головна, Уроки, Практика і Я. Кнопка з чотирма кружечками посередині відкриває всі сторінки.", { say: "Тут усі розділи. А посередині всі сторінки." }],
     ["review", "#mHome .e-mini, #nav .rev-btn", "Повторення", "Сюди йдуть усі слова й фрази, які ти додаєш. Lailish сам нагадає їх, коли саме час повторити.", { say: "Тут живуть твої слова. Я нагадаю їх вчасно." }],
     ["hero", "#robotHost", "Твій герой", "Торкнись героя, щоб поговорити англійською. Перетягни, якщо заважає. «Змінити персонажа» обирає іншого.", { say: "Це я! Торкнись мене, і поговоримо англійською." }],
     ["rc", "#rv .rc-mode", "Як повторювати", "«Живе пригадування» повертає слова в реченнях. «Розминка» просто для тренування і розклад не змінює.", { say: "Обери, як повторювати слова." }],
@@ -160,7 +160,7 @@
       if (L === "b") { const up = (r.top + r.bottom) / 2 > innerHeight / 2; card.style.left = Math.max(g, (innerWidth - cw) / 2) + "px"; card.style.top = (up ? Math.max(g, 10 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--m-top")) || 0)) : bot - ch) + "px"; arr.style.display = "none"; return; }
       // try: under the box, above the box, right of it, left of it; else under the target
       const opts = [[cx, r.bottom + g, "up"], [cx, r.top - g - ch, "down"], [r.right + g, Math.max(g, r0.top + r0.height / 2 - ch / 2), "left"], [r.left - g - cw, Math.max(g, r0.top + r0.height / 2 - ch / 2), "right"]];
-      let pick = opts.find(([x, y]) => x >= g - 1 && y >= g - 1 && x + cw <= innerWidth - g + 1 && y + ch <= bot + 1) || [cx, Math.min(bot - ch, r0.bottom + g), "up"];
+      let pick = opts.find(([x, y]) => x >= g - 1 && y >= g - 1 && x + cw <= innerWidth - g + 1 && y + ch <= bot + 1) || (r0.top - g - ch >= g ? [cx, r0.top - g - ch, "down"] : [cx, Math.min(bot - ch, r0.bottom + g), "up"]); // no room by the box: above the target if it fits, never on it
       card.style.left = pick[0] + "px"; card.style.top = pick[1] + "px"; card.dataset.side = pick[2];
       const ax = Math.max(16, Math.min(cw - 16, r0.left + r0.width / 2 - pick[0])), ay = Math.max(14, Math.min(ch - 14, r0.top + r0.height / 2 - pick[1]));
       arr.style.display = bx && (pick[2] === "up" || pick[2] === "down") ? "none" : "";
@@ -173,6 +173,8 @@
       if (a === "off") { put("lana-tips-off", "1"); close(false); A.toast && A.toast("Підказки вимкнено. Увімкнути знову: Довідковий центр → Підказки"); return; }
       const tgt = el; close(true); if (a === "act") setTimeout(() => tgt.isConnected && tgt.click(), 60); });
     open = { id, ov, re, tap, chain: !!o.chain }; place(); requestAnimationFrame(() => { place(); ov.classList.add("on"); });
+    // the page can still move after the tip opens (late blocks, the sign-in strip, fonts): follow the target so ring and card never drift (daily test 12-23)
+    { let k = ""; const tk = setInterval(() => { if (!open || open.ov !== ov) return clearInterval(tk); const q = el.getBoundingClientRect(), nk = [q.left, q.top, q.width, q.height].map(Math.round).join(); if (nk !== k) { k = nk; place(); } }, 200); }
     addEventListener("scroll", re, true); addEventListener("resize", re); setTimeout(() => document.addEventListener("click", tap, true), 50);
     if (o.say && get("lana-tips-mute") !== "1") try { A.BUDDY && A.BUDDY.say ? A.BUDDY.say(o.say, false) : A.speak && A.speak(o.say); } catch (e) {}
   }
