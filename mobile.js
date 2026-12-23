@@ -275,7 +275,7 @@
     #mBar > button { justify-self: center; position: relative; width: 64px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; border-radius: 18px; background: none; color: rgba(255,255,255,.6); font: 600 10.5px Inter, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s; }
     #mBar > button svg { width: 22px; height: 22px; flex: none; }
     #mBar > button span { white-space: nowrap; }
-    #mBar > button[aria-current="true"] { background: linear-gradient(135deg, rgba(167,139,250,.34), rgba(94,234,212,.22)); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+    #mBar > button[aria-current="true"] { background: linear-gradient(135deg, rgba(167,139,250,.34), rgba(94,234,212,.3)); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
     #mBar .mb-logo { width: 64px; height: 64px; }
     #mBar .mb-logo i { width: 56px; height: 56px; border-radius: 18px; overflow: hidden; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 6px 18px rgba(125,211,252,.35); transition: transform .25s; }
     #mBar .mb-logo i svg { width: 100%; height: 100%; display: block; }
@@ -1049,7 +1049,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); try { unitSteps(); } catch (e) {} if (phone()) { homeApp(); centerTab(); pageHead(); } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); try { unitSteps(); wordBar(); } catch (e) {} if (phone()) { homeApp(); centerTab(); pageHead(); } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
@@ -1126,16 +1126,94 @@
     root.classList.add("u-flow");
     const bs = [...tabs.querySelectorAll("[role=tab]")], cur = Math.max(0, bs.findIndex(b => b.getAttribute("aria-selected") === "true"));
     const back = document.querySelector("#view > .back"), title = (document.querySelector("#view .unit-head h1") || {}).textContent || "";
-    const sig = bs.map(b => b.dataset.go).join() + "|" + cur + "|" + title; let el = document.querySelector("#view > .u-steps");
+    const uid = (bs[0].dataset.go.match(/^u-(.+?)--/) || [])[1] || "";
+    // steps open one after another (Lana 12-24): moving forward marks the step she leaves as done; a locked step can't be opened
+    if (upPrev.uid === uid && cur > upPrev.cur) for (let i = upPrev.cur; i < cur; i++) upMark(uid, bs[i]);
+    const op = upOpen(uid, bs); if (cur > op) { A.go(bs[op].dataset.go.replace(/^#/, "")); return; }
+    const fresh = upPrev.uid !== uid; upPrev = { uid, cur }; upBack = (back && back.dataset.go) || upBack || "levels";
+    if (fresh) upShow(uid, bs, title);
+    const sig = bs.map(b => b.dataset.go).join() + "|" + cur + "|" + title + "|" + op; let el = document.querySelector("#view > .u-steps");
     if (el && el.dataset.sig === sig) return;
     if (!el) { el = document.createElement("div"); el.className = "u-steps"; document.getElementById("view").prepend(el); }
     el.dataset.sig = sig;
-    el.innerHTML = `<div class="us-top"><button class="us-x" data-go="${esc((back && back.dataset.go) || "levels")}" aria-label="Закрити тему">✕</button><b class="us-t">${esc(title)}</b></div>
-      <div class="us-row">${bs.map((b, i) => `<button class="us-dot${i === cur ? " on" : ""}${i < cur ? " past" : ""}" data-go="${b.dataset.go}" aria-label="Крок ${i + 1}: ${esc(b.textContent.trim())}"${i === cur ? ' aria-current="step"' : ""}>${i + 1}</button>`).join('<i class="us-ln"></i>')}</div>
+    el.innerHTML = `<div class="us-top"><button class="us-x" aria-label="До стежки кроків">✕</button><b class="us-t">${esc(title)}</b></div>
+      <div class="us-row">${bs.map((b, i) => `<button class="us-dot${i === cur ? " on" : ""}${upDone(uid, b) ? " past" : ""}${i > upOpen(uid, bs) ? " lock" : ""}" ${i > upOpen(uid, bs) ? "disabled" : `data-go="${b.dataset.go}"`} aria-label="Крок ${i + 1}: ${esc(b.textContent.trim())}"${i === cur ? ' aria-current="step"' : ""}>${i + 1}</button>`).join('<i class="us-ln"></i>')}</div>
       <div class="us-cap">Крок ${cur + 1} з ${bs.length} · <b>${esc(bs[cur].textContent.trim())}</b></div>`;
     // the house lesson card only on the first step (it is the big «do it all at once» option)
     const sc = document.querySelector("#view > .ls-startcard"); if (sc) sc.style.display = cur === 0 ? "" : "none";
     try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  /* Lana 12-24 (picked «А · Стежка кроків»): a topic opens on a small game map — the steps are crystals on a winding path, with our
+     own icons. Steps open one after another: done = mint, the open one glows bright, locked ones are dim and can't be tapped.
+     Done steps stay open to repeat. Saved in S.usteps[unitId] = [tab keys] (syncs with the rest of S). ✕ in the steps bar comes back here. */
+  let upPrev = { uid: "", cur: -1 }, upBack = "";
+  const UPI = { text: "📖", vocab: "🔤", phrases: "💬", grammar: "🧠", ex: "✏️", games: "🎮", speak: "🎤", test: "🏁", links: "🎯" };
+  const tkey = b => (b.dataset.go.split("--")[1] || "");
+  const upList = uid => { const S = A.S; S.usteps = S.usteps || {}; return S.usteps[uid] || (S.usteps[uid] = []); };
+  const upAll = uid => { const u = (A.S.units || {})[uid]; return !!(u && u.best >= 70); };
+  function upDone(uid, b) { return upAll(uid) || upList(uid).includes(tkey(b)); }
+  function upMark(uid, b) { const l = upList(uid), k = tkey(b); if (k && !l.includes(k)) { l.push(k); try { A.persist(); } catch (e) {} } }
+  function upOpen(uid, bs) { if (upAll(uid)) return bs.length - 1; let i = 0; while (i < bs.length - 1 && upDone(uid, bs[i])) i++; return i; }
+  function upShow(uid, bs, title) {
+    let el = document.getElementById("uPath"); if (!el) { el = document.createElement("div"); el.id = "uPath"; document.body.appendChild(el); }
+    const op = upOpen(uid, bs), n = bs.length, X = [50, 74, 50, 26], GAP = 104;
+    const pts = bs.map((b, i) => [X[i % 4], 56 + i * GAP]), H = 56 + (n - 1) * GAP + 70;
+    const d = pts.map(([x, y], i) => i ? `C ${pts[i - 1][0]}% ${y - GAP / 2}, ${x}% ${pts[i - 1][1] + GAP / 2}, ${x}% ${y}` : `M ${x}% ${y}`).join(" ");
+    const lv = (bs[0].dataset.go.match(/^u-([a-c][12])/i) || [])[1] || "";
+    el.innerHTML = `<div class="up-in"><div class="up-top"><button class="up-x" aria-label="Закрити тему">✕</button><div class="up-tt"><b>${esc(title)}</b><small>${lv ? lv.toUpperCase() + " · " : ""}${Math.min(op + (upAll(uid) ? 1 : 0), n)} з ${n} кроків пройдено</small></div></div>
+      <div class="up-map" style="height:${H}px">${(() => { const segs = pts.slice(1).map(([x, y], j) => { const [px, py] = pts[j]; return `<line x1="${px}%" y1="${py}" x2="${x}%" y2="${y}" class="${j < op ? "on" : ""}"/>`; }).join(""); return `<svg class="up-trail" width="100%" height="${H}">${segs}</svg>`; })()}
+      ${bs.map((b, i) => { const st = upDone(uid, b) && i !== op ? "done" : i === op ? "cur" : i < op ? "done" : "lock"; const [x, y] = pts[i]; const nm = esc(b.textContent.trim());
+        return `<button class="up-n ${st}" style="left:${x}%;top:${y}px" ${st === "lock" ? "disabled" : `data-up="${i}"`} aria-label="Крок ${i + 1}: ${nm}${st === "lock" ? " (закрито)" : ""}"><span class="up-g">${UPI[tkey(b)] || "📘"}</span>${st === "lock" ? '<i class="up-lk">🔒</i>' : st === "done" ? '<i class="up-ok">✓</i>' : ""}</button>
+        <div class="up-l ${st} ${x > 50 ? "l" : "r"}" style="${x > 50 ? `right:calc(${100 - x}% + 46px)` : `left:calc(${x}% + 46px)`};top:${y - 18}px"><b>${i + 1} · ${nm}</b><small>${st === "done" ? "пройдено" : st === "cur" ? "тут ти" : "закрито"}</small></div>`; }).join("")}</div></div>
+      <div class="up-foot"><button class="up-go" data-up="${op}">${upAll(uid) ? "Повторити тему" : `Почати крок ${op + 1} · ${esc(bs[op].textContent.trim())}`}</button></div>`;
+    el.onclick = e => { if (e.target.closest(".up-x")) { upHide(); A.go(upBack.replace(/^#/, "")); return; }
+      const t = e.target.closest("[data-up]"); if (!t) return; const i = upAll(uid) && t.classList.contains("up-go") ? 0 : +t.dataset.up; upHide(); upPrev = { uid, cur: i }; A.go(bs[i].dataset.go.replace(/^#/, "")); };
+    document.documentElement.classList.add("u-path"); el.scrollTop = Math.max(0, pts[op][1] - 200);
+  }
+  function upHide() { document.documentElement.classList.remove("u-path"); }
+  document.addEventListener("click", e => { if (!e.target.closest("#view .us-x")) return; e.preventDefault(); const tabs = [...document.querySelectorAll('#view .tabs[role="tablist"] [role=tab]')];
+    if (tabs.length) upShow(upPrev.uid, tabs, (document.querySelector("#view .unit-head h1") || {}).textContent || ""); }, true);
+  addEventListener("hashchange", () => { if (!/^#u-/.test(location.hash)) { upHide(); upPrev = { uid: "", cur: -1 }; } });
+  { const st = document.createElement("style"); st.textContent = `
+    #uPath { display: none; } html.u-path #uPath { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 2147483300; overflow: hidden; color: #fff;
+      background: radial-gradient(70% 45% at 15% 0%, rgba(167,139,250,.45), transparent 70%), radial-gradient(60% 40% at 100% 40%, rgba(94,234,212,.28), transparent 70%), radial-gradient(70% 45% at 30% 100%, rgba(125,211,252,.3), transparent 70%), linear-gradient(180deg, #17142e, #100e22 55%, #0d1426); }
+    html.u-path #liPeek, html.u-path #robotHost, html.u-path #buddy { visibility: hidden; }
+    #uPath .up-in { flex: 1; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 16px; width: 100%; max-width: 560px; margin: 0 auto; }
+    #uPath .up-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    #uPath .up-x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; font-size: 15px; cursor: pointer; }
+    #uPath .up-tt { min-width: 0; } #uPath .up-tt b { display: block; font: 700 18px Inter, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #uPath .up-tt small { font: 500 13px Inter, system-ui, sans-serif; color: rgba(255,255,255,.62); }
+    #uPath .up-map { position: relative; }
+    #uPath .up-trail { position: absolute; inset: 0; overflow: visible; } #uPath .up-trail line { stroke: rgba(255,255,255,.16); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 13; } #uPath .up-trail line.on { stroke: rgba(20,240,192,.55); }
+    #uPath .up-n { position: absolute; width: 66px; height: 66px; margin: -33px 0 0 -33px; padding: 0; border: 0; border-radius: 20px; transform: rotate(45deg); display: grid; place-items: center; cursor: pointer; transition: transform .2s; }
+    #uPath .up-n > .up-g { transform: rotate(-45deg); display: grid; place-items: center; } #uPath .up-n .lxw, #uPath .up-n svg.lx { width: 28px; height: 28px; }
+    #uPath .up-n.done { background: rgba(18,52,62,.9); border: 1.5px solid rgba(20,240,192,.65); box-shadow: 0 0 18px rgba(20,240,192,.28); color: #14f0c0; }
+    #uPath .up-n.cur { background: linear-gradient(135deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1a1433; box-shadow: 0 0 0 8px rgba(167,139,250,.2), 0 0 36px rgba(167,139,250,.65); animation: upGlow 2.2s ease-in-out infinite; }
+    #uPath .up-n.cur svg.lx { color: #1a1433 !important; }
+    #uPath .up-n.lock { background: rgba(38,34,68,.88); border: 1.5px solid rgba(255,255,255,.12); cursor: default; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } #uPath .up-n.lock svg.lx { color: rgba(255,255,255,.35) !important; }
+    #uPath .up-n:not(.lock):active { transform: rotate(45deg) scale(.94); }
+    #uPath .up-n i { position: absolute; right: -6px; bottom: -6px; transform: rotate(-45deg); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 12px Inter, sans-serif; font-style: normal; }
+    #uPath .up-ok { background: #14f0c0; color: #0d1426; } #uPath .up-n i .lxw, #uPath .up-n i svg.lx { width: 13px !important; height: 13px !important; color: inherit !important; } #uPath .up-lk { background: rgba(23,20,46,.9); border: 1px solid rgba(255,255,255,.2); } #uPath .up-lk .lxw, #uPath .up-lk svg.lx { width: 12px; height: 12px; }
+    @keyframes upGlow { 50% { box-shadow: 0 0 0 12px rgba(167,139,250,.12), 0 0 48px rgba(125,211,252,.7); } }
+    #uPath .up-l { position: absolute; max-width: calc(50% - 20px); font: 600 14px Inter, system-ui, sans-serif; line-height: 1.25; } #uPath .up-l.l { text-align: right; }
+    #uPath .up-l small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: rgba(255,255,255,.55); } #uPath .up-l.cur small { color: #c4b5fd; } #uPath .up-l.done small { color: #14f0c0; } #uPath .up-l.lock { opacity: .5; }
+    #uPath .up-foot { flex: none; width: 100%; max-width: 560px; margin: 0 auto; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+    #uPath .up-go { width: 100%; min-height: 54px; border: 0; border-radius: 18px; font: 700 16px Inter, system-ui, sans-serif; color: #1c1838; cursor: pointer; background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); }
+    #view .us-dot.lock { opacity: .4; cursor: default; } #view .us-dot.lock:hover { transform: none; }
+    @media (prefers-reduced-motion: reduce) { #uPath .up-n.cur { animation: none; } }`; document.head.appendChild(st); }
+  /* Lana 12-24: on the «Слова» step the 3 buttons (Показати всі переклади · Я знаю всі слова · Додати всі до вивчення) live in ONE
+     plashka pinned in the steps bar: «Усі слова ▾» opens them, the list of words is the only thing that scrolls. The real buttons are
+     moved (not copied), so their handlers keep working. */
+  function wordBar() {
+    const st = document.querySelector("#view > .u-steps"), P = document.getElementById("unitPanel"); if (!st || !P) return;
+    const rv = P.querySelector("#reveal"); if (!rv) return;
+    const grp = rv.parentElement, row = grp.parentElement; let bar = st.querySelector(".us-acts"); if (bar) bar.remove();
+    bar = document.createElement("div"); bar.className = "us-acts";
+    bar.innerHTML = `<button class="us-tog" aria-expanded="false"><span>Усі слова</span><i>▾</i></button><div class="us-btns"></div>`;
+    const box = bar.querySelector(".us-btns"); [...grp.children].forEach(b => { b.classList.remove("small"); box.appendChild(b); });
+    st.appendChild(bar); row.classList.add("us-left");
+    const tog = bar.querySelector(".us-tog"), set = on => { bar.classList.toggle("open", on); tog.setAttribute("aria-expanded", on); };
+    tog.addEventListener("click", () => set(!bar.classList.contains("open")));
+    box.addEventListener("click", () => setTimeout(() => set(false), 350));
   }
   addEventListener("hashchange", () => { if (!/^#u-/.test(location.hash)) document.documentElement.classList.remove("u-flow"); });
   { const st = document.createElement("style"); st.textContent = `
@@ -1154,6 +1232,19 @@
     #view .us-dot.on { width: 38px; height: 38px; border: 0; color: #1c1838; font-size: 15px; background: linear-gradient(135deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); box-shadow: 0 0 0 4px rgba(167,139,250,.22), 0 6px 16px rgba(125,211,252,.3); }
     #view .us-ln { flex: 1 1 0; min-width: 2px; height: 2px; margin: 0 2px; border-radius: 2px; background: rgba(255,255,255,.18); }
     #view .us-cap { margin-top: 10px; text-align: center; font: 500 13px Inter, system-ui, sans-serif; color: rgba(255,255,255,.65); } #view .us-cap b { color: #fff; font-weight: 700; }
+    /* Lana 12-24: the topic flow gets its OWN calm background (our aurora glass style) instead of the busy city */
+    html.u-flow body::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(70% 45% at 15% 0%, rgba(167,139,250,.45), transparent 70%), radial-gradient(60% 40% at 100% 35%, rgba(94,234,212,.3), transparent 70%),
+        radial-gradient(70% 45% at 30% 100%, rgba(125,211,252,.3), transparent 70%), linear-gradient(180deg, #17142e, #100e22 55%, #0d1426); }
+    html.u-flow #view > .panel { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.12) !important; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 24px; }
+    html.u-flow #view > .u-steps, html.u-flow #unitFoot { background: rgba(23,20,46,.62) !important; }
+    #view .us-acts { margin-top: 12px; }
+    #view .us-tog { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #fff; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+    #view .us-tog i { font-style: normal; transition: transform .25s; } #view .us-acts.open .us-tog i { transform: rotate(180deg); }
+    #view .us-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .3s, opacity .25s, margin .3s; }
+    #view .us-acts.open .us-btns { max-height: 140px; opacity: 1; margin-top: 10px; }
+    #view .us-btns .btn { min-height: 48px; margin: 0; padding: 6px 8px; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; font-size: 13px; border-radius: 14px; }
+    #view .us-left { margin-bottom: 16px !important; } #view .us-left > .hint { flex: 1 1 100%; }
     @media (max-width: 359px) { #view .us-dot { width: 26px; height: 26px; font-size: 12px; } #view .us-dot.on { width: 32px; height: 32px; font-size: 13px; } }
     /* big «Далі» at the bottom, always reachable */
     html.u-flow #unitFoot { position: sticky; bottom: 0; z-index: 30; margin: 16px calc(-1 * var(--m-gut, 16px)) 0 !important; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;

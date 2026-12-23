@@ -457,7 +457,7 @@ const RES = [
  ["PlayPhrase.me", "https://www.playphrase.me", "Фраза в уривках з фільмів і серіалів", "усі рівні"],
  ["Cambridge Dictionary", "https://dictionary.cambridge.org", "Вимова UK/US, приклади, рівень слова", "усі рівні"]]],
 ["Музика", [
- ["LyricsTraining", "https://lyricstraining.com", "Кліпи з пропущеними словами в тексті пісні", "A1–C1"],
+ ["LyricsTraining", "https://lyricstraining.com", "Пісні з пропущеними словами в тексті", "A1–C1"],
  ["Genius", "https://genius.com", "Тексти пісень з поясненнями сленгу і сенсу", "B1–C2"]]],
 ["Англійська через веброзробку", [
  ["freeCodeCamp", "https://www.freecodecamp.org", "Курси HTML, CSS, JS англійською, безкоштовно", "B1+"],
