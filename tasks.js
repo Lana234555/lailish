@@ -347,6 +347,9 @@
   window.isSib = (a, b) => { const SB = window.PAIR_SIB || {}, x = SB[String(a || "").trim().toLowerCase()]; return !!x && x === SB[String(b || "").trim().toLowerCase()]; };
   window.splitPairs = function (C) { let n = 0; try { (C.levels || []).forEach(l => l.units.forEach(u => { const v = u.vocab; if (!Array.isArray(v)) return; const out = []; let ch = 0;
     v.forEach(s => { const [en, uk, ...rest] = String(s).split("|"), sep = / — /.test(en || "") ? /\s+—\s+/ : /\s+\/\s+/, E = (en || "").split(sep), K = (uk || "").split(sep); // «was / were|був / були» too
+      // QA 12-23: «you/we/they are|ти/ми/вони є» → you are|ти є, we are|ми є, they are|вони є (slashes in the first word only, shared tail)
+      { const ew = (en || "").split(" "), kw = (uk || "").split(" "), e0 = ew[0].split("/"), k0 = kw[0].split("/");
+        if (!rest.length && e0.length > 1 && e0.length === k0.length && !/\s\/\s| — /.test(en + uk) && e0.every(Boolean) && k0.every(Boolean) && !ew.slice(1).join(" ").includes("/") && !kw.slice(1).join(" ").includes("/")) { ch = 1; n++; const te = ew.slice(1).join(" "), tk = kw.slice(1).join(" "); e0.forEach((e, i) => out.push((e + (te ? " " + te : "")).trim() + "|" + (k0[i] + (tk ? " " + tk : "")).trim())); return; } }
       if (!rest.length && E.length > 1 && E.length === K.length && E.every(Boolean) && K.every(Boolean)) { ch = 1; n++; if (!/ — /.test(en)) { const g = "g" + (++window.splitPairs.g || (window.splitPairs.g = 1)), SB = window.PAIR_SIB = window.PAIR_SIB || {}; E.forEach(e => { SB[e.trim().toLowerCase()] = g; }); } E.forEach((e, i) => out.push(e.trim() + "|" + K[i].trim())); } else out.push(s); });
     if (ch) { const seen = new Set(); v.splice(0, v.length, ...out.filter(s => { const k = s.split("|")[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })); } })); } catch (e) {} window.splitPairs.n = (window.splitPairs.n || 0) + n; return n; };
   window.buildTasks = function (C) {
