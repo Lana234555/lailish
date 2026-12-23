@@ -439,9 +439,9 @@
       <p class="gq-p">За кожну правильну відповідь +2 🪙, за всі три завдання ще +30 🪙. Наступного понеділка прийде новий герой з новими завданнями.</p>`);
     panel.querySelectorAll("[data-h]").forEach(b => b.onclick = () => heroTask(h, +b.dataset.h, col)); }
   function heroTask(h, i, col) { const T = HERO_T[h.id], W = T.words;
-    const items = i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en }))
+    const items = i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...(window.lookAlike ? window.lookAlike(en, W.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[0]) : shuffle(W.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[0])], a: 0, say: en }))
       : i === 2 ? T.sents.map(([q, o, a]) => ({ q, o, a, say: q.replace("___", o[a]) }))
-      : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[1])], a: 0, say: en }));
+      : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...(window.lookAlike ? window.lookAlike(uk, W.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[1]) : shuffle(W.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[1])], a: 0, say: en }));
     if (i === 3 && A.speak) setTimeout(() => A.speak(items[0].say), 400);
     runQuiz(items, (r, n) => { try { A.learned(); } catch (e) {} const p = heroProg(h), first = p[i] == null; p[i] = Math.max(p[i] || 0, r); const all = [1, 2, 3].every(k => p[k] != null); let earn = r * 2; if (first && all) earn += 30; addCoins(earn); markHelped(h.name); persist();
       return Object.assign(sideDone(h.name, r, n, earn), { msg: all ? (first ? `Ти виконала всі три завдання героя! ${h.name} тепер твій друг 🏅 (+30 🪙 бонус)` : `${h.name} радіє, що ти повернулась!`) : `${h.name} дякує! Завдання ${i} з 3 виконано ✓` }); }, { name: h.name, col, title: `${h.emo} ${h.name} · завдання ${i}/3` }); }
@@ -512,14 +512,14 @@
   }
   function wordQuiz(o) {
     let ws = allWords(); if (o.weak) { const weak = ws.filter(w => w[2] && (w[2].weak || w[2].miss)); if (weak.length >= 4) ws = weak; }
-    const picks = pickWords(ws, 5), items = picks.map(([en, uk]) => { const wrong = shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0]); return { q: `«${uk}» англійською:`, o: [en, ...wrong], a: 0, say: en, uk, nw: 1 }; });
+    const picks = pickWords(ws, 5), items = picks.map(([en, uk]) => { const wrong = (window.lookAlike ? window.lookAlike(en, ws.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[0]) : shuffle(ws.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[0]); return { q: `«${uk}» англійською:`, o: [en, ...wrong], a: 0, say: en, uk, nw: 1 }; });
     showPanel(npcHead(o.name, o.en, o.uk, o.col) + `<div class="gq-row"><button class="btn accent" id="gPlay">Почати · 5 слів</button><button class="btn ghost" id="gNo">Пізніше</button></div>`);
     $("#gNo", panel).onclick = closePanel; $("#gPlay", panel).onclick = () => runQuiz(items, (r, n) => { addCoins(r * 1); return sideDone(o.name, r, n, r); }, { name: o.name, col: o.col });
   }
   // QA 12-21: residents never ask grammar she hasn't met: only topics she opened, each question through A.LESSON.testMet (its own small rule)
   const metTests = () => { const LS = A.LESSON, U = (A.S || {}).units || {}; if (!window.GRAM_MAX || !LS || !LS.testMet) return []; return C.levels.flatMap(l => l.units).filter(u => U[u.id]).flatMap(u => LS.testMet(u)).map(t => ({ q: t[0], o: t[1], a: t[2] })); };
   const compMet = () => { const LS = A.LESSON; return !!(window.GRAM_MAX && LS && LS.gmMet && ((A.S || {}).gm || {})["a2-compare"] && LS.gmMet("a2-compare")); };
-  const wordItems = n => { const ws = allWords(); return pickWords(ws, n).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en, uk, nw: 1 })); };
+  const wordItems = n => { const ws = allWords(); return pickWords(ws, n).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...(window.lookAlike ? window.lookAlike(en, ws.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[0]) : shuffle(ws.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[0])], a: 0, say: en, uk, nw: 1 })); };
   const mixedItems = () => { const t = shuffle(metTests()).slice(0, 5); return t.length >= 5 ? t : [...t, ...wordItems(5 - t.length)]; };
   function compQuiz(o) {
     if (!compMet()) { const has = A.findUnit && A.findUnit("a2-compare"); showPanel(npcHead(o.name, "I need help with comparing things, but first learn how to compare!", "Мені треба допомогти з порівнянням, але спершу дізнайся, як порівнювати!", o.col) + `<div class="gq-tag">Comparatives · порівняння ще попереду</div><div class="gq-row">${has ? `<button class="btn accent" id="gLrn">Урок: порівняння</button>` : ""}<button class="btn ghost" id="gWq">Допомогти зі словами</button></div>`);
@@ -681,13 +681,13 @@
     residentItems(type) { if (type === "comp" && !compMet()) type = "words"; if (type === "mixed") return mixedItems(); if (type === "comp") return shuffle((L.COMP_CHOICE || []).slice()).slice(0, 5).map(([q, op, a]) => ({ q, o: op, a }));
       if (type === "mixed") return shuffle(C.levels.flatMap(l => l.units).flatMap(u => (u.test || []).map(t => ({ q: t[0], o: t[1], a: t[2] })))).slice(0, 5);
       let ws = allWords(); if (type === "weakquiz") { const weak = ws.filter(w => w[2] && (w[2].weak || w[2].miss)); if (weak.length >= 4) ws = weak; }
-      return pickWords(ws, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(ws.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en, uk, nw: 1 })); },
+      return pickWords(ws, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...(window.lookAlike ? window.lookAlike(en, ws.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[0]) : shuffle(ws.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[0])], a: 0, say: en, uk, nw: 1 })); },
     residentDone(name, r, n) { addCoins(r); return sideDone(name, r, n, r); },
     hero() { const h = A.City.info().hero, T = h && HERO_T[h.id]; return T ? { id: h.id, name: h.name, emo: h.emo, say: T.say, to: h.to, prog: Object.assign({}, heroProg(h)) } : null; },
     heroItems(i) { const h = A.City.info().hero, T = h && HERO_T[h.id]; if (!T) return []; const W = T.words;
-      return i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])], a: 0, say: en }))
+      return i === 1 ? shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `«${uk}» англійською:`, o: [en, ...(window.lookAlike ? window.lookAlike(en, W.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[0]) : shuffle(W.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[0])], a: 0, say: en }))
         : i === 2 ? T.sents.map(([q, o, a]) => ({ q, o, a, say: q.replace("___", o[a]) }))
-        : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...shuffle(W.filter(w => w[0] !== en)).slice(0, 2).map(w => w[1])], a: 0, say: en })); },
+        : shuffle(W.slice()).slice(0, 5).map(([en, uk]) => ({ q: `Що означає «${en}»?`, o: [uk, ...(window.lookAlike ? window.lookAlike(uk, W.filter(w => w[0] !== en && w[1] !== uk), 2, w => w[1]) : shuffle(W.filter(w => w[0] !== en)).slice(0, 2)).map(w => w[1])], a: 0, say: en })); },
     // Lana 12-17: from the lesson street the «?» residents and the week hero open in their own place in the city, as before
     openRes(name) { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "npc" && JOBTXT[o.j.k] && JOBTXT[o.j.k][0] === name); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },
     openHero() { if (!G) enter(); const m = ((G && G.markers) || []).find(o => o.kind === "hero"); if (!m) return false; player.x = m.x + .6; player.y = m.y + .6; path = null; follow = true; zoom = Math.max(zoom, 2.2); sync(); setTimeout(() => openQuest(m), 300); return true; },

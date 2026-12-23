@@ -73,6 +73,12 @@
   const isOpen = (list, i) => i === 0 || setDone(list[i]) || lessonPassed(list[i]) || setDone(list[i - 1]) || PATH.some(g => (GP()[list[i].id] || {})[g]);
   const current = list => { for (let i = 0; i < list.length; i++) if (isOpen(list, i) && !setDone(list[i])) return list[i]; return list[list.length - 1]; };
   const nextGame = set => PATH.find(g => !gDone(set, g)) || null;
+  /* Lana 12-24: wrong options must LOOK like the right one (tasks.js lookAlike); exactly one right answer */
+  const look = (t, cands, n, key) => { try { if (window.lookAlike) { const r = window.lookAlike(t, cands, n, key); if (r.length >= n) return r; } } catch (e) {} return shuffle(cands.slice()).slice(0, n); };
+  const levelWords = () => { const out = []; setsOf(lv()).forEach(s => out.push(...s.words)); return out; };
+  const alike = (w, set, n, key) => { const k = key(w).toLowerCase(), ok = x => key(x).toLowerCase() !== k && x.en.toLowerCase() !== w.en.toLowerCase();
+    const seen = new Set(), pool = set.words.concat(levelWords()).filter(x => { const v = key(x).toLowerCase(); if (!ok(x) || seen.has(v)) return false; seen.add(v); return true; });
+    return look(key(w), pool, n, key); };
 
   /* ---------- styles ---------- */
   const css = document.createElement("style"); css.id = "gxCss";
@@ -309,7 +315,7 @@
     const next = () => {
       if (k >= N || hearts <= 0) return timers.push(setTimeout(end, 500));
       const w = pool[k % pool.length], c = PAL[(k + set.i) % PAL.length], dur = Math.max(3.2, base - k * .35) * 1000;
-      const others = shuffle(set.words.filter(x => x.uk.toLowerCase() !== w.uk.toLowerCase())).slice(0, 2), list = shuffle([w, ...others]);
+      const others = alike(w, set, 2, x => x.uk), list = shuffle([w, ...others]);
       sky.innerHTML = `<div class="gb-w" style="--c:${c}">${picOf(w.en) ? picHtml(w) : ""}<span>${esc(w.en)}</span></div>`;
       opts.innerHTML = list.map(o => `<button data-ok="${o === w ? 1 : 0}" style="--t:${rgba(c, .18)}">${esc(o.uk)}</button>`).join("");
       say(w.en); busy = false;
@@ -386,7 +392,7 @@
                 result(box, ok, full, next); }; }; }); return; }
         if (kind === "phrase") { const L = lv(), D = (A.PHR && A.PHR.DATA && A.PHR.DATA[L]) || []; const cand = D.filter(p => p.when && p.en.length < 40);
           if (cand.length < 3) { locks[n] = "type2"; return show(); }
-          const seen = cand.filter(p => (S().phr || {})[p.en]), p = shuffle(seen.length ? seen : cand)[0], opts = shuffle([p].concat(shuffle(cand.filter(x => x !== p && x.when !== p.when)).slice(0, 2)));
+          const seen = cand.filter(p => (S().phr || {})[p.en]), p = shuffle(seen.length ? seen : cand)[0], opts = shuffle([p].concat(look(p, cand.filter(x => x !== p && x.when !== p.when && x.uk !== p.uk), 2, x => x.en)));
           const ask = () => lock("Яку фразу тут скажуть?", `<div class="ge-sit">${esc(p.when)}</div><div class="gb-opts">${opts.map(o => `<button data-o="${esc(o.en)}">${esc(o.en)}</button>`).join("")}</div>`, box => {
             box.querySelector(".gb-opts").onclick = e => { const o = e.target.closest("[data-o]"); if (!o) return; const ok = o.dataset.o === p.en; o.classList.add(ok ? "ok" : "no"); if (!ok) box.querySelector(`[data-o="${CSS.escape(p.en)}"]`).classList.add("ok");
               say(p.en); try { const ph = (S().phr = S().phr || {}); ph[p.en] = ph[p.en] || { ok: 0 }; if (ok) ph[p.en].ok = (ph[p.en].ok || 0) + 1; } catch (e2) {} result(box, ok, p.en, next); }; });
@@ -395,7 +401,7 @@
           body.querySelector(".ge-lock .gx-go").onclick = ask; return; }
         if (kind === "build") { const g = gramPick(set), ex = g && g.r && (g.r[2] || []).filter(x => words(x).length >= 3 && words(x).length <= 9);
           if (!ex || !ex.length) { locks[n] = "type2"; return show(); }
-          const sent = ex[Math.floor(Math.random() * ex.length)], ws = words(sent), extra = shuffle(set.words.map(w => w.en).filter(x => !/\s/.test(x) && !ws.includes(x)))[0];
+          const sent = ex[Math.floor(Math.random() * ex.length)], ws = words(sent), extra = look(ws[Math.floor(Math.random() * ws.length)], set.words.map(w => w.en).concat(levelWords().map(w => w.en)).filter(x => !/\s/.test(x) && !ws.includes(x)), 1)[0];
           const tiles = shuffle(ws.concat(extra ? [extra] : []).map((t, i) => ({ t, i })));
           lock("Склади речення, щоб відкрити сейф (одне слово зайве)", `<div class="ge-line"></div><div class="ge-tiles">${tiles.map((x, j) => `<button class="ge-w" data-j="${j}">${esc(x.t)}</button>`).join("")}</div><button class="gx-go ge-chk">Перевірити</button>`, box => {
             const line = box.querySelector(".ge-line"), tl = box.querySelector(".ge-tiles");

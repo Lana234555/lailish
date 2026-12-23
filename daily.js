@@ -107,13 +107,15 @@
   /* ---------- learn + check session (used by the daily task and by "learn this topic") ---------- */
   /* Lana 12-18: «Слова дня» in the SAME player as lessons (full screen, 🔊 on every card and question, «Перевірити» → «Далі» always at the bottom) */
   function playerSession(host, head, words, verbs, extraBtns) {
-    const b = B(), pool = BANK.filter(w => !words.includes(w)), uk3 = not => shuffle(pool.slice(0, 800)).filter(x => x.uk !== not).slice(0, 3).map(x => x.uk), en3 = not => shuffle(pool.slice(0, 800)).filter(x => x.en !== not).slice(0, 3).map(x => x.en);
+    const b = B(), pool = BANK.filter(w => !words.includes(w)), f1 = t => String(t || "").toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;]+/)[0], LA = window.lookAlike, lvI = Math.max(0, LV.indexOf(myLv())), lvOk = x => !x.lvl || LV.indexOf(x.lvl) <= lvI, // Lana 12-24: look-alike wrong options
+      uk3 = (not, en) => { const c = pool.filter(x => lvOk(x) && x.uk !== not && f1(x.uk) !== f1(not) && f1(x.en) !== f1(en)); return (LA ? LA(not, c, 3, x => x.uk) : shuffle(c).slice(0, 3)).map(x => x.uk); },
+      en3 = (not, uk) => { const c = pool.filter(x => lvOk(x) && x.en !== not && f1(x.uk) !== f1(uk) && f1(x.en) !== f1(not)); return (LA ? LA(not, c, 3, x => x.en) : shuffle(c).slice(0, 3)).map(x => x.en); };
     const picOf = en => (P() && P().has(en) ? P().get(en) : pic(en)) || "";
     const items = [], meta = [];
     words.forEach(w => { items.push({ card: 1, en: w.en, uk: w.uk, say: w.en, pic: picOf(w.en) }); meta.push(null); });
     verbs.forEach(v => { items.push({ card: 1, en: `${v[0]} · ${v[1]} · ${v[2]}`, uk: v[3], say: `${v[0]}, ${v[1]}, ${v[2]}`, pic: picOf(v[0]) || "⚡" }); meta.push(null); });
-    words.forEach((w, k) => { items.push(k % 2 === 0 ? { q: w.en, o: [w.uk, ...uk3(w.uk)], a: 0, say: w.en, h: "Обери переклад" } : { q: w.uk, o: [w.en, ...en3(w.en)], a: 0, say: w.en, h: "Обери, як це англійською" }); meta.push({ w }); });
-    verbs.forEach(v => { const wrong = shuffle(VERBS.filter(x => x[0] !== v[0])).slice(0, 3).map(x => `${x[1]} · ${x[2]}`); items.push({ q: `${v[0]} → V2 · V3 ?`, o: [`${v[1]} · ${v[2]}`, ...wrong], a: 0, say: `${v[0]}, ${v[1]}, ${v[2]}`, h: "Обери минулий час і третю форму" }); meta.push({ v }); });
+    words.forEach((w, k) => { items.push(k % 2 === 0 ? { q: w.en, o: [w.uk, ...uk3(w.uk, w.en)], a: 0, say: w.en, h: "Обери переклад" } : { q: w.uk, o: [w.en, ...en3(w.en, w.uk)], a: 0, say: w.en, h: "Обери, як це англійською" }); meta.push({ w }); });
+    verbs.forEach(v => { const wrong = window.verbFakes ? window.verbFakes(v[0], v[1], v[2], 3) : shuffle(VERBS.filter(x => x[0] !== v[0])).slice(0, 3).map(x => `${x[1]} · ${x[2]}`); items.push({ q: `${v[0]} → V2 · V3 ?`, o: [`${v[1]} · ${v[2]}`, ...wrong], a: 0, say: `${v[0]}, ${v[1]}, ${v[2]}`, h: "Обери минулий час і третю форму" }); meta.push({ v }); });
     const byQ = new Map(); items.forEach((it, i) => { if (meta[i]) byQ.set(it.q, meta[i]); });
     const start = () => A.LESSON.openSet({ items, mix: true, lvl: myLv(), title: "Слова дня", seed: 7,
       next: () => ({ label: "Готово → Мій план", go: () => { A.LESSON.close(); A.go("home"); } }),
@@ -159,7 +161,7 @@
       const saved = b.pos && b.pos.id === sid && b.pos.ph === "check" && b.pos.qs ? b.pos : null;
       if (saved) qs = saved.qs.map(s => { if (s.kind === "verb") { const v = verbs.find(x => x[0] === s.v); return v && { kind: "verb", v, q: `${v[0]} — ${v[3]}`, a: [v[1], v[2]] }; } const w = words.find(x => x.k === s.k); return w && (s.kind === "pick" ? { kind: "pick", w, q: w.en, opts: s.opts, a: w.uk } : { kind: "type", w, q: w.uk, a: w.en }); });
       if (!saved || qs.some(x => !x)) { qs = [];
-        words.forEach((w, k) => { if (k % 2 === 0) { const wrong = shuffle(pool.slice(0, 600)).slice(0, 3).map(x => x.uk); qs.push({ kind: "pick", w, q: w.en, opts: shuffle([w.uk, ...wrong]), a: w.uk }); } else qs.push({ kind: "type", w, q: w.uk, a: w.en }); });
+        words.forEach((w, k) => { if (k % 2 === 0) { const f1 = t => String(t || "").toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;]+/)[0], c = pool.filter(x => (!x.lvl || LV.indexOf(x.lvl) <= Math.max(0, LV.indexOf(myLv()))) && x.uk !== w.uk && f1(x.uk) !== f1(w.uk) && f1(x.en) !== f1(w.en)), wrong = (window.lookAlike ? window.lookAlike(w.uk, c, 3, x => x.uk) : shuffle(c).slice(0, 3)).map(x => x.uk); qs.push({ kind: "pick", w, q: w.en, opts: shuffle([w.uk, ...wrong]), a: w.uk }); } else qs.push({ kind: "type", w, q: w.uk, a: w.en }); });
         verbs.forEach(v => qs.push({ kind: "verb", v, q: `${v[0]} — ${v[3]}`, a: [v[1], v[2]] })); }
       const qsSave = qs.map(q => q.kind === "verb" ? { kind: "verb", v: q.v[0] } : { kind: q.kind, k: q.w.k, opts: q.opts });
       const res = []; let i = 0, right = 0;

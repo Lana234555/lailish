@@ -344,6 +344,24 @@
 
   // Lana 12-21 «Як big може бути маленьким?»: «big — small|великий — маленький» = TWO words (big = великий, small = маленький)
   // QA 12-22: words split from «a / b» are synonyms (mother / mum): never offer one as the wrong option for the other
+  /* Lana 12-24: wrong options must LOOK like the right one, so the choice makes her think (everywhere).
+     lookAlike(target, cands, n): n candidates most similar in spelling (edit distance, same start/end, same word count), a little shuffled.
+     verbFakes(base, v2, v3): believable false forms of the SAME verb (letted, lat, let · letted…); never a real form. */
+  const lvD = (a, b) => { const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+  const lnorm = t => String(t || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^\p{L}\s']/gu, " ").replace(/\s+/g, " ").trim();
+  window.simScore = (a, b) => { const x = lnorm(a), y = lnorm(b); if (!x || !y) return 0; const L = Math.max(x.length, y.length); let s = 1 - lvD(x, y) / L;
+    if (x[0] === y[0]) s += .12; if (x.slice(-2) === y.slice(-2)) s += .1; if (x.split(" ").length === y.split(" ").length) s += .15; s -= Math.abs(x.length - y.length) / (L * 4); return s; };
+  window.lookAlike = (target, cands, n, key) => { const k = key || (v => v), tg = typeof target === "string" ? target : k(target), t = lnorm(tg), seen = new Set([t]), list = [];
+    (cands || []).forEach(c => { const v = lnorm(k(c)); if (!v || seen.has(v) || v.includes(t) || t.includes(v) || (window.isSib && window.isSib(k(c), tg))) return; seen.add(v); list.push([window.simScore(t, v) + Math.random() * .12, c]); });
+    return list.sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]); };
+  const DUAL = new Set("learn dream burn spell spill smell spoil lean leap kneel dwell get prove show mow sew swell wake light dive hang speed bet fit quit wet knit plead shine input broadcast forecast".split(" "));
+  const regEd = w => w.length <= 2 ? w + "ed" : /e$/.test(w) ? w + "d" : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ied" : /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(w) ? w + w.slice(-1) + "ed" : w + "ed";
+  const vSwap = w => { const M = { i: "a", a: "u", e: "a", o: "e", u: "o" }, m = w.match(/[aeiou](?=[^aeiou]*$)/); return m ? w.slice(0, m.index) + M[m[0]] + w.slice(m.index + 1) : w + "ed"; };
+  window.verbFakes = (b, v2, v3, n) => { const A2 = String(v2).split(/\s*\/\s*/), A3 = String(v3).split(/\s*\/\s*/), f2 = A2[0], f3 = A3[0], r = regEd(b), out = [], key = new Set();
+    const add = (x, y) => { if (!x || !y || (A2.includes(x) && A3.includes(y))) return; const s = `${x} · ${y}`; if (!key.has(s)) { key.add(s); out.push(s); } };
+    if (!DUAL.has(b)) { add(r, r); add(f2, r); add(r, f3); }
+    add(f2, f2); add(f3, f3); add(b, b); add(b, f3); add(f2, b); add(vSwap(b), f3); add(f2, vSwap(f3)); if (!/en$/.test(f3)) add(f2, (b.replace(/e$/, "")) + "en"); add(vSwap(f2), vSwap(f2));
+    const top = out.slice(0, 3), rest = out.slice(3).sort(() => Math.random() - .5); return [...top.sort(() => Math.random() - .5), ...rest].slice(0, n || 3); };
   window.isSib = (a, b) => { const SB = window.PAIR_SIB || {}, x = SB[String(a || "").trim().toLowerCase()]; return !!x && x === SB[String(b || "").trim().toLowerCase()]; };
   window.splitPairs = function (C) { let n = 0; try { (C.levels || []).forEach(l => l.units.forEach(u => { const v = u.vocab; if (!Array.isArray(v)) return; const out = []; let ch = 0;
     v.forEach(s => { const [en, uk, ...rest] = String(s).split("|"), sep = / — /.test(en || "") ? /\s+—\s+/ : /\s+\/\s+/, E = (en || "").split(sep), K = (uk || "").split(sep); // «was / were|був / були» too

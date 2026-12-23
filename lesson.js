@@ -66,13 +66,13 @@
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
     const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
-      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], others = shuffle(all.filter(w => !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en))).slice(0, 2); // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
+      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], OF = all.filter(w => !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en)), LA = window.lookAlike, others = LA ? LA(en, OF, 2, w => w[0]) : shuffle(OF).slice(0, 2), othersUk0 = LA ? LA(uk, OF, 2, w => w[1]) : others, othersUk = othersUk0.length >= 2 ? othersUk0 : others; // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
       const st = wlGet(en) + (hard() ? 1 : 0);
       if (st >= 3) out.push(wtype(en, uk, false));
       else if (st === 2) out.push(wtype(en, uk, true));
       else if (st === 1 || i >= pickW.length - 2) out.push({ k: "wordrev", en, uk, o: shuffle([en, ...others.map(w => w[0])]), a: en, say: en });
-      else out.push({ k: "word", en, uk, o: shuffle([uk, ...others.map(w => w[1])]), a: uk, say: en });
+      else out.push({ k: "word", en, uk, o: shuffle([uk, ...othersUk.map(w => w[1])]), a: uk, say: en });
     });
     return out;
   }
@@ -396,7 +396,7 @@
   function wrapW(el) { if (!el) return; const tok = t => String(t).split(/([A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*)/).map((x, i) => i % 2 ? `<span class="w">${esc(x)}</span>` : esc(x)).join(""); const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = []; while (tw.nextNode()) ns.push(tw.currentNode);
     ns.forEach(n => { const pe = n.parentElement; if (!/[A-Za-z]{2}/.test(n.nodeValue) || !pe || pe.closest(".w, .tuk, button.ls-hear, .ls-tile, [data-say], .ls-mk")) return; const sp = document.createElement("span"); sp.innerHTML = tok(n.nodeValue); n.replaceWith(...sp.childNodes); }); }
   const spk = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
-  const opts = o => `<div class="ls-opts">${o.map((t, j) => `<button class="ls-opt" data-o="${j}"><span>${esc(t)}</span><i class="ls-mark"></i></button>`).join("")}</div>`;
+  const opts = o => `<div class="ls-pick">Обери правильний варіант</div><div class="ls-opts">${o.map((t, j) => `<button class="ls-opt" data-o="${j}"><span>${esc(t)}</span><i class="ls-mark"></i></button>`).join("")}</div>`;
   function gapHtml(s) { let b = -1; return s.s.split(/(\{[^}]*\})/).map(p => p.startsWith("{") ? (b++, `<button class="ls-slot${L.fill[b] != null ? " full" : ""}" data-slot="${b}">${L.fill[b] != null ? esc(s.bank[L.fill[b]]) : "&nbsp;"}</button>`) : esc(p)).join(""); }
   function ready(v) { const b = document.querySelector("#lsn [data-lcheck]"); if (b) b.disabled = !v; }
 
@@ -943,12 +943,17 @@
   .lp-gday { font: inherit; display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 4px; padding: 12px 16px; border-radius: 20px; color: #fff; cursor: pointer; text-align: left; background: rgba(255,214,10,.1); border: 1px solid rgba(255,214,10,.4); backdrop-filter: blur(8px); } .lp-gday b { color: #ffd60a; } .lp-gday small { display: block; color: rgba(255,255,255,.7); font-size: 12.5px; margin-top: 2px; } .lp-gday i { margin-left: auto; font-style: normal; font-size: 20px; }
   .ls-rx { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.85); }
   .ls-rl { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 1.4; color: rgba(255,255,255,.92); } .ls-rl span { flex: 1; }
-  .ls-q { flex-direction: row; align-items: center; gap: 12px; font-size: 20px; line-height: 1.45; }
-  .ls-q span { flex: 1; }
+  .ls-q { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; min-height: 118px; padding: 24px 20px; font-size: 22px; line-height: 1.4; font-weight: 500; }
+  .ls-q span { flex: none; }
+  .ls-card:not(.ls-line):not(.ls-mn):not(.ls-rule) { background: linear-gradient(160deg, rgba(167,139,250,.22), rgba(125,211,252,.08)); border-color: rgba(167,139,250,.38); }
+  .ls-pick { margin: 10px 4px -2px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+  .ls-opts { counter-reset: lso; }
+  .ls-opt::before { counter-increment: lso; content: counter(lso); flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -6px; border-radius: 9px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.18); }
+  .ls-opts .ls-opt { background: rgba(255,255,255,.035); }
   .ls-blank { display: inline-block; width: 54px; height: 1em; border-bottom: 2px dashed var(--lc); margin: 0 4px; vertical-align: -3px; }
   .ls-opts { display: flex; flex-direction: column; gap: 10px; }
   .ls-opt, .ls-tile, .ls-mt { font: inherit; color: #fff; cursor: pointer; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); backdrop-filter: blur(10px); transition: transform .12s, background .2s, border-color .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
-  .ls-opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px 10px 20px; border-radius: 999px; font-size: 17px; text-align: left; }
+  .ls-opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px 10px 20px; border-radius: 18px; font-size: 17px; text-align: left; }
   .ls-opt span { flex: 1; } .ls-opt:active, .ls-tile:active, .ls-mt:active { transform: scale(.97); }
   .ls-mark { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; }
   .ls-opt.sel, .ls-mt.sel, .ls-tile.sel { border-color: transparent; background: linear-gradient(#1c1a38, #1c1a38) padding-box, linear-gradient(135deg, #a78bfa, #7dd3fc, #5eead4) border-box; border: 1.5px solid transparent; box-shadow: 0 0 20px rgba(125,211,252,.25); }
