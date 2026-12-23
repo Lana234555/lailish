@@ -21,7 +21,8 @@
   // 12-22: the model now ships as raw .wasm parts (was base64 .txt, 30 MB bigger): drop the old copies from the device cache once
   try { if (localStorage.getItem("lana-vm") !== "2" && window.caches) caches.open("lailish-voices-v1").then(c => Promise.all([0, 1, 2, 3, 4].map(i => c.delete(base + "model." + i + ".txt")))).then(() => { try { localStorage.setItem("lana-vm", "2"); } catch (e) {} }).catch(() => {}); } catch (e) {}
   try { if (localStorage.getItem("lana-vv") !== "2" && window.caches) caches.open("lailish-voices-v1").then(c => c.delete(base + "voices.json")).then(() => { try { localStorage.setItem("lana-vv", "2"); } catch (e) {} }).catch(() => {}); } catch (e) {}
-  const loadLines = () => linesP || (linesP = Promise.all([getJ("lines.json"), getJ("lines2.json")]).then(([a, b]) => (LINES = a || b ? Object.assign({}, a || {}, b || {}) : null)));
+  /* 12-23: lines ship as two raw mp3 files + ln.json index { hero: { text: [file, offset, length] } } (was base64 lines.json + lines2.json, 11 MB bigger) */
+  const loadLines = () => linesP || (linesP = getJ("ln.json").then(j => j ? Promise.all([0, 1].map(i => pkFile("ln-" + i + ".mp3"))).then(bs => (LINES = bs.every(Boolean) ? j : null)) : null));
   // Lana 12-18: voices download only after she agrees in the popup (or did before); iPhones get the recorded lines only (they cannot make the voice)
   const okKey = "lana-voices-dl", got = () => { try { return localStorage.getItem(okKey) === "1"; } catch (e) { return false; } };
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ""));
@@ -107,7 +108,7 @@
   /* 12-22: second pack = everything the lessons say (unit words, phrases, slang, grammar examples), because on an iPhone only recordings
      sound in the hero's voice. lx.json = { keys, files: { hero: [file names] }, h: { hero: [[file, offset, length], …] } }, one file per level group.
      gx.json (12-22) = the same for everything outside lessons (word bank, city, cases, scenes, questions). */
-  const PK = [{ j: "texts.json", key: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), d: null, p: null }, { j: "gx.json", key: new Map(), d: null, p: null }], txBuf = {};
+  const PK = [{ j: "texts.json", key: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), d: null, p: null }, { j: "gx.json", key: new Map(), d: null, p: null }, { j: "wx.json", key: new Map(), d: null, p: null }], txBuf = {};
   let TX = null; // texts pack (kept for txPre)
   const txSents = t => (String(t).match(/[^.!?…]+[.!?…]+["”’']?|\S[^.!?…]*$/g) || []).map(s => s.trim()).filter(Boolean);
   const loadPk = P => P.p || (P.p = getJ(P.j).then(j => { P.d = j; if (j) j.keys.forEach((x, i) => P.key.set(x, i)); if (P === PK[0]) TX = j; return j; }));
@@ -121,8 +122,12 @@
       const e = P.d.h[h][i]; return P === PK[0] ? ["tx-" + h + ".mp3", e[0], e[1]] : [P.d.files[h][e[0]], e[1], e[2]]; } return null; };
   async function txLine(text, hero, rate) {
     if (PK.some(P => !P.d)) await Promise.race([Promise.all(PK.map(loadPk)), new Promise(r => setTimeout(r, 1500))]);
-    const parts = txSents(text).map(s => pkFind(s, hero));
-    if (!parts.length || parts.some(x => !x)) return false;
+    /* 12-23: play what is recorded. A sentence without its own recording is said word by word when every word is recorded (wx.json = single words),
+       otherwise it is skipped: on a phone a gap is better than the phone's robot voice (Lana) */
+    const sents = txSents(text); let parts = sents.map(s => pkFind(s, hero)), miss = 0;
+    parts = parts.flatMap((x, i) => { if (x) return [x]; const ws = (sents[i].match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]*/g) || []).map(w => pkFind(w.replace(/['’-]+$/, ""), hero));
+      if (ws.length && ws.length <= 12 && ws.every(Boolean)) return ws; miss++; return []; });
+    if (!parts.length || (miss && state === "ready")) return false; // a device that makes the voice itself says the whole text live instead
     const my = ++gen; stopSrc();
     let slow = setTimeout(() => { try { typeof toast === "function" && toast("Завантажую голос героя…"); } catch (e) {} }, 1200);
     const bufs = await Promise.all([...new Set(parts.map(x => x[0]))].map(n => pkFile(n).then(b => [n, b]))); clearTimeout(slow);
@@ -141,8 +146,9 @@
   // a recorded line of this hero → true when it played
   async function line(text, hero, rate = 1) {
     hero = heroOf(hero); if (!LINES) { await Promise.race([loadLines(), new Promise(r => setTimeout(r, 150))]); if (!LINES) return txLine(text, hero, rate); }
-    const b = LINES[hero] && LINES[hero][norm(text)]; if (!b) return txLine(text, hero, rate);
-    const my = ++gen; stopSrc(); return playUrl("data:audio/mpeg;base64," + b, my, rate);
+    const e = LINES[hero] && LINES[hero][norm(text)]; if (!e) return txLine(text, hero, rate);
+    const my = ++gen; stopSrc(); const buf = await pkFile("ln-" + e[0] + ".mp3"); if (!buf || my !== gen) return false;
+    const u = URL.createObjectURL(new Blob([buf.slice(e[1], e[1] + e[2])], { type: "audio/mpeg" })); const ok = await playUrl(u, my, rate); URL.revokeObjectURL(u); return ok;
   }
   // Ukrainian phrases recorded with the natural Ukrainian voices (HolosTTS; f = female, m = male hero)
   let UK = null, ukP = null;

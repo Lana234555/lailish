@@ -46,6 +46,7 @@ async function sayOne(text, voice, rate = 1, keep, hero) {
    or if they fail, the old way speaks. */
 const heroKey = id => { id = String(id || "").replace(/^3d-/, ""); const K = window.KOKORO; return K && K.heroes.includes(id) ? id : (K ? "li" : null); };
 const heroRate = id => { try { const h = A.HERO3D && A.HERO3D.get(String(id).replace(/^3d-/, "")); if (h && h.voice) return h.voice[1] || 1; const v = A.mascotVoice && String(id) === A.MASCOT.id() ? A.mascotVoice() : null; return (v && v[1]) || 1; } catch (e) { return 1; } };
+const NOB = () => { try { return !!(window.isPhone && window.isPhone()); } catch (e) { return false; } }; // phones: recordings (or Claude's own voice) only
 async function sayHero(text, voice, rate, my, hero) {
   const K = window.KOKORO, hk = heroKey(hero);
   if (!K || !hk || !window.LVOICE) return sayOne0(text, voice, rate, my, hero);
@@ -53,11 +54,12 @@ async function sayHero(text, voice, rate, my, hero) {
   let rel = Math.min(1.35, Math.max(.65, rate / heroRate(hero))); rel = Math.abs(rel - 1) <= .06 ? 1 : Math.round(rel * 20) / 20; // normal pace = 1, so words prepared ahead (kokoro prefetch) play at once
   for (const p of LVOICE.segs(text)) {
     if (my !== sayGen) return false;
-    if (p.lang !== "en") { if (K.ukLine && await K.ukLine(p.text, genderOf(hero) || "f")) continue; if (my !== sayGen) return false; await sayOne0(p.text, voice, rate, my, hero); continue; }
+    if (!/[\p{L}\d]/u.test(p.text)) continue; // nothing to say (a stray space or dash)
+    if (p.lang !== "en") { if (K.ukLine && await K.ukLine(p.text, genderOf(hero) || "f")) continue; if (my !== sayGen) return false; await sayOne0(p.text, voice, rate, my, hero, NOB()); continue; }
     if (K.line && (rel === 1 || !K.ready()) && await K.line(p.text, hk, rel)) continue; // the hero's own recorded line (slowed in place for «Повільно» when the live voice is not on this device)
     if (my !== sayGen) return false;
-    if (K.ready()) { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my, hero); }
-    else await sayOne0(p.text, voice, rate, my, hero);
+    if (K.ready()) { const ok = await K.say(p.text, hk, rel); if (!ok && my === sayGen) await sayOne0(p.text, voice, rate, my, hero, NOB()); }
+    else await sayOne0(p.text, voice, rate, my, hero, NOB());
   }
   return my === sayGen;
 }
@@ -65,12 +67,13 @@ window.sayOne = sayOne; // Lana 12-21: lesson «Повільно» and the lesso
 window.sayHero = (text, hero, rate = 1) => sayOne(text, null, rate * heroRate(hero), true, hero);
 const MALE_H = { sol: 1, kai: 1, leo: 1, tom: 1, pip: 1, bip: 1, fox: 1, owl: 1, music: 1, dino: 1, panda: 1, classic: 1 };
 const genderOf = h => h ? (MALE_H[String(h).replace(/^3d-/, "")] ? "m" : "f") : null;
-async function sayOne0(text, voice, rate, my, hero) {
+async function sayOne0(text, voice, rate, my, hero, noBrowser) {
   const t = await (window.isPhone && window.isPhone() ? Promise.race([tts(), new Promise(r => setTimeout(() => r(null), 2500))]) : tts());
   if (t) { try { const parts = chunks(text); await t.speak(window.LVOICE ? window.LVOICE.lines(text, voice, rate) : parts.map(p => ({ text: p, voice: voice || "buttery", language: "en", rate })), { voice: voice || "buttery", rate }); return true; } catch (e) { if (my !== sayGen || (e && /stop|interrupt|replac|cancel|busy/i.test(e.code || ""))) return false; } } // any other failure (e.g. on the phone) → the phone's own natural voice
   if (my !== sayGen) return false;
   // Lana 12-18: each English / Ukrainian part in a natural voice of its own language, no pitch tricks (voice.js)
   const idx = Math.max(0, ["buttery", "airy", "glassy", "rounded"].indexOf(voice || "buttery"));
+  if (noBrowser) return false; // Lana 12-23: on a phone the phone's own voice is never used for hero speech; no recording = silence
   if (!window.browserVoiceOK || !window.browserVoiceOK()) { window.noVoiceHint && window.noVoiceHint(); return false; } // never a robot voice
   return window.LVOICE.browserSay(text, idx, rate, genderOf(hero));
 }
@@ -508,3 +511,6 @@ A.onHome = () => {
 /* shared for practice.js */
 A.L = { ROBOT, COMP, COMP_CHOICE, ai, aiErr, sayOne, sayLines, stopVoice, bindMic, hasMic, MIC, pic, split, load, save, mediaLinks, toggleWeak, dayNum, mountGames };
 })();
+/* Lana 12-23 «Чому в мене досі працює робот в телефоні?»: on a phone the phone's own voice never speaks for Lailish.
+   Every hero line, lesson word and text is pre-recorded (kokoro.js packs); anything without a recording stays silent. */
+(function () { const bok = window.browserVoiceOK; window.browserVoiceOK = function () { if (NOB()) return false; return bok ? bok.apply(this, arguments) : false; }; })();
