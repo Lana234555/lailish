@@ -122,6 +122,7 @@
     if (ext === "epub") r = await readEpub(buf);
     else if (ext === "pdf") r = await readPdf(buf);
     else if (ext === "txt") r = { title: "", by: "", ch: splitPlain(new TextDecoder().decode(buf)) };
+    else if (ext === "json" || ext === "lailish") return importBundle(new TextDecoder().decode(buf));
     else throw new Error("Цей формат я ще не відкриваю. Підійде EPUB, PDF або TXT.");
     if (!r.ch.length) throw new Error("У файлі не знайшлося тексту. Можливо, це сканований PDF (картинки сторінок).");
     const name = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
@@ -129,6 +130,19 @@
     const b = { id: "my-" + Date.now().toString(36), mine: true, file: file.name, title: (r.title || name).slice(0, 90), by: (r.by || "").slice(0, 60), img: r.img || null,
       lvl: guessLvl(r.ch), ch: r.ch.map(c => ({ t: c.t.slice(0, 80), text: c.text })), added: Date.now() };
     await dbPut(b); add(b); cloudPut(b); return b;
+  }
+  // Lana 12-23: one file with MANY ready books ({lailishBooks:1, books:[{title,by,lvl,file,ch:[{t,text}],cover}]}); books already there (same title) are skipped
+  async function importBundle(txt) {
+    let o; try { o = JSON.parse(txt); } catch (e) { throw new Error("Файл пошкоджений. Скачай його ще раз."); }
+    if (!o || !o.lailishBooks || !Array.isArray(o.books)) throw new Error("Це не файл книжок Lailish.");
+    const have = new Set(BOOKS.filter(x => x.mine).map(x => (x.title || "").toLowerCase())); let last = null, n = 0, i = 0;
+    for (const x of o.books) { i++; if (!x || !Array.isArray(x.ch) || !x.ch.length || have.has(String(x.title || "").toLowerCase())) continue;
+      if (tickEl) tickEl.textContent = `Додаю книжки: ${i} з ${o.books.length}…`;
+      const b = { id: "my-" + Date.now().toString(36) + i.toString(36), mine: true, file: String(x.file || x.title || "книжка").slice(0, 120), title: String(x.title || x.file || "Книжка").slice(0, 90), by: String(x.by || "").slice(0, 60),
+        img: toBlob(x.cover), lvl: /^[ABC][12]$/.test(x.lvl) ? x.lvl : guessLvl(x.ch), ch: x.ch.map(c => ({ t: String(c.t || "").slice(0, 80), text: String(c.text || "") })), added: Date.now() + i };
+      await dbPut(b); add(b); cloudPut(b); have.add(b.title.toLowerCase()); last = b; n++; }
+    if (!last) throw new Error("Усі книжки з цього файлу вже є в «Моїх книжках».");
+    last.bundle = n; return last;
   }
   const add = b => { const o = Object.assign({}, b, { style: "mine", emo: "📥", by: (b.by || "Моя книжка") + " · мій файл", uk: `Твоя книжка з файлу «${b.file}». Вона зберігається в твоїй базі й відкриється на всіх твоїх пристроях.` });
     if (b.img) try { o.imgUrl = URL.createObjectURL(b.img); } catch (e) {}
@@ -140,7 +154,7 @@
   function block() {
     const L = mine();
     return `<section class="mb-box"><div class="mb-head"><div><h3>📥 Мої книжки <small>${L.length}</small></h3><p>Відкрий свою книжку з файлу (EPUB, PDF або TXT). Lailish розіб'є її на розділи, підсвітить нові слова й запише їх у зошит. Книжка зберігається у твоїй особистій базі (бачиш її тільки ти) і відкривається на всіх твоїх пристроях. Нікуди не публікується.</p></div>
-      <label class="btn accent mb-add">＋ Додати книжку<input type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden></label></div>
+      <label class="btn accent mb-add">＋ Додати книжку<input type="file" accept=".epub,.pdf,.txt,.json,.lailish,application/epub+zip,application/pdf,text/plain,application/json" multiple hidden></label></div>
       <div class="mb-status" role="status"></div>
       ${L.length ? `<div class="mb-list">${L.map(b => { const s = ((A.S.lib || {}).b || {})[b.id] || { ch: {} }, d = Object.keys(s.ch || {}).length;
         return `<div class="mb-card"><button class="mb-open" data-go="library~${b.id}">${b.imgUrl ? `<img src="${b.imgUrl}" alt="">` : `<span class="mb-cv">📥<b>${esc(b.title)}</b></span>`}<span class="mb-i"><b>${esc(b.title)}</b><small>${esc(b.by)}</small><small>${b.lvl} · ${b.ch.length} розділів${d ? ` · прочитано ${d}` : ""}</small></span></button><button class="mb-del" data-del="${b.id}" aria-label="Прибрати книжку ${esc(b.title)}">✕</button></div>`; }).join("")}</div>` : ""}</section>`;
@@ -175,8 +189,8 @@
     box.querySelector("input[type=file]").onchange = async e => {
       const files = [...e.target.files]; e.target.value = ""; let last = null;
       for (const f of files) { st.className = "mb-status"; st.textContent = `Відкриваю «${f.name}»…`;
-        try { last = await importFile(f); } catch (er) { st.className = "mb-status err"; st.textContent = `Не вдалося відкрити «${f.name}». ${er && er.message && /[а-яі]/i.test(er.message) ? er.message : "Спробуй інший файл (EPUB, PDF або TXT)."}`; return; } }
-      if (last) { if (files.length === 1) A.go("library~" + last.id); else EXTRA.library(host, arg); }
+        try { last = await importFile(f); } catch (er) { if (/^Усі книжки/.test(er && er.message)) { st.className = "mb-status"; st.textContent = "✓ " + er.message; continue; } st.className = "mb-status err"; st.textContent = `Не вдалося відкрити «${f.name}». ${er && er.message && /[а-яі]/i.test(er.message) ? er.message : "Спробуй інший файл (EPUB, PDF або TXT)."}`; return; } }
+      if (last) { if (files.length === 1 && !last.bundle) A.go("library~" + last.id); else { EXTRA.library(host, arg); if (last.bundle) try { A.toast(`📥 Додано книжок: ${last.bundle}`); } catch (e) {} } }
     };
     box.onclick = async e => { const d = e.target.closest("[data-del]"); if (!d) return; e.stopPropagation(); const b = BOOKS.find(x => x.id === d.dataset.del); if (!b) return;
       if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Так?"; d.style.width = "auto"; d.style.padding = "0 10px"; d.style.borderRadius = "99px"; d.style.background = "#f43f5e"; setTimeout(() => { if (d.isConnected) { d.dataset.sure = ""; d.textContent = "✕"; d.removeAttribute("style"); } }, 3000); return; }
@@ -206,7 +220,7 @@
   document.addEventListener("lailish-cloud", syncBooks); document.addEventListener("visibilitychange", () => { if (!document.hidden) syncBooks(); });
   syncBooks();
 
-  A.MYBOOKS = { importFile, splitPlain, readEpub, list: mine };
+  A.MYBOOKS = { importFile, importBundle, splitPlain, readEpub, list: mine };
 
   /* Help center (Lana's rule): news + answer */
   try { const HP = A.HELP; if (HP && !HP.news.some(n => /Мої книжки/.test(n[1]))) {
@@ -214,5 +228,11 @@
       HP.news.unshift(line); const ns = HP.sections.find(x => x[0] === "news"); if (ns && ns[3] !== HP.news) ns[3].unshift(line);
       const pr = HP.sections.find(x => x[0] === "practice") || HP.sections.find(x => x[0] !== "news");
       if (pr) pr[3].unshift(["Як додати свою книжку?", "Практика → 📚 Бібліотека → «＋ Додати книжку» у блоці «📥 Мої книжки». Обери файл EPUB, PDF або TXT. Lailish сам знайде розділи (у PDF шукає «Chapter…», інакше ділить на частини), визначить приблизний рівень і відкриє книжку в читалці: сторінки, 🔊 озвучення, підсвітка нових слів, зошит. Файл лишається у твоїй особистій базі: на іншому телефоні чи комп'ютері, де ти ввійшла, книжка з'явиться сама. Сканований PDF (сторінки-картинки) відкрити не вийде. Прибрати книжку: ✕ на її картці."]);
+    }
+    if (HP && !HP.news.some(n => /кількох книжок одразу|усі книжки одним файлом/.test(n[1]))) {
+      const l2 = ["23 грудня", "📥 «Мої книжки»: усі книжки одним файлом. Файл «lailish-my-books.json» додає одразу всі твої книжки з обкладинками й розділами: «＋ Додати книжку» → обери цей файл. Книжки, що вже є, не дублюються."];
+      HP.news.unshift(l2); const ns = HP.sections.find(x => x[0] === "news"); if (ns && ns[3] !== HP.news) ns[3].unshift(l2);
+      const pr = HP.sections.find(x => x[0] === "practice") || HP.sections.find(x => x[0] !== "news");
+      if (pr) pr[3].unshift(["Як додати багато книжок одразу?", "Збережи файл «lailish-my-books.json» у «Файли» на телефоні (або в Завантаження на комп'ютері). Потім Практика → 📚 Бібліотека → «＋ Додати книжку» і обери цей файл. За кілька секунд усі книжки з'являться в «📥 Мої книжки» і самі перейдуть на інші твої пристрої. Якщо додати файл ще раз, нічого не задвоїться."]);
     } } catch (e) {}
 })();
