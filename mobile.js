@@ -1049,7 +1049,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); if (phone()) { homeApp(); centerTab(); pageHead(); } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); try { unitSteps(); } catch (e) {} if (phone()) { homeApp(); centerTab(); pageHead(); } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
@@ -1117,6 +1117,60 @@
   (() => { const place = () => { const el = document.getElementById("sbNudge"); if (!el || !phone() || el.dataset.inflow) return; const body = document.querySelector("#mHome .mh-body"); if (!body) return;
       el.dataset.inflow = 1; for (const [k, v] of [["position", "relative"], ["left", "auto"], ["bottom", "auto"], ["transform", "none"], ["z-index", "2"], ["margin", "0 auto 16px"]]) el.style.setProperty(k, v, "important"); body.before(el); };
     new MutationObserver(place).observe(document.body, { childList: true }); })();
+  /* Lana 12-24 (2nd message): the parts of a topic are STAGES — show them as numbered steps, not as a grid of tags.
+     One row of numbered circles joined by a line; the open step is big and bright, its name is written under the row
+     («Крок 2 з 8 · Слова»). Tapping a circle opens that step; footer «← Назад» / «Далі: …» still walk them in order. */
+  function unitSteps() {
+    const root = document.documentElement, tabs = document.querySelector('#view .tabs[role="tablist"]');
+    if (!tabs || !tabs.querySelector('[data-go^="u-"]')) { root.classList.remove("u-flow"); return; }
+    root.classList.add("u-flow");
+    const bs = [...tabs.querySelectorAll("[role=tab]")], cur = Math.max(0, bs.findIndex(b => b.getAttribute("aria-selected") === "true"));
+    const back = document.querySelector("#view > .back"), title = (document.querySelector("#view .unit-head h1") || {}).textContent || "";
+    const sig = bs.map(b => b.dataset.go).join() + "|" + cur + "|" + title; let el = document.querySelector("#view > .u-steps");
+    if (el && el.dataset.sig === sig) return;
+    if (!el) { el = document.createElement("div"); el.className = "u-steps"; document.getElementById("view").prepend(el); }
+    el.dataset.sig = sig;
+    el.innerHTML = `<div class="us-top"><button class="us-x" data-go="${esc((back && back.dataset.go) || "levels")}" aria-label="Закрити тему">✕</button><b class="us-t">${esc(title)}</b></div>
+      <div class="us-row">${bs.map((b, i) => `<button class="us-dot${i === cur ? " on" : ""}${i < cur ? " past" : ""}" data-go="${b.dataset.go}" aria-label="Крок ${i + 1}: ${esc(b.textContent.trim())}"${i === cur ? ' aria-current="step"' : ""}>${i + 1}</button>`).join('<i class="us-ln"></i>')}</div>
+      <div class="us-cap">Крок ${cur + 1} з ${bs.length} · <b>${esc(bs[cur].textContent.trim())}</b></div>`;
+    // the house lesson card only on the first step (it is the big «do it all at once» option)
+    const sc = document.querySelector("#view > .ls-startcard"); if (sc) sc.style.display = cur === 0 ? "" : "none";
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  addEventListener("hashchange", () => { if (!/^#u-/.test(location.hash)) document.documentElement.classList.remove("u-flow"); });
+  { const st = document.createElement("style"); st.textContent = `
+    /* focused topic flow: like the lesson player — no app header/menu, a top bar with ✕ + numbered steps, a big «Далі» at the bottom */
+    html.u-flow #view > .m-head, html.u-flow #mBar, html.u-flow #mFade, html.u-flow #view > .back, html.u-flow #view > .unit-head { display: none !important; }
+    html.u-flow #view { padding-top: 0 !important; }
+    #view > .u-steps { position: sticky; top: 0; z-index: 30; margin: 0 calc(-1 * var(--m-gut, 16px)) 16px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 12px;
+      background: rgba(22,20,38,.82); backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3); border-bottom: 1px solid rgba(255,255,255,.1); }
+    #view .us-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    #view .us-x { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: rgba(255,255,255,.85); font-size: 15px; cursor: pointer; }
+    #view .us-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px Inter, system-ui, sans-serif; color: #fff; }
+    #view .us-row { display: flex; align-items: center; }
+    #view .us-dot { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); font: 700 13px Inter, system-ui, sans-serif; cursor: pointer; transition: transform .2s, background .2s; }
+    #view .us-dot.past { background: rgba(167,139,250,.22); border-color: rgba(167,139,250,.55); color: #fff; }
+    #view .us-dot:hover { transform: scale(1.08); }
+    #view .us-dot.on { width: 38px; height: 38px; border: 0; color: #1c1838; font-size: 15px; background: linear-gradient(135deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); box-shadow: 0 0 0 4px rgba(167,139,250,.22), 0 6px 16px rgba(125,211,252,.3); }
+    #view .us-ln { flex: 1 1 0; min-width: 2px; height: 2px; margin: 0 2px; border-radius: 2px; background: rgba(255,255,255,.18); }
+    #view .us-cap { margin-top: 10px; text-align: center; font: 500 13px Inter, system-ui, sans-serif; color: rgba(255,255,255,.65); } #view .us-cap b { color: #fff; font-weight: 700; }
+    @media (max-width: 359px) { #view .us-dot { width: 26px; height: 26px; font-size: 12px; } #view .us-dot.on { width: 32px; height: 32px; font-size: 13px; } }
+    /* big «Далі» at the bottom, always reachable */
+    html.u-flow #unitFoot { position: sticky; bottom: 0; z-index: 30; margin: 16px calc(-1 * var(--m-gut, 16px)) 0 !important; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) !important; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      background: rgba(22,20,38,.82); backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3); border-top: 1px solid rgba(255,255,255,.1); }
+    html.u-flow #unitFoot .uf-sp { display: none; }
+    html.u-flow #unitFoot .btn.accent { flex: 1 1 auto; min-height: 50px; justify-content: center; border-radius: 16px; font-size: 16px; }
+    html.u-flow #unitFoot .btn.ghost { flex: none; min-height: 50px; border-radius: 16px; }
+    html.u-flow #unitFoot #checkAllEx, html.u-flow #unitFoot .uf-score { flex: 1 1 100%; justify-content: center; }
+    /* desktop: the same focused flow, centred */
+    @media (min-width: 721px) { html.u-flow #view > .u-steps, html.u-flow #view > .panel, html.u-flow #unitFoot { max-width: 860px; margin-left: auto !important; margin-right: auto !important; }
+      #view > .u-steps { margin-left: 0; margin-right: 0; border-radius: 0 0 22px 22px; padding: 16px 24px 14px; }
+      #view .us-dot { width: 34px; height: 34px; font-size: 14px; } #view .us-dot.on { width: 42px; height: 42px; font-size: 16px; }
+      html.u-flow #unitFoot { border-radius: 22px 22px 0 0; padding: 14px 24px !important; } }`; document.head.appendChild(st); }
+  /* Lana 12-24: the lesson (topic) page shows only the part she opened — no «← Попередня»/«Наступна» buttons and no row of tags
+     (Текст · Слова · Фрази · Граматика · Вправи · Ігри · Вимова · Тест). The tabs stay in the DOM (hidden), so the footer «← Назад» /
+     «Далі: …» still walks through every part, and «Засвітити будинок уроку» + the home/back links stay. Phone and desktop alike. */
+  { const st = document.createElement("style"); st.textContent = `#view .unit-head > .row:has(> [data-go^="u-"]), #view .tabs[role="tablist"]:has(> [data-go^="u-"]) { display: none !important; } #view .tabs[role="tablist"]:has(> [data-go^="u-"]) + #unitPanel { margin-top: 16px !important; }`; document.head.appendChild(st); }
   A.MOBILE = { open, phone };
   if (/^#(me|all|learn|practice)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();
