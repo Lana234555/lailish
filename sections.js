@@ -96,6 +96,15 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   };
   // Lana 23:06: no «Мої слова», no «Мій зошит»: every word, phrase and slang goes to ONE place, «Повторення» (+ «Моя історія»)
   drop(["notebook", "words"], "review");
+  /* daily test 12-24: the old «Словник з дошки» (#notes, a core route, not EXTRA) could still be opened by address and its 🔊 was silent.
+     It now leads to «Повторення» too, and every word kept only in the old notebook (S.lib.nb) is moved into «Повторення» once. */
+  const notesAway = () => { if (/^#notes(~|$)/.test(location.hash)) { history.replaceState(null, "", "#review"); A.go("review"); } };
+  addEventListener("hashchange", notesAway); notesAway();
+  { const st = document.createElement("style"); st.textContent = '[data-go="notes"], #icoNotes { display: none !important; }'; document.head.appendChild(st); }
+  const nbMove = () => { try { const S = A.S, nb = S && S.lib && S.lib.nb; if (!nb || S.lib.nbMoved) return; let n = 0;
+    Object.values(nb).forEach(x => { if (x && x.en && !A.hasWord(x.en)) { A.addWord(x.en, x.uk || "", x.ctx || "", true); n++; } });
+    S.lib.nbMoved = 1; if (n) A.persist(); } catch (e) {} };
+  nbMove(); setTimeout(nbMove, 4000);
   try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "teacher") r[4] = 0; }))); } catch (e) {} // teacher lessons visible for her on every site
   // Lana 23:04: «Мої слова» — «це які слова мої?»: one clear name for the one list of words she chose to learn
   try { Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => g[1].forEach(r => { if (r[0] === "review") r[3] = "усі слова, фрази й сленг в одному місці"; }))); } catch (e) {}

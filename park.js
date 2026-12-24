@@ -36,9 +36,11 @@
     close(); const T = theme();
     ov = document.createElement("div"); ov.id = "pkOv"; ov.style.setProperty("--pkbg", T.bg);
     ov.innerHTML = `<div class="pk-top"><button class="pk-x" type="button">‹ Назад у парк</button><div class="pk-t"><b>${esc(title)}</b><small>${esc(sub)}</small></div><div class="pk-c" id="pkC">+0 🪙</div></div><div class="pk-body" id="pkB"></div>`;
-    document.body.appendChild(ov); ov.querySelector(".pk-x").onclick = close; return ov.querySelector("#pkB");
+    document.body.appendChild(ov); document.body.classList.add("pk-open"); ov.querySelector(".pk-x").onclick = close; return ov.querySelector("#pkB");
   }
-  function close() { if (stopFn) { stopFn(); stopFn = null; } if (ov) { ov.remove(); ov = null; } }
+  function close() { if (stopFn) { stopFn(); stopFn = null; } if (ov) { ov.remove(); ov = null; } document.body.classList.remove("pk-open"); }
+  // QA 12-24: the game window must not stay on top of other pages (hash change, back, bottom menu)
+  addEventListener("hashchange", () => { if (ov) close(); }); addEventListener("popstate", () => { if (ov) close(); });
   const earned = n => { const c = ov && ov.querySelector("#pkC"); if (c) c.textContent = `+${n} 🪙`; };
   function finish(body, big, text, total, why) { try { A.learned(); } catch (e) {} if (total > 0) coins(total, why);
     body.innerHTML = `<div class="pk-end"><div class="pk-big">${big}</div><p>${text}</p><p class="pk-gain">${total > 0 ? `+${total} 🪙 додано` : "Спробуй ще раз, щоб отримати монети"}</p><div class="pk-row"><button class="btn accent" id="pkAgain">Ще раз</button><button class="btn ghost" id="pkBack">Назад у парк</button></div></div>`;
@@ -116,6 +118,7 @@
   A.PARK = { theme: () => Object.assign({ key: themeKey() }, theme()), games: () => GAMES.map(g => ({ k: g[0], icon: g[1], title: g[2] || theme().deco, sub: g[3] })), play: k => { const g = GAMES.find(x => x[0] === k); if (g) g[4](); }, close };
 
   const css = document.createElement("style"); css.textContent = `
+  body.pk-open #mBar { display: none !important; }
   #pkOv { position: fixed; inset: 0; z-index: 200; background: var(--pkbg); color: #fff; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; overflow: hidden; }
   #pkOv::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,.14), transparent 40%), radial-gradient(circle at 80% 90%, rgba(255,255,255,.1), transparent 45%); pointer-events: none; }
   .pk-top { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: rgba(0,0,0,.25); }
