@@ -18,7 +18,7 @@
   /* 12-24: the same words with other quotes/commas/dashes ("Today's topic is, Hello!") still find their recording */
   const loose = t => norm(t).replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
   /* PKV: bump whenever recorded packs are re-recorded, so phones drop the old cached json + mp3 together */
-  const PKV = "4", pkClean = (async () => { try { if (localStorage.getItem("lana-pkv") === PKV || !window.caches) return; const c = await caches.open("lailish-voices-v1");
+  const PKV = "5", pkClean = (async () => { try { if (localStorage.getItem("lana-pkv") === PKV || !window.caches) return; const c = await caches.open("lailish-voices-v1");
     for (const r of await c.keys()) if (/\/kokoro\/(tx|lx|gx|wx|ln|texts)[-.]/.test(r.url)) await c.delete(r); localStorage.setItem("lana-pkv", PKV); } catch (e) {} })();
   const cfetch = async u => { await pkClean; try { const c = await caches.open("lailish-voices-v1"); let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } return r; } catch (e) { return fetch(u); } };
   const getJ = f => cfetch(base + f).then(r => r.ok ? r.json() : null).catch(() => null);
