@@ -85,7 +85,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   /* Lana 12-17 22:30/22:37: «Сцени», «Бібліотека», «Розмова з героєм» and «Фрази з кіно» stay ONLY in our demo (the Claude app). On the public site
      (github.io) they are hidden from every menu and their pages lead to «Практика». window.LAILISH_PUBLIC forces it for tests. */
   const PUBLIC = window.LAILISH_PUBLIC === true || /(^|\.)github\.io$/.test(location.hostname);
-  const HIDE = ["scenes", "library", "roleplay", "films"]; // Lana 22:37: + «Розмова з героєм», «Фрази з кіно»
+  const HIDE = ["scenes", "roleplay", "films"]; // Lana 12-24 05:04: «Бібліотека» shown on github.io too (her own books stay in her private base) // Lana 22:37: + «Розмова з героєм», «Фрази з кіно»
   // Lana 12-17 22:56: «Мій зошит забери взагалі» — gone everywhere (its words stay in hidden review)
   const drop = (list, to) => {
     try { if (A.NAV) Object.values(A.NAV.SECTIONS).forEach(sec => sec.groups.forEach(g => { for (let i = g[1].length - 1; i >= 0; i--) if (list.includes(g[1][i][0])) g[1].splice(i, 1); })); } catch (e) {}
