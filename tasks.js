@@ -362,6 +362,43 @@
     if (!DUAL.has(b)) { add(r, r); add(f2, r); add(r, f3); }
     add(f2, f2); add(f3, f3); add(b, b); add(b, f3); add(f2, b); add(vSwap(b), f3); add(f2, vSwap(f3)); if (!/en$/.test(f3)) add(f2, (b.replace(/e$/, "")) + "en"); add(vSwap(f2), vSwap(f2));
     const top = out.slice(0, 3), rest = out.slice(3).sort(() => Math.random() - .5); return [...top.sort(() => Math.random() - .5), ...rest].slice(0, n || 3); };
+  /* QA 12-24 (Lana's look-alike rule): when ONLY the right option repeats a word of the question («Dogs ___ a lot. (bark)» → bark / walks / is barking),
+     fixObvious(q, opts, right) swaps the wrong options for false forms of the same word, so the hint no longer gives the answer away. Exactly one stays right. */
+  const ingF = v => /ie$/.test(v) ? v.slice(0, -2) + "ying" : /[^e]e$/.test(v) && v !== "be" ? v.slice(0, -1) + "ing" : /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v) ? v + v.slice(-1) + "ing" : v + "ing";
+  const sF = v => /(s|sh|ch|x|o)$/.test(v) ? v + "es" : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + "ies" : v + "s";
+  const OBV = {
+    "«гортати instagram» англійською:": ["post on Instagram", "follow on Instagram"],
+    "scroll through instagram —": ["викладати в Instagram", "підписатися в Instagram"],
+    "scroll through instagram": ["викладати в Instagram", "підписатися в Instagram"],
+    "i have a friend who works at google.": ["У мене є друг, який працював у Google.", "У мене є друг, якого взяли в Google."],
+    "'the ball is in your court' means…": ["it's your turn to play tennis", "it's your fault now"],
+    "'to go the extra mile' means…": ["to travel an extra mile", "to make extra money"],
+    "most formal: 'sorry for the trouble.'": ["Sorry for the trouble, guys.", "Soz for all the trouble."]
+  };
+  const toks = t => (String(t || "").toLowerCase().match(/[\p{L}']+/gu) || []).filter(w => w.length > 1);
+  const stemHit = (a, b) => { if (a === b) return true; if (a.length < 3 || b.length < 3) return false; let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k >= 5 || k >= Math.min(a.length, b.length) * .7; };
+  const shares = (o, q) => { const Q = toks(q); return toks(o).some(w => Q.some(x => stemHit(w, x))); };
+  function formsOf(r) { let m;
+    if ((m = r.match(/^to (\w+)$/))) return [m[1], ingF(m[1]), "to " + ingF(m[1])];
+    if ((m = r.match(/^(am|is|are|isn't|aren't|'m not|am not) going to (\w+)$/i))) { const be = ["am", "is", "are"].filter(x => x !== m[1].replace(/n't$/, "")), neg = /n't|not/.test(m[1]); return [`${neg ? be[0] + "n't" : be[0]} going to ${m[2]}`, `${neg ? be[1] + "n't" : be[1]} going to ${m[2]}`, `${m[1]} going to ${sF(m[2])}`].map(x => x.replace(/^amn't/, "am not")); }
+    if ((m = r.match(/^(will|won't) (\w+)$/))) return [`${m[1]} ${ingF(m[2])}`, `${m[1] === "will" ? "wills" : "won'ts"} ${m[2]}`, `${m[1]} to ${m[2]}`];
+    if ((m = r.match(/^(don't|doesn't|didn't) (\w+)$/))) return [`${m[1] === "don't" ? "doesn't" : "don't"} ${m[2]}`, `${m[1]} ${sF(m[2])}`, `not ${m[2]}`];
+    if ((m = r.match(/^the most (\w+)$/))) return [`the ${m[1].replace(/e$/, "").replace(/([^aeiou])y$/, "$1i")}est`, `more ${m[1]}`, `most ${m[1]}`];
+    if ((m = r.match(/^more (\w+)$/))) return [`${m[1]}er`, `the most ${m[1]}`, `more ${m[1]}er`];
+    if ((m = r.match(/^(.+s)'$/))) return [m[1], m[1] + "'s", m[1].replace(/s$/, "") + "s's"];
+    if (/^(can|do|does|is|are|will|have|has|was|were|did|should|must)$/.test(r)) { const N = { can: "can't", will: "won't" }, X = { can: "cans", is: "are", are: "is", do: "does", does: "do", will: "wills", have: "has", has: "have", was: "were", were: "was", did: "does", should: "shoulds", must: "musts" }; return [N[r] || r + "n't", X[r]]; }
+    if ((m = r.match(/^([a-z]+)$/))) return [sF(m[1]), ingF(m[1]), "is " + ingF(m[1])];
+    return null; }
+  window.fixObvious = (q, opts, right) => { try {
+    const o = (opts || []).slice(), ri = o.indexOf(right); if (ri < 0 || o.length < 2) return o;
+    const ov = OBV[String(q || "").trim().toLowerCase()];
+    if (ov) return [right, ...ov.filter(x => x !== right)].slice(0, Math.max(3, o.length));
+    const hint = (String(q).match(/\(([^)]+)\)\s*$/) || [])[1], yn = /—\s*(yes|no),[^_]*_{2,}/i.test(q) && /^[a-z]+$/i.test(right), src = hint || (yn ? q : ""); if (!src || !/_{2,}/.test(q)) return o;
+    if (!yn && /^[a-z]+$/i.test(right) && !toks(hint).includes(String(right).toLowerCase())) return o;
+    if (!shares(right, src)) return o; const wrong = o.filter((x, j) => j !== ri), keep = wrong.filter(x => shares(x, src)); if (keep.length === wrong.length) return o;
+    const f = formsOf(String(right).trim()); if (!f) return o; const used = new Set([right, ...keep].map(x => String(x).toLowerCase()));
+    const fk = [...new Set(f.filter(x => x && !used.has(x.toLowerCase())))].slice(0, wrong.length - keep.length);
+    return keep.length + fk.length >= 2 ? [right, ...keep, ...fk] : o; } catch (e) { return opts; } };
   window.isSib = (a, b) => { const SB = window.PAIR_SIB || {}, x = SB[String(a || "").trim().toLowerCase()]; return !!x && x === SB[String(b || "").trim().toLowerCase()]; };
   window.splitPairs = function (C) { let n = 0; try { (C.levels || []).forEach(l => l.units.forEach(u => { const v = u.vocab; if (!Array.isArray(v)) return; const out = []; let ch = 0;
     v.forEach(s => { const [en, uk, ...rest] = String(s).split("|"), sep = / — /.test(en || "") ? /\s+—\s+/ : /\s+\/\s+/, E = (en || "").split(sep), K = (uk || "").split(sep); // «was / were|був / були» too

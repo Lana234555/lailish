@@ -207,7 +207,10 @@
   }
   function gmCount(lv) { if (!window.GRAM_MAX) return null; const P = gmFocus(null, lv); return { due: gmDue().length, nw: gmToday(P).length, u: P.u }; }
   function gmSteps(unit) { const g = gmPlanSteps(unit.id, 3); return g || null; } // [] = grammar already practised today: no old-style drills instead
-  function build(unit) {
+  // QA 12-24: no option may give itself away by repeating the question's word (window.fixObvious in tasks.js)
+  const unObv = st => { try { (st || []).forEach(s => { if (!window.fixObvious || !Array.isArray(s.o) || s.o.length < 2) return; if (s.k === "choice") { const n = window.fixObvious(s.q, s.o, s.a); if (n !== s.o && n.join() !== s.o.join()) s.o = shuffle(n); } else if (s.k === "word") { const n = window.fixObvious(s.en, s.o, s.a); if (n.join() !== s.o.join()) s.o = shuffle(n); } else if (s.k === "wordrev") { const n = window.fixObvious(s.uk, s.o, s.a); if (n.join() !== s.o.join()) s.o = shuffle(n); } }); } catch (e) {} return st; };
+  function build(unit) { return unObv(build0(unit)); }
+  function build0(unit) {
     const U0 = (S().units || {})[unit.id] || null, fresh = !U0 || U0.best == null;
     const words = wordSteps(unit).map(x => Object.assign(x, { sec: "words" }));
     words.forEach(x => { const M = MN(x.en); if (M) x.mn = mnHere(M, x.uk); });
@@ -290,7 +293,7 @@
   }
   // a set of ready questions {q,o,a,say} (city tasks, residents, week hero) in the same player
   function openSet(cfg) {
-    const steps = (cfg.items || []).map(it => it.raw ? Object.assign({}, it.raw) : it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", ph: it.ph, q: it.q, o: shuffle(it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: it.h || cfg.ask }));
+    const steps = (cfg.items || []).map(it => it.raw ? Object.assign({}, it.raw) : it.card ? Object.assign({ k: "card" }, it) : ({ k: "choice", ph: it.ph, q: it.q, o: shuffle(window.fixObvious ? window.fixObvious(it.q, it.o, it.o[it.a]) : it.o), a: it.o[it.a], say: it.say || (/_{2,}/.test(it.q) ? it.q.replace(/_{2,}/, it.o[it.a]) : ""), h: it.h || cfg.ask }));
     if (!steps.length) { A.toast("Тут поки немає питань"); return; }
     if (cfg.mix) { // Lana 12-17: every task mixes practice with listening (build what you hear, type what you hear)
       const seen = new Set(), sents = steps.map(x => x.say).filter(t => t && /[a-z]/i.test(t) && !/_/.test(t) && /\s/.test(t)).map(t => unbr(t)).filter(t => { const n = t.split(/\s+/).length; if (n < 3 || n > 10 || seen.has(t)) return false; seen.add(t); return true; });

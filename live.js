@@ -513,4 +513,4 @@ A.L = { ROBOT, COMP, COMP_CHOICE, ai, aiErr, sayOne, sayLines, stopVoice, bindMi
 })();
 /* Lana 12-23 «Чому в мене досі працює робот в телефоні?»: on a phone the phone's own voice never speaks for Lailish.
    Every hero line, lesson word and text is pre-recorded (kokoro.js packs); anything without a recording stays silent. */
-(function () { const bok = window.browserVoiceOK; window.browserVoiceOK = function () { if (NOB()) return false; return bok ? bok.apply(this, arguments) : false; }; })();
+(function () { const bok = window.browserVoiceOK; window.browserVoiceOK = function () { let ph = false; try { ph = !!(window.isPhone && window.isPhone()); } catch (e) {} if (ph) return false; return bok ? bok.apply(this, arguments) : false; }; })();

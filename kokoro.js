@@ -15,6 +15,8 @@
      so they play at once on every device, also on an iPhone that cannot make the voice itself */
   let LINES = null, linesP = null;
   const norm = t => String(t || "").replace(/\s+/g, " ").trim().toLowerCase();
+  /* 12-24: the same words with other quotes/commas/dashes ("Today's topic is, Hello!") still find their recording */
+  const loose = t => norm(t).replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
   /* PKV: bump whenever recorded packs are re-recorded, so phones drop the old cached json + mp3 together */
   const PKV = "3", pkClean = (async () => { try { if (localStorage.getItem("lana-pkv") === PKV || !window.caches) return; const c = await caches.open("lailish-voices-v1");
     for (const r of await c.keys()) if (/\/kokoro\/(tx|lx|gx|wx|ln|texts)[-.]/.test(r.url)) await c.delete(r); localStorage.setItem("lana-pkv", PKV); } catch (e) {} })();
@@ -111,10 +113,10 @@
   /* 12-22: second pack = everything the lessons say (unit words, phrases, slang, grammar examples), because on an iPhone only recordings
      sound in the hero's voice. lx.json = { keys, files: { hero: [file names] }, h: { hero: [[file, offset, length], …] } }, one file per level group.
      gx.json (12-22) = the same for everything outside lessons (word bank, city, cases, scenes, questions). */
-  const PK = [{ j: "texts.json", key: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), d: null, p: null }, { j: "gx.json", key: new Map(), d: null, p: null }, { j: "wx.json", key: new Map(), d: null, p: null }], txBuf = {};
+  const PK = [{ j: "texts.json", key: new Map(), lk: new Map(), d: null, p: null }, { j: "lx.json", key: new Map(), lk: new Map(), d: null, p: null }, { j: "gx.json", key: new Map(), lk: new Map(), d: null, p: null }, { j: "wx.json", key: new Map(), lk: new Map(), d: null, p: null }], txBuf = {};
   let TX = null; // texts pack (kept for txPre)
   const txSents = t => (String(t).match(/[^.!?…]+[.!?…]+["”’']?|\S[^.!?…]*$/g) || []).map(s => s.trim()).filter(Boolean);
-  const loadPk = P => P.p || (P.p = getJ(P.j).then(j => { P.d = j; if (j) j.keys.forEach((x, i) => P.key.set(x, i)); if (P === PK[0]) TX = j; return j; }));
+  const loadPk = P => P.p || (P.p = getJ(P.j).then(j => { P.d = j; if (j) j.keys.forEach((x, i) => { P.key.set(x, i); const l = loose(x); if (l && !P.lk.has(l)) P.lk.set(l, i); }); if (P === PK[0]) TX = j; return j; }));
   const loadTx = () => loadPk(PK[0]);
   const pkHero = (P, h) => { const d = P.d; return !d ? null : d.h[h] ? h : d.h.li ? "li" : Object.keys(d.h)[0] || null; }; // only some heroes may ship (Claude artifact size cap): Li, then any recorded hero
   const txHero = h => pkHero(PK[0], h);
@@ -126,7 +128,7 @@
   const pkFile = name => txBuf[name] || (txBuf[name] = cfetch(base + name).then(r => r.ok ? r.arrayBuffer() : null).then(unstamp).catch(() => { delete txBuf[name]; return null; }));
   const txFile = h => pkFile("tx-" + h + ".mp3");
   // where one sentence lives: [pack, hero, [file, offset, length]] or null
-  const pkFind = (s, hero) => { const k = norm(s); for (const P of PK) { const i = P.key.get(k); if (i === undefined) continue; const h = pkHero(P, hero); if (!h) continue;
+  const pkFind = (s, hero) => { const k = norm(s); for (const P of PK) { let i = P.key.get(k); if (i === undefined) i = P.lk.get(loose(k)); if (i === undefined) continue; const h = pkHero(P, hero); if (!h) continue;
       const e = P.d.h[h][i]; return P === PK[0] ? ["tx-" + h + ".mp3", e[0], e[1]] : [P.d.files[h][e[0]], e[1], e[2]]; } return null; };
   async function txLine(text, hero, rate) {
     if (PK.some(P => !P.d)) await Promise.race([Promise.all(PK.map(loadPk)), new Promise(r => setTimeout(r, 1500))]);
