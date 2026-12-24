@@ -1262,6 +1262,17 @@
      (Текст · Слова · Фрази · Граматика · Вправи · Ігри · Вимова · Тест). The tabs stay in the DOM (hidden), so the footer «← Назад» /
      «Далі: …» still walks through every part, and «Засвітити будинок уроку» + the home/back links stay. Phone and desktop alike. */
   { const st = document.createElement("style"); st.textContent = `#view .unit-head > .row:has(> [data-go^="u-"]), #view .tabs[role="tablist"]:has(> [data-go^="u-"]) { display: none !important; } #view .tabs[role="tablist"]:has(> [data-go^="u-"]) + #unitPanel { margin-top: 16px !important; }`; document.head.appendChild(st); }
+  /* daily test 12-24: sheets and overlays must not stay over the NEXT page (back gesture or any navigation).
+     «Активні дні» (#bdSheet), the tour (#tourOv) and tips (#tipOv), the «не вистачає» window (.wd-msg), the wardrobe (#wdOv),
+     the delete-account confirm (#delOv) and the lessons sheet (#lpSheet) close when the page changes. The sign-out lock (#outOv) stays. */
+  addEventListener("hashchange", () => {
+    if (document.getElementById("tourOv")) { document.getElementById("tourOv").remove(); try { localStorage.setItem("lana-onb", "1"); } catch (e) {} }
+    ["bdSheet", "tipOv", "wdOv", "delOv"].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+    document.querySelectorAll(".wd-msg:not(#wdMsg)").forEach(el => el.remove());
+    const lp = document.getElementById("lpSheet"); if (lp) lp.className = "";
+  });
+  // a double tap on a locked hero opened two «не вистачає» windows, so one ✕ seemed not to close it: keep only the newest
+  new MutationObserver(() => { const all = [...document.querySelectorAll(".wd-msg:not(#wdMsg)")]; all.slice(0, -1).forEach(o => o.remove()); }).observe(document.body, { childList: true, subtree: true });
   A.MOBILE = { open, phone };
   if (/^#(me|all|learn|practice)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();
