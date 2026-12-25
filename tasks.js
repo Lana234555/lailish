@@ -368,6 +368,8 @@
   const sF = v => /(s|sh|ch|x|o)$/.test(v) ? v + "es" : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + "ies" : v + "s";
   const OBV = {
     "«гортати instagram» англійською:": ["post on Instagram", "follow on Instagram"],
+    "my husband's mother is my ___.": ["sister-in-law", "stepmother"],
+    "i ___ buy it, but it was sold out.": ["am going to", "were going to"],
     "гортати instagram": ["post on Instagram", "follow on Instagram"],
     "scroll through instagram —": ["викладати в Instagram", "підписатися в Instagram"],
     "scroll through instagram": ["викладати в Instagram", "підписатися в Instagram"],
@@ -384,6 +386,8 @@
     if ((m = r.match(/^(am|is|are|isn't|aren't|'m not|am not) going to (\w+)$/i))) { const be = ["am", "is", "are"].filter(x => x !== m[1].replace(/n't$/, "")), neg = /n't|not/.test(m[1]); return [`${neg ? be[0] + "n't" : be[0]} going to ${m[2]}`, `${neg ? be[1] + "n't" : be[1]} going to ${m[2]}`, `${m[1]} going to ${sF(m[2])}`].map(x => x.replace(/^amn't/, "am not")); }
     if ((m = r.match(/^(will|won't) (\w+)$/))) return [`${m[1]} ${ingF(m[2])}`, `${m[1] === "will" ? "wills" : "won'ts"} ${m[2]}`, `${m[1]} to ${m[2]}`];
     if ((m = r.match(/^(don't|doesn't|didn't) (\w+)$/))) return [`${m[1] === "don't" ? "doesn't" : "don't"} ${m[2]}`, `${m[1]} ${sF(m[2])}`, `not ${m[2]}`];
+    if ((m = r.match(/^(will|won't|do|does|did|don't|doesn't|can|can't|are|aren't|is|isn't|have|has|would|should) (i|you|he|she|it|we|they)$/i))) { const O = { i: "me", he: "him", she: "her", we: "us", they: "them" }, au = m[1], pr = m[2], cap = w => w[0].toUpperCase() + w.slice(1), lo = au.toLowerCase();
+      return [`${cap(pr)} ${lo}`, O[pr.toLowerCase()] ? `${au} ${O[pr.toLowerCase()]}` : `${au} ${pr}s`, `${/n't$/.test(lo) ? au : au + (lo === "can" ? "s" : "s")} ${pr}`.replace(/^(\w+)n'ts /, "$1n't ")]; }
     if ((m = r.match(/^(definitely|probably|certainly|really|always|never|usually|often|sometimes|just|already|still) (\w+)$/))) return [`${m[2]} ${m[1]}`, `${m[1]} ${sF(m[2])}`, `${m[1]} ${ingF(m[2])}`];
     if ((m = r.match(/^the most (\w+)$/))) return [`the ${m[1].replace(/e$/, "").replace(/([^aeiou])y$/, "$1i")}est`, `more ${m[1]}`, `most ${m[1]}`];
     if ((m = r.match(/^more (\w+)$/))) return [`${m[1]}er`, `the most ${m[1]}`, `more ${m[1]}er`];
