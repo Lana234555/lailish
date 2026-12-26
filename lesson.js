@@ -61,7 +61,7 @@
     return `<details class="ls-rhint"><summary>📘 Правило: ${esc(t)}</summary><p>${esc(x)}</p>${(ex || []).slice(0, 2).map(l => `<div class="ls-rl"><span>${hlRule(l, t)}</span></div>`).join("")}</details>`; }
   function wordSteps(unit) {
     // Lana 12-21: pairs like «busy — quiet|людний — тихий» are TWO words (busy = людний), never «busy = людний — тихий»
-    const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.split(/[;,—]/)[0].trim()]).filter(v => v[0] && v[1]);
+    const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.replace(/\([^)]*\)/g, m => m.replace(/,/g, "\u0001").replace(/;/g, "\u0002").replace(/—/g, "\u0003")).split(/[;,—]/)[0].replace(/\u0001/g, ",").replace(/\u0002/g, ";").replace(/\u0003/g, "—").trim()]).filter(v => v[0] && v[1]);
     const isKnown = en => { try { return window.isKnown ? window.isKnown(en) : false; } catch (e) { return false; } };
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
     const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
