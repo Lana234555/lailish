@@ -151,6 +151,12 @@
     }
   };
 
+  /* Lana 12-26: game clock sounds, the same in every pack: tick (calm), tick2 (last seconds, higher), timeup (alarm) */
+  Object.keys(PACKS).forEach(k => Object.assign(PACKS[k], {
+    tick() { noise(0, .035, 2600, 2200, .14, 9, .03); tone(0, 1650, .03, .035, "triangle", 0, 0, 4000); },
+    tick2() { noise(0, .04, 3600, 3000, .2, 9, .03); tone(0, 2300, .05, .06, "square", 0, 0, 5000); },
+    timeup() { [0, .22, .44].forEach(t => tone(t, 1320, .16, .1, "square", 0, .1, 3800)); tone(.7, N(52), .7, .18, "triangle", N(40), .2, 1200); noise(.7, .4, 300, 120, .12, 1, .2); }
+  }));
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // Lana 12-18 13:31 chose «Тепле піаніно» as the app sound: everyone moves to it once, later picks in Settings are kept

@@ -29,6 +29,7 @@
     heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
     star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/>',
     door: '<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21"/><path d="M3 21h18"/><circle cx="15" cy="12.5" r="1.2"/>',
+    clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/>',
     flip: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>'
   };
   const GAMES = {
@@ -73,6 +74,16 @@
   const isOpen = (list, i) => i === 0 || setDone(list[i]) || lessonPassed(list[i]) || setDone(list[i - 1]) || PATH.some(g => (GP()[list[i].id] || {})[g]);
   const current = list => { for (let i = 0; i < list.length; i++) if (isOpen(list, i) && !setDone(list[i])) return list[i]; return list[list.length - 1]; };
   const nextGame = set => PATH.find(g => !gDone(set, g)) || null;
+  /* Lana 12-26: games have a clock that counts down, ticks, and sounds on a mistake and when time is up */
+  /* Lana 12-26: games follow her level AND the game stages she passes: difficulty 0..3 grows with sets done at this level
+     (+1 every 4 sets), +1 when her last results in this game are ≥90%, −1 when they are below 50%. It sets time, speed and size. */
+  const diff = g => { const list = setsOf(lv()), done = list.filter(setDone).length; let d = Math.min(3, Math.floor(done / 4));
+    const rs = Object.values(GP()).map(r => r[g]).filter(r => r && r.at).sort((a, b) => b.at - a.at).slice(0, 3);
+    if (rs.length >= 2) { const avg = rs.reduce((a, r) => a + (r.best || 0), 0) / rs.length; if (avg >= 90) d++; else if (avg < 50) d--; }
+    return Math.max(0, Math.min(3, d)); };
+  const DLBL = ["легко", "середньо", "складно", "дуже складно"];
+  const sfx = n => { try { window.LailishSFX && window.LailishSFX.play(n); } catch (e) {} };
+  const fmt = ms => Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
   /* Lana 12-24: wrong options must LOOK like the right one (tasks.js lookAlike); exactly one right answer */
   const look = (t, cands, n, key) => { try { if (window.lookAlike) { const r = window.lookAlike(t, cands, n, key); if (r.length >= n) return r; } } catch (e) {} return shuffle(cands.slice()).slice(0, n); };
   const levelWords = () => { const out = []; setsOf(lv()).forEach(s => out.push(...s.words)); return out; };
@@ -160,6 +171,8 @@
   .gb-opts { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
   .gb-opts button { min-height: 54px; border-radius: 18px; border: 1px solid rgba(255,255,255,.2); background-color: rgba(24,21,46,.45); background-image: linear-gradient(var(--t), var(--t)); color: #fff; font: 600 16px Inter, sans-serif; cursor: pointer; }
   .gb-opts button.ok { background: #34d399; color: #1a1530; } .gb-opts button.no { background: #f87171; color: #1a1530; }
+  .gx-clock { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.12); font: 700 15px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+  .gx-clock.low { background: #f87171; color: #1a1530; animation: gxBeat 1s infinite; } @keyframes gxBeat { 50% { transform: scale(1.08); } }
   .gb-hearts { display: flex; gap: 4px; color: #f472b6; } .gb-hearts .off { opacity: .25; }
   /* result */
   .gr { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
@@ -208,7 +221,7 @@
     host.innerHTML = `<h1 class="page-h">Ігри</h1>
     <div class="gx">
       <section class="gx-card gx-hero" style="--tint:${rgba(cur.c, .22)};--lc:${LVC[L]}">
-        <div class="gx-lv"><b>${L}</b><span>Твій рівень ${why}. Ігри підібрано під нього.</span></div>
+        <div class="gx-lv"><b>${L}</b><span>Твій рівень ${why}. Ігри підібрано під нього, а складність росте з кожним пройденим набором (зараз: ${DLBL[diff(ng)]}).</span></div>
         <div class="gx-set">${coll(cur)}<div class="gx-st"><small>${esc(cur.kind)} · набір ${cur.i + 1} · ${cur.words.length} слів</small><h3>${esc(cur.title)}</h3></div></div>
         <div class="gx-path">${PATH.map((g, k) => { const G = GAMES[g], d = gDone(cur, g), lock = !d && PATH.indexOf(ng) < k;
           return `<button class="gx-step${d ? " done" : ""}${g === ng && !setDone(cur) ? " cur" : ""}${lock ? " lock" : ""}" style="--c:${G.c};--t:${rgba(G.c, .2)}" data-gxg="${g}" data-gxs="${esc(cur.id)}"${lock ? " aria-disabled=\"true\"" : ""}>
@@ -289,24 +302,30 @@
 
   /* 2. «Пари»: colourful tiles, English with picture + Ukrainian; tap two that match */
   function pairs(set, body, bar, finish) {
-    const L = lv(), n = Math.min(set.words.length, 6), pick = shuffle(set.words.slice()).slice(0, n);
-    const tiles = shuffle(pick.flatMap((w, k) => [{ k, en: 1, w }, { k, en: 0, w }])); let sel = null, left = n, mist = 0; const t0 = Date.now();
-    body.innerHTML = `<div class="gp-stat"><span>Знайди пари</span><span id="gxMis">помилок: 0</span></div>
+    const L = lv(), D = diff("pairs"), n = Math.min(set.words.length, D >= 2 ? 8 : 6), pick = shuffle(set.words.slice()).slice(0, n);
+    const tiles = shuffle(pick.flatMap((w, k) => [{ k, en: 1, w }, { k, en: 0, w }])); let sel = null, left = n, mist = 0, over = false; const t0 = Date.now();
+    const SEC = Math.max(30, ({ A1: 75, A2: 70, B1: 60, B2: 55, C1: 50, C2: 45 }[L] || 60) - D * 8 + (n > 6 ? 15 : 0)); let rest = SEC * 1000, lastT = Date.now();
+    body.innerHTML = `<div class="gp-stat"><span id="gxMis">помилок: 0</span><span class="gx-clock" id="gxClk">${SV(IC.clock, 18)}<b>${fmt(rest)}</b></span></div>
       <div class="gpair">${tiles.map((t, j) => { const c = PAL[(j * 3 + set.i) % PAL.length];
         return `<button data-j="${j}" style="--c:${c};--t:${rgba(c, .3)}">${t.en ? (picOf(t.w.en) ? picHtml(t.w) : "") + `<span>${esc(t.w.en)}</span>` : `<span>${esc(t.w.uk)}</span>`}</button>`; }).join("")}</div>`;
-    body.querySelector(".gpair").onclick = e => { const b = e.target.closest("button[data-j]"); if (!b || b.classList.contains("ok")) return; const t = tiles[b.dataset.j];
+    const clk = () => { if (over || !ov) return; const now = Date.now(); if (!window.appPaused) rest -= now - lastT; lastT = now; rest = Math.max(0, rest);
+      const c = body.querySelector("#gxClk"); if (c) { c.querySelector("b").textContent = fmt(rest + 999); c.classList.toggle("low", rest <= 10000); }
+      if (rest <= 0) { over = true; sfx("timeup"); const found = n - left; return timers.push(setTimeout(() => finish(Math.round(found / (n + mist) * 100), `Час вийшов! Знайдено ${found} з ${n} пар, помилок: ${mist}.`), 900)); }
+      if (!window.appPaused) sfx(rest <= 10000 ? "tick2" : "tick"); timers.push(setTimeout(clk, 1000)); };
+    timers.push(setTimeout(clk, 1000));
+    body.querySelector(".gpair").onclick = e => { if (over) return; const b = e.target.closest("button[data-j]"); if (!b || b.classList.contains("ok")) return; const t = tiles[b.dataset.j];
       if (t.en) say(t.w.en);
       if (!sel) { sel = b; b.classList.add("sel"); return; } if (sel === b) { b.classList.remove("sel"); sel = null; return; }
       const s = tiles[sel.dataset.j], a = sel; sel = null;
       if (s.k === t.k && s.en !== t.en) { a.classList.remove("sel"); a.classList.add("ok"); b.classList.add("ok"); left--; bar((n - left) / n);
-        if (!left) timers.push(setTimeout(() => { const sec = Math.round((Date.now() - t0) / 1000); finish(Math.max(0, Math.round(n / (n + mist) * 100)), `${n} пар за ${sec} с, помилок: ${mist}.`); }, 700)); }
-      else { mist++; miss(t.w); body.querySelector("#gxMis").textContent = "помилок: " + mist; a.classList.remove("sel"); a.classList.add("no"); b.classList.add("no"); timers.push(setTimeout(() => { a.classList.remove("no"); b.classList.remove("no"); }, 400)); }
+        if (!left) { over = true; } if (!left) timers.push(setTimeout(() => { const sec = Math.round((Date.now() - t0) / 1000); finish(Math.max(0, Math.round(n / (n + mist) * 100)), `${n} пар за ${sec} с, помилок: ${mist}.`); }, 700)); }
+      else { mist++; sfx("no"); miss(t.w); body.querySelector("#gxMis").textContent = "помилок: " + mist; a.classList.remove("sel"); a.classList.add("no"); b.classList.add("no"); timers.push(setTimeout(() => { a.classList.remove("no"); b.classList.remove("no"); }, 400)); }
     };
   }
 
   /* 3. «Блискавка»: the word falls; pick its translation before it lands. 10 words, 3 hearts, faster each time */
   function bolt(set, body, bar, finish) {
-    const L = lv(), base = { A1: 9, A2: 8, B1: 7, B2: 6.5, C1: 6, C2: 5.5 }[L] || 8, N = Math.min(10, set.words.length + 2);
+    const L = lv(), D = diff("bolt"), base = Math.max(4, ({ A1: 9, A2: 8, B1: 7, B2: 6.5, C1: 6, C2: 5.5 }[L] || 8) - D * .7), N = Math.min(10 + D * 2, set.words.length + 2 + D * 2);
     const pool = shuffle(set.words.slice()); let k = 0, right = 0, hearts = 3, busy = false;
     body.innerHTML = `<div class="gp-stat"><span class="gb-hearts">${[0, 1, 2].map(i => `<span data-h="${i}">${SV(IC.heart, 22)}</span>`).join("")}</span><span id="gxSc">0 з ${N}</span></div>
       <div class="gb-sky"></div><div class="gb-opts"></div>`;
@@ -315,15 +334,16 @@
     const next = () => {
       if (k >= N || hearts <= 0) return timers.push(setTimeout(end, 500));
       const w = pool[k % pool.length], c = PAL[(k + set.i) % PAL.length], dur = Math.max(3.2, base - k * .35) * 1000;
-      const others = alike(w, set, 2, x => x.uk), list = shuffle([w, ...others]);
+      const others = alike(w, set, D >= 2 ? 3 : 2, x => x.uk), list = shuffle([w, ...others]);
       sky.innerHTML = `<div class="gb-w" style="--c:${c}">${picOf(w.en) ? picHtml(w) : ""}<span>${esc(w.en)}</span></div>`;
       opts.innerHTML = list.map(o => `<button data-ok="${o === w ? 1 : 0}" style="--t:${rgba(c, .18)}">${esc(o.uk)}</button>`).join("");
       say(w.en); busy = false;
       const el = sky.querySelector(".gb-w"), H = () => sky.clientHeight - el.offsetHeight - 8; let t0 = null, paused = 0, last = 0;
       const step = ts => { if (!ov || !el.isConnected) return; if (window.appPaused) { if (last) paused += ts - last; last = ts; timers.push(requestAnimationFrame(step)); return; } last = 0;
-        if (t0 == null) t0 = ts; const p = Math.min(1, (ts - t0 - paused) / dur); el.style.top = (p * H()) + "px"; el.style.transform = "translate(-50%, 0)";
+        if (t0 == null) t0 = ts; const p = Math.min(1, (ts - t0 - paused) / dur);
+        const iv = p > .7 ? 450 : 1000; if (!busy && ts - (el.__tk || 0) > iv) { el.__tk = ts; sfx(p > .7 ? "tick2" : "tick"); } el.style.top = (p * H()) + "px"; el.style.transform = "translate(-50%, 0)";
         if (p >= 1) return lose(); timers.push(requestAnimationFrame(step)); };
-      const lose = () => { if (busy) return; busy = true; hearts--; miss(w); el.classList.add("miss"); const hb = body.querySelector(`[data-h="${hearts}"]`); if (hb) hb.classList.add("off");
+      const lose = () => { if (busy) return; busy = true; hearts--; sfx(hearts > 0 ? "no" : "timeup"); miss(w); el.classList.add("miss"); const hb = body.querySelector(`[data-h="${hearts}"]`); if (hb) hb.classList.add("off");
         opts.querySelector('[data-ok="1"]').classList.add("ok"); k++; bar(k / N); timers.push(setTimeout(next, 1100)); };
       timers.push(requestAnimationFrame(step));
       opts.onclick = e => { const b = e.target.closest("button"); if (!b || busy) return;
@@ -351,20 +371,21 @@
   const words = s => s.split(/\s+/).filter(Boolean);
   function escape(set, body, bar, finish) {
     const room = ROOMS[(set.i + (GP()[set.id] && GP()[set.id].escape ? GP()[set.id].escape.n : 0)) % ROOMS.length];
-    body.innerHTML = `<div class="gr"><span class="ge-door">${SV(IC.door, 64)}</span><h2>${room[0]}</h2><p>${room[1]}</p><p style="opacity:.7;font-size:13px">5 замків · 3 життя · 5 хвилин. Тут треба писати й думати, а не лише вибирати.</p><button class="gx-go" id="geGo">${SV(IC.play, 20)} Почати</button></div>`;
+    body.innerHTML = `<div class="gr"><span class="ge-door">${SV(IC.door, 64)}</span><h2>${room[0]}</h2><p>${room[1]}</p><p style="opacity:.7;font-size:13px">5 замків · 3 життя · ${fmt(300000 - diff("escape") * 30000)} хв. Тут треба писати й думати, а не лише вибирати.</p><button class="gx-go" id="geGo">${SV(IC.play, 20)} Почати</button></div>`;
     body.querySelector("#geGo").onclick = async () => { body.innerHTML = `<p class="gp-h">Готую замки…</p>`; await prepEscape(set); run(); };
     const run = () => {
-      let lives = 3, first = 0, n = 0; const t0 = Date.now(), LIM = 300000, locks = ["hear", "fix", "phrase", "build", "type"];
+      let lives = 3, first = 0, n = 0; const t0 = Date.now(), LIM = 300000 - diff("escape") * 30000, locks = ["hear", "fix", "phrase", "build", "type"];
       const pool = shuffle(set.words.slice()), wAt = i => pool[i % pool.length];
-      const head = () => `<div class="gp-stat"><span class="gb-hearts">${[0, 1, 2].map(i => `<span class="${i < lives ? "" : "off"}">${SV(IC.heart, 22)}</span>`).join("")}</span><span id="geT">${(() => { const l = Math.max(0, LIM - (Date.now() - t0)); return Math.floor(l / 60000) + ":" + String(Math.floor(l / 1000) % 60).padStart(2, "0"); })()}</span><span>Замок ${Math.min(n + 1, 5)} з 5</span></div>`;
+      const head = () => `<div class="gp-stat"><span class="gb-hearts">${[0, 1, 2].map(i => `<span class="${i < lives ? "" : "off"}">${SV(IC.heart, 22)}</span>`).join("")}</span><span id="geT" class="gx-clock">${(() => { const l = Math.max(0, LIM - (Date.now() - t0)); return Math.floor(l / 60000) + ":" + String(Math.floor(l / 1000) % 60).padStart(2, "0"); })()}</span><span>Замок ${Math.min(n + 1, 5)} з 5</span></div>`;
       const tick = () => { const left = Math.max(0, LIM - (Date.now() - t0)), el = body.querySelector("#geT"); if (el) el.textContent = Math.floor(left / 60000) + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0");
-        if (!left) return done("Час вийшов."); timers.push(setTimeout(tick, 1000)); };
+        if (el) el.classList.toggle("low", left <= 30000);
+        if (!left) { sfx("timeup"); return timers.push(setTimeout(() => done("Час вийшов."), 900)); } if (!window.appPaused) sfx(left <= 30000 ? "tick2" : "tick"); timers.push(setTimeout(tick, 1000)); };
       const done = why => { const pct = Math.round(first / 5 * 100); finish(pct, `${why} Відкрито з першої спроби ${first} з 5.`); };
       const next = ok1 => { if (ok1) first++; n++; bar(n / 5); if (n >= 5) return done("Ти вибралась!"); if (lives <= 0) return done("Життя закінчились."); show(); };
       // one lock: html, check(answer) -> bool, right text; wrong answer costs a life and shows the right one
       const lock = (title, html, wire) => { body.innerHTML = head() + `<div class="ge-lock"><div class="ge-t">${SV(IC.lock, 18)} ${title}</div>${html}</div>`; wire(body.querySelector(".ge-lock")); };
       const result = (box, ok, right, cont) => { box.querySelectorAll("button,input").forEach(x => x.disabled = true);
-        if (!ok) { lives--; body.querySelectorAll(".gb-hearts span")[lives] && body.querySelectorAll(".gb-hearts span")[lives].classList.add("off"); }
+        if (!ok) { sfx("no"); lives--; body.querySelectorAll(".gb-hearts span")[lives] && body.querySelectorAll(".gb-hearts span")[lives].classList.add("off"); }
         box.insertAdjacentHTML("beforeend", `<div class="ge-res ${ok ? "ok" : "no"}">${ok ? "Замок відкрито!" : "Правильно: <b>" + esc(right) + "</b>"}</div><button class="gx-go ge-next">Далі</button>`);
         box.querySelector(".ge-next").onclick = () => cont(ok); };
       const typeBox = (ph, ans, extra, onOk) => `<form class="ge-f">${extra || ""}<input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph)}"><button class="gx-go">Перевірити</button></form>`;

@@ -174,7 +174,7 @@
     aside.rail .tile.first .acc-pts { gap: 0 !important; padding: 10px 6px !important; }
     aside.rail .tile.first .acc-pts > span { flex: 1 1 0 !important; min-width: 0 !important; box-sizing: border-box; justify-content: center; align-items: center; gap: 6px !important; background: none !important; border-radius: 0 !important; padding: 0 !important; transform: none !important; box-shadow: none !important; }
     aside.rail .tile.first .acc-pts > span + span { border-left: 1px solid rgba(255,255,255,.16); }
-    aside.rail .tile.first .acc-pts i { display: inline-flex; } aside.rail .tile.first .acc-pts i svg { width: 18px; height: 18px; }
+    aside.rail .tile.first .acc-pts i { display: inline-flex; } aside.rail .tile.first .acc-pts i svg { width: 18px; height: 18px; } aside.rail .tile.first .acc-pts i .lxw { width: 18px !important; height: 18px !important; vertical-align: middle !important; }
     aside.rail .tile.first .acc-pts b { font-size: 17px; font-weight: 700; color: #fff; }
     aside.rail .tile.first .acc-pts small { display: none !important; } /* Lana 12-21: no labels */
     aside.rail .tile.first .acc-pts b { font-size: 18px !important; }
@@ -701,15 +701,23 @@
      (page coordinates, so it scrolls with the blocks); smaller when the gap is small, never over «Головне» */
   const heroFit = () => {
     const h = document.getElementById("robotHost"); if (!h || innerWidth > 720 || !h.classList.contains("floating")) return;
-    if (scrollY > 3 && h.style.getPropertyValue("--m-hero-top")) return; // the top bar is sticky: measure only at the top of the page
-    const hd = document.querySelector("#mHome .mh-top"), first = document.querySelector("#mHome .mc, #mHome .mh-box"); if (!hd || !first) return;
-    const y0 = hd.getBoundingClientRect().bottom + scrollY, y1 = first.getBoundingClientRect().top + scrollY, gap = y1 - y0;
-    const tools = h.querySelector(".m-tools"), th = tools ? 44 : 0, pad = 10;
-    const w = Math.round(Math.max(64, Math.min(112, (gap - th - pad * 2) * 112 / 132)));
-    const hh = w * 132 / 112, top = Math.round(y0 + Math.max(pad, (gap - hh - th) / 2));
+    /* Lana 12-26 «персонаж не має скакати»: the hero used to be placed by measuring the gap under the top bar, so it jumped whenever
+       blocks above loaded or changed, and it could land on «Грати в місті» / «Мій день». Now Home has its own empty slot for it
+       (in the page flow, before the first block), the hero is pinned to that slot and does not bob. */
+    const first = document.querySelector("#mHome .mh-heroslot") || document.querySelector("#mHome .mc, #mHome .mh-box"); if (!first) return;
+    const tools = h.querySelector(".m-tools"), th = tools ? 46 : 0, pad = 8, w = 96, hh = Math.round(w * 132 / 112);
+    let slot = document.querySelector("#mHome .mh-heroslot");
+    if (!slot) { slot = document.createElement("div"); slot.className = "mh-heroslot"; slot.setAttribute("aria-hidden", "true"); first.before(slot); }
+    const need = hh + th + pad * 2 + "px"; if (slot.style.height !== need) slot.style.height = need;
+    const top = Math.round(slot.getBoundingClientRect().top + scrollY + pad);
     if (h.style.getPropertyValue("--m-hero-top") !== top + "px") h.style.setProperty("--m-hero-top", top + "px");
     if (h.style.getPropertyValue("width") !== w + "px") h.style.setProperty("width", w + "px", "important");
   };
+  { const st = document.createElement("style"); st.textContent = `span.lxw.lxw { display: inline-flex !important; align-items: center !important; justify-content: center !important; } .ml button > i, .ml button > em { flex: none !important; } .ml button > span { min-width: 0; }
+    #mHome .mh-heroslot { flex: none; pointer-events: none; margin: 0 !important; }
+    @media (max-width: 720px) { .robot-host.floating svg.robot, .robot-host.floating .h3photo, .robot-host.floating img { animation: none !important; translate: none !important; rotate: none !important; } }`; document.head.appendChild(st); }
+  { let ro = null; const watch = () => { const m = document.getElementById("mHome"); if (!m || (ro && ro.m === m)) return; if (ro) ro.disconnect(); ro = new ResizeObserver(() => { heroFit(); }); ro.m = m; ro.observe(m); [...m.querySelectorAll(".mc, .mh-box, .mh-top")].forEach(x => ro.observe(x)); };
+    setInterval(watch, 1000); }
   // the top bar lives in #frame (z-index 1) and the hero in body, so z-index alone can't put it under the bar: cut the hero where the bar is
   const heroClip = () => {
     const h = document.getElementById("robotHost"); if (!h) return;
@@ -1185,14 +1193,14 @@
     #uPath .up-map { position: relative; }
     #uPath .up-trail { position: absolute; inset: 0; overflow: visible; } #uPath .up-trail line { stroke: rgba(255,255,255,.16); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 13; } #uPath .up-trail line.on { stroke: rgba(20,240,192,.55); }
     #uPath .up-n { position: absolute; width: 66px; height: 66px; margin: -33px 0 0 -33px; padding: 0; border: 0; border-radius: 20px; transform: rotate(45deg); display: grid; place-items: center; cursor: pointer; transition: transform .2s; }
-    #uPath .up-n > .up-g { transform: rotate(-45deg); display: grid; place-items: center; } #uPath .up-n .lxw, #uPath .up-n svg.lx { width: 28px; height: 28px; }
+    #uPath .up-n > .up-g { position: absolute; inset: 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; line-height: 0; } #uPath .up-n > .up-g .lxw { width: 28px !important; height: 28px !important; vertical-align: 0 !important; } #uPath .up-n > .up-g svg.lx { width: 100%; height: 100%; }
     #uPath .up-n.done { background: rgba(18,52,62,.9); border: 1.5px solid rgba(20,240,192,.65); box-shadow: 0 0 18px rgba(20,240,192,.28); color: #14f0c0; }
     #uPath .up-n.cur { background: linear-gradient(135deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1a1433; box-shadow: 0 0 0 8px rgba(167,139,250,.2), 0 0 36px rgba(167,139,250,.65); animation: upGlow 2.2s ease-in-out infinite; }
     #uPath .up-n.cur svg.lx { color: #1a1433 !important; }
     #uPath .up-n.lock { background: rgba(38,34,68,.88); border: 1.5px solid rgba(255,255,255,.12); cursor: default; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } #uPath .up-n.lock svg.lx { color: rgba(255,255,255,.35) !important; }
     #uPath .up-n:not(.lock):active { transform: rotate(45deg) scale(.94); }
     #uPath .up-n i { position: absolute; right: -6px; bottom: -6px; transform: rotate(-45deg); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 12px Inter, sans-serif; font-style: normal; }
-    #uPath .up-ok { background: #14f0c0; color: #0d1426; } #uPath .up-n i .lxw, #uPath .up-n i svg.lx { width: 13px !important; height: 13px !important; color: inherit !important; } #uPath .up-lk { background: rgba(23,20,46,.9); border: 1px solid rgba(255,255,255,.2); } #uPath .up-lk .lxw, #uPath .up-lk svg.lx { width: 12px; height: 12px; }
+    #uPath .up-ok { background: #14f0c0; color: #0d1426; } #uPath .up-n i .lxw { width: 13px !important; height: 13px !important; vertical-align: 0 !important; color: inherit !important; } #uPath .up-n i svg.lx { width: 100%; height: 100%; color: inherit !important; } #uPath .up-lk { background: rgba(23,20,46,.9); border: 1px solid rgba(255,255,255,.2); } #uPath .up-lk .lxw { width: 12px !important; height: 12px !important; }
     @keyframes upGlow { 50% { box-shadow: 0 0 0 12px rgba(167,139,250,.12), 0 0 48px rgba(125,211,252,.7); } }
     #uPath .up-l { position: absolute; max-width: calc(50% - 20px); font: 600 14px Inter, system-ui, sans-serif; line-height: 1.25; } #uPath .up-l.l { text-align: right; }
     #uPath .up-l small { display: block; margin-top: 3px; font-weight: 500; font-size: 12px; color: rgba(255,255,255,.55); } #uPath .up-l.cur small { color: #c4b5fd; } #uPath .up-l.done small { color: #14f0c0; } #uPath .up-l.lock { opacity: .5; }
