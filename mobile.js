@@ -700,27 +700,25 @@
   /* Lana 12-21: phone Home hero = part of the page, placed in the city gap between the top bar and the first block
      (page coordinates, so it scrolls with the blocks); smaller when the gap is small, never over «Головне» */
   const heroFit = () => {
-    const h = document.getElementById("robotHost"); if (!h || innerWidth > 720 || !h.classList.contains("floating")) return;
-    /* Lana 12-26 «персонаж не має скакати»: the hero used to be placed by measuring the gap under the top bar, so it jumped whenever
-       blocks above loaded or changed, and it could land on «Грати в місті» / «Мій день». Now Home has its own empty slot for it
-       (in the page flow, before the first block), the hero is pinned to that slot and does not bob. */
+    if (innerWidth > 720) return; const hs = document.querySelectorAll("#robotHost"); for (let i = 0; i < hs.length - 1; i++) hs[i].remove(); // a fresh Home render makes a new hero: keep the newest
+    const h = hs[hs.length - 1]; if (!h || !h.classList.contains("floating")) return;
+    /* Lana 12-26 «персонаж не має скакати … повністю має бути зафіксований, забери з нього функції передвигання»: on the phone the hero is
+       an ordinary element of the Home page, like the buttons. It is MOVED INTO its own slot in the page flow (before the first block), so the
+       browser lays it out like any block: no measured top, no scroll/resize/timer positioning, no clip, no bobbing. Desktop keeps the old panel hero. */
     const first = document.querySelector("#mHome .mh-heroslot") || document.querySelector("#mHome .mc, #mHome .mh-box"); if (!first) return;
-    const tools = h.querySelector(".m-tools"), th = tools ? 46 : 0, pad = 8, w = 96, hh = Math.round(w * 132 / 112);
     let slot = document.querySelector("#mHome .mh-heroslot");
-    if (!slot) { slot = document.createElement("div"); slot.className = "mh-heroslot"; slot.setAttribute("aria-hidden", "true"); first.before(slot); }
-    const need = hh + th + pad * 2 + "px"; if (slot.style.height !== need) slot.style.height = need;
-    const top = Math.round(slot.getBoundingClientRect().top + scrollY + pad);
-    if (h.style.getPropertyValue("--m-hero-top") !== top + "px") h.style.setProperty("--m-hero-top", top + "px");
-    if (h.style.getPropertyValue("width") !== w + "px") h.style.setProperty("width", w + "px", "important");
+    if (!slot) { slot = document.createElement("div"); slot.className = "mh-heroslot"; first.before(slot); }
+    if (h.parentElement !== slot) { slot.appendChild(h); h.style.removeProperty("--m-hero-top"); h.style.removeProperty("width"); h.style.clipPath = ""; }
   };
   { const st = document.createElement("style"); st.textContent = `span.lxw.lxw { display: inline-flex !important; align-items: center !important; justify-content: center !important; } .ml button > i, .ml button > em { flex: none !important; } .ml button > span { min-width: 0; }
-    #mHome .mh-heroslot { flex: none; pointer-events: none; margin: 0 !important; }
-    @media (max-width: 720px) { .robot-host.floating svg.robot, .robot-host.floating .h3photo, .robot-host.floating img { animation: none !important; translate: none !important; rotate: none !important; } }`; document.head.appendChild(st); }
-  { let ro = null; const watch = () => { const m = document.getElementById("mHome"); if (!m || (ro && ro.m === m)) return; if (ro) ro.disconnect(); ro = new ResizeObserver(() => { heroFit(); }); ro.m = m; ro.observe(m); [...m.querySelectorAll(".mc, .mh-box, .mh-top")].forEach(x => ro.observe(x)); };
-    setInterval(watch, 1000); }
+    @media (max-width: 720px) { body > #robotHost.robot-host.floating { visibility: hidden !important; } }
+    #mHome .mh-heroslot { display: flex; justify-content: flex-end; flex: none; margin: 0 0 16px !important; padding: 0 4px 38px; }
+    #mHome .mh-heroslot > #robotHost.robot-host.floating { position: relative !important; inset: auto !important; top: auto !important; right: auto !important; left: auto !important; bottom: auto !important;
+      z-index: 1 !important; width: 96px !important; margin: 0 !important; transform: none !important; translate: none !important; rotate: none !important; scale: none !important; animation: none !important; transition: none !important; clip-path: none !important; }
+    #mHome .mh-heroslot > #robotHost svg.robot, #mHome .mh-heroslot > #robotHost .h3photo, #mHome .mh-heroslot > #robotHost .h3photo img, #mHome .mh-heroslot > #robotHost > * { animation: none !important; translate: none !important; rotate: none !important; scale: none !important; transition: none !important; }`; document.head.appendChild(st); }
   // the top bar lives in #frame (z-index 1) and the hero in body, so z-index alone can't put it under the bar: cut the hero where the bar is
   const heroClip = () => {
-    const h = document.getElementById("robotHost"); if (!h) return;
+    const h = document.getElementById("robotHost"); if (!h || h.closest(".mh-heroslot")) return;
     if (innerWidth > 720 || !h.classList.contains("floating")) { if (h.style.clipPath) h.style.clipPath = ""; return; }
     const hd = document.querySelector("#mHome .mh-top"); if (!hd) return;
     const cut = Math.max(0, Math.ceil(hd.getBoundingClientRect().bottom - h.getBoundingClientRect().top));
@@ -1057,7 +1055,7 @@
   // Lana 12-17: scroll ONLY the chip row sideways, and only when the tab changes; scrollIntoView also moved the page up, so long lists jumped back to the start
   let lastTab = null; const centerTab = () => { if (document.querySelector("#view > .m-head nav")) return; const b = document.querySelector("#view .subnav.side [aria-current='true']"); if (!b || !phone() || b === lastTab) return; lastTab = b; const row = b.parentElement; if (!row) return; try { row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; } catch (e) {} };
 
-  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); try { unitSteps(); wordBar(); } catch (e) {} if (phone()) { homeApp(); centerTab(); pageHead(); } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
+  let q = 0; const tick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; syncBar(); pickerTabs(); casesHero(); bankTidy(); try { unitSteps(); wordBar(); } catch (e) {} if (phone()) { homeApp(); centerTab(); pageHead(); try { heroFit(); } catch (e) {} } else { try { railWidgets(); } catch (e) {} const h = document.querySelector("#view > .m-head"); if (h) { h.remove(); document.getElementById("view").classList.remove("m-has-head"); } } dimNow(); }); };
   const v = document.getElementById("view"); if (v) new MutationObserver(tick).observe(v, { childList: true, subtree: true });
   addEventListener("hashchange", () => { open(false); tick(); }); setTimeout(tick, 300);
   matchMedia(PH).addEventListener && matchMedia(PH).addEventListener("change", () => A.render && A.render());
