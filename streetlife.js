@@ -352,7 +352,9 @@
     try { drawPins(); } catch (e) {}
     if (busy || evOn) return;
     // walk into a phrase star → collect it; arrive at the mission flag → open the step
-    const [px, py] = A.GAME.pos(), st = stars(); for (let k = 0; k < st.pts.length; k++) { if (st.got.includes(k)) continue; const p = st.pts[k]; if (Math.hypot(p[0] - px, p[1] - py) < .8) { collect(k); return; } }
+    /* Lana 12-26 «не закривається»: ✕ closed the card, but she still stood on the star, so it reopened at once. A star opens by walking only once; walk away (>1.4) and back to open it again, or tap it. */
+    const [px, py] = A.GAME.pos(), st = stars(); if (tick.near >= 0 && st.pts[tick.near] && Math.hypot(st.pts[tick.near][0] - px, st.pts[tick.near][1] - py) > 1.4) tick.near = -1;
+    for (let k = 0; k < st.pts.length; k++) { if (st.got.includes(k) || k === tick.near) continue; const p = st.pts[k]; if (Math.hypot(p[0] - px, p[1] - py) < .8) { tick.near = k; collect(k); return; } }
     playT += dt; if (U.walking()) playT += dt * .5;
     if (playT >= nextEv) { playT = 0; nextEv = (skips >= 2 ? 180 : 70) + Math.random() * 40; try { streetEvent(); } catch (e) { evOn = false; } }
   }
