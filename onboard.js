@@ -353,8 +353,11 @@
   if (newbie()) {
     let named = false, n = 0;
     const go = () => { clearInterval(tm); put("lana-onb", "1"); put("lana-pl-first", "1"); A.go("placement~first"); };
-    const tm = setInterval(() => { if (++n > 200 || !newbie()) return clearInterval(tm);
+    const tm = setInterval(() => { if (!newbie()) return clearInterval(tm);
       if (document.getElementById("mName")) { named = true; return; }
+      // the phone name card (mobile.js) may still be on its way on a slow phone: wait for it instead of counting time (daily test 12-27)
+      if (!named && window.LN_NAME_WAIT && !(A.S.profile && A.S.profile.name)) return;
+      if (++n > 200) return clearInterval(tm);
       const ov = document.getElementById("tourOv"); if (ov) { ov.remove(); return go(); }
       if (named || n > 6) go(); }, 600);
   }

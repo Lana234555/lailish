@@ -1102,8 +1102,11 @@
     ov.addEventListener("click", act);
     ov.querySelector("#mnIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); act({ target: ov.querySelector("[data-ok]") }); } });
   }
-  if (phone() && freshUser()) { lss("lana-onb", "1"); /* stop the desktop tour in onboard.js */
-    setTimeout(() => { if (location.hash && location.hash !== "#home") return; askName(() => ptour(0)); }, 1700); }
+  /* daily test 12-27: on a slow phone onboard.js counted ~3.6 s and jumped to the level test before this card existed, so a new user was
+     never asked for a name. Now window.LN_NAME_WAIT tells onboard.js to wait for the name card (it starts the test once the card closes),
+     and the card no longer gives up when the address is not #home. */
+  if (freshUser()) { lss("lana-onb", "1"); /* stop the desktop tour in onboard.js; the computer asks the name too (phone = desktop) */ window.LN_NAME_WAIT = 1;
+    setTimeout(() => { if (document.getElementById("mName") || (S().profile && S().profile.name)) { window.LN_NAME_WAIT = 0; return; } askName(() => { if (phone()) ptour(0); }); }, 1700); }
   A.tour = (orig => () => phone() ? (A.go("home"), setTimeout(() => ptour(0), 700)) : orig && orig())(A.tour);
 
   /* ---------- no page zoom on the phone (Lana 12-17 22:08): no pinch, no double-tap, no zoom on input focus.
@@ -1279,6 +1282,7 @@
   });
   // a double tap on a locked hero opened two «не вистачає» windows, so one ✕ seemed not to close it: keep only the newest
   new MutationObserver(() => { const all = [...document.querySelectorAll(".wd-msg:not(#wdMsg)")]; all.slice(0, -1).forEach(o => o.remove()); }).observe(document.body, { childList: true, subtree: true });
+  { const st = document.createElement("style"); st.textContent = `@media (min-width: 721px) { #mName { position: fixed; inset: 0; z-index: 2147483300; display: grid; place-items: center; padding: 16px; background: rgba(8,8,18,.72); } #mName .mn-card { width: 100%; max-width: 380px; box-sizing: border-box; padding: 22px 18px 18px; border-radius: 28px; background: rgba(28,25,52,.92); border: 1px solid rgba(255,255,255,.18); color: #fff; text-align: center; } #mName .mn-logo { width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 16px; overflow: hidden; } #mName .mn-logo svg { width: 100%; height: 100%; display: block; } #mName h3 { margin: 0 0 14px; font: 500 18px Unbounded, Montserrat, sans-serif; } #mName p { margin: 16px 0 8px; font-size: 14px; opacity: .8; } #mName input { width: 100%; box-sizing: border-box; height: 50px; padding: 0 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: 500 17px Inter, sans-serif; text-align: center; } #mName .mn-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; } #mName .mn-g button, .m-tb { height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer; } #mName .mn-g button[aria-pressed="true"], .m-tb.on { background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1c1838; border-color: transparent; } #mName .mh-btn3d { position: relative; display: block; width: 100%; padding: 15px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; background: linear-gradient(100deg, #b7a6f6, #a6c8f2 55%, #9fe0d4); color: #1c1838; font: 600 16px Unbounded, Montserrat, sans-serif; cursor: pointer; box-shadow: 0 10px 26px -12px rgba(167,139,250,.9), inset 0 1px 0 rgba(255,255,255,.6); } }`; document.head.appendChild(st); } // name card on the computer too (12-27)
   A.MOBILE = { open, phone };
   if (/^#(me|all|learn|practice)$/.test(location.hash)) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0);
 })();
