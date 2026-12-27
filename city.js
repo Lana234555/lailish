@@ -277,7 +277,7 @@ window.makeCity = function (cv) {
       cs[i] = Math.cos(ang[i]); sn[i] = Math.sin(ang[i]); pc[i] = Math.cos(phs[i]); ps[i] = Math.sin(phs[i]); }
     a = { n: N, ang, len, phs, stf, tone, crl, cs, sn, pc, ps, sq }; if (STR.size > 400) STR.clear(); STR.set(key, a); return a; }
   function frame(now) {
-    const t = reduce ? 30 : (now - t0) / 1000, dt = Math.min(.06, (now - last) / 1000); last = now; hairBudget = 0; hairPer = Math.min(1500, hairBudget / Math.max(1, hairN)); hairN = 0; // shared fairly by everyone with strand hair on screen // all strands in one frame; less when the device is busy
+    const t = reduce ? 30 : (now - t0) / 1000, dt = Math.max(0, Math.min(.06, (now - last) / 1000 || 0)); last = now; /* QA 12-27: a frame clock that went backwards gave a negative dt, the camera ease overshot to a negative zoom and createRadialGradient threw */ hairBudget = 0; hairPer = Math.min(1500, hairBudget / Math.max(1, hairN)); hairN = 0; // shared fairly by everyone with strand hair on screen // all strands in one frame; less when the device is busy
     if (t - calT > 30) { CAL = calendar(); calT = t; }
     if (!reduce) step(t, dt);
     const SK = sky(), D = sm(-.1, .14, SK.e), N = 1 - D, dusk = clamp(1 - Math.abs(SK.e) / .17, 0, 1), snow = CAL.snow, season = CAL.season;
@@ -287,7 +287,7 @@ window.makeCity = function (cv) {
     let OX = W / 2 - mx * 18, OY = H * .62 - (WS / 2) * S - my * 10 + Math.sin(t * .5) * 3;
     if (G) { const f = G.focus || [WS / 2, WS / 2], z = G.zoom || 1, k = Math.min(1, dt * 6);
       cam.x += (f[0] - cam.x) * k; cam.y += (f[1] - cam.y) * k; cam.z += (z - cam.z) * k; if (Math.abs(z - cam.z) < 2e-4) cam.z = z; if (Math.abs(f[0] - cam.x) + Math.abs(f[1] - cam.y) < 2e-3) { cam.x = f[0]; cam.y = f[1]; } // settle exactly, so house pictures can be reused
-      S *= cam.z; OX = W / 2 - (cam.x - cam.y) * S * .866; OY = H * .58 - (cam.x + cam.y) * S * .5; }
+      if (!(cam.z > .01)) cam.z = Math.max(.01, z > 0 ? z : 1); S *= cam.z; OX = W / 2 - (cam.x - cam.y) * S * .866; OY = H * .58 - (cam.x + cam.y) * S * .5; }
     OX = Math.round(OX * dpr) / dpr; OY = Math.round(OY * dpr) / dpr; proj = { S, OX, OY, t };
     sprFrame++; sprBudget = S === sprLastS ? 8 : 0; sprLastS = S; // while zooming draw live; once still, paint up to 8 house sprites per frame
     if (sprFrame % 300 === 0) for (const [k, e] of SPC) if (sprFrame - e.used > 300) SPC.delete(k);
