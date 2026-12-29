@@ -346,12 +346,15 @@
     panel.querySelector(".gq-x").onclick = closePanel; const tr = panel.querySelector(".gq-tr"); if (tr) tr.onclick = () => { const u = panel.querySelector(".gq-uk"); u.hidden = !u.hidden; };
     const say = panel.querySelector(".gq-say"); if (say && A.speak) say.onclick = e => { if (!e.target.closest(".w")) A.speak(say.dataset.s); }; }
 
-  const GREET = { A1: ["Hello, Lana! Come in, please. Ready for a little practice?", "Привіт, Лано! Заходь, будь ласка. Готова трохи потренуватися?"],
-    A2: ["Hi Lana! I've got a task for you. It won't take long!", "Привіт, Лано! У мене є для тебе завдання. Це недовго!"],
-    B1: ["Lana! I've been waiting for you. Could you help me with something?", "Лано! Я на тебе чекав. Допоможеш мені з дечим?"],
+  /* QA 12-29: greet by the profile name (same rule as lesson.js), neutral when there is none; never a hard-coded «Lana» */
+  const myNm = () => { try { return String((A.S.profile && A.S.profile.name) || "").trim(); } catch (e) { return ""; } };
+  const nmEn = () => { const n = myNm(); return n ? ", " + n : ""; }, nmUk = () => { const n = myNm(); return !n ? "" : /^(lana|лана)$/i.test(n) ? ", Лано" : ", " + n; };
+  const GREET_ = () => ({ A1: [`Hello${nmEn()}! Come in, please. Ready for a little practice?`, `Привіт${nmUk()}! Заходь, будь ласка. Готова трохи потренуватися?`],
+    A2: [`Hi${nmEn()}! I've got a task for you. It won't take long!`, `Привіт${nmUk()}! У мене є для тебе завдання. Це недовго!`],
+    B1: [myNm() ? `${myNm()}! I've been waiting for you. Could you help me with something?` : "I've been waiting for you! Could you help me with something?", myNm() ? `${nmUk().slice(2)}! Я на тебе чекав. Допоможеш мені з дечим?` : "Я на тебе чекав! Допоможеш мені з дечим?"],
     B2: ["If you help me with this, I'll give you a reward!", "Якщо допоможеш мені з цим, я дам тобі нагороду!"],
     C1: ["Rarely do I meet someone so keen on English. Shall we begin?", "Нечасто я зустрічаю когось, хто так любить англійську. Почнемо?"],
-    C2: ["Were you to master this, you'd be practically fluent. Care to try?", "Якби ти це опанувала, ти б говорила майже вільно. Спробуєш?"] };
+    C2: ["Were you to master this, you'd be practically fluent. Care to try?", "Якби ти це опанувала, ти б говорила майже вільно. Спробуєш?"] });
   const NAMES = ["Mrs Brown", "Mr Green", "Olivia", "Jack", "Grace", "Henry", "Chloe", "Oscar", "Ruby", "Leo", "Ivy", "Noah"];
 
   function openQuest(m) {
@@ -395,14 +398,14 @@
       panel.querySelectorAll(".pk-li").forEach(b => b.onclick = () => { closePanel(); A.PARK.play(b.dataset.k); }); return; }
     if (m.kind === "hero") { const h = A.City.info().hero; if (h && HERO_T[h.id]) heroPanel(h); return; }
     if (m.kind === "nick") { const g = st(), d = A.today(); const got = g.gifts[d];
-      const w = pick(allWords()); showPanel(npcHead("St Nicholas", got ? "I've already left a gift for you today. See you tomorrow!" : "Happy St Nicholas Day, Lana! You've been learning so well. Here is a gift for you!", got ? "Я вже залишив тобі подарунок сьогодні. До завтра!" : "Щасливого Миколая, Лано! Ти так гарно вчишся. Ось тобі подарунок!", "#ef4444")
+      const w = pick(allWords()); showPanel(npcHead("St Nicholas", got ? "I've already left a gift for you today. See you tomorrow!" : `Happy St Nicholas Day${nmEn()}! You've been learning so well. Here is a gift for you!`, got ? "Я вже залишив тобі подарунок сьогодні. До завтра!" : `Щасливого Миколая${nmUk()}! Ти так гарно вчишся. Ось тобі подарунок!`, "#ef4444")
         + (got ? "" : `<div class="gq-gift">🎁 +25 🪙<br><span>Слово дня: <b>${esc(w[0])}</b> — ${esc(w[1])}</span></div>`) + `<div class="gq-row"><button class="btn accent" id="gNo">Thank you!</button></div>`);
       if (!got) { g.gifts[d] = 1; addCoins(10); } $("#gNo", panel).onclick = closePanel; }
   }
   function leaveTo(view) { try { sessionStorage.setItem("lana-fromcity", "1"); } catch (e) {} closePanel(); go(view); }
 
   function unitQuest(q) {
-    const u = nextUnit(q), lvl = q.lvl, name = NAMES[q.b.id % NAMES.length], [en, uk] = GREET[lvl] || GREET.A2;
+    const u = nextUnit(q), lvl = q.lvl, name = NAMES[q.b.id % NAMES.length], [en, uk] = (GREET_()[lvl] || GREET_().A2);
     const list = q.units.map(x => { const ok = taskOpen(x), dn = unitStars(x) >= 1; return `<button class="gq-unit ${x === u ? "cur" : ""} ${ok ? "" : "lock"} ${dn ? "done" : ""}" data-u="${esc(x.id)}"><i class="gq-n" style="background:${dn ? MAINC : ok ? LCOL[lvl] : "#4b5563"};color:${dn ? MAINI : ok ? (LINK[lvl] || "#fff") : "#d1d5db"}">${dn ? "✓ " + x.n : x.n}</i><span><small>${esc(x.kind)}</small>${esc(x.title)}</span><b>${ok ? "★".repeat(unitStars(x)) + "☆".repeat(3 - unitStars(x)) : "🔒"}</b></button>`; }).join("");
     showPanel(npcHead(name, en, uk, LCOL[lvl]) + `<div class="gq-tag">${esc(lvl)} · етап ${q.n} · завдання ${q.units[0].n}–${q.units[q.units.length - 1].n} з ${(TASKS[lvl] || []).length}</div><div class="gq-units">${list}</div>
       <div class="gq-row"><button class="btn accent" id="gPlay">Почати завдання ${u.n}</button><button class="btn ghost" id="gLesson">💡 Урок цієї теми</button></div>`);
