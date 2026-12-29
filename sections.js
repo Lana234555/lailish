@@ -37,6 +37,41 @@
   #view .ml span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   #view .ml small { font: 500 13px/1.35 Inter, system-ui, sans-serif; opacity: .65; }
   #view .ml em { font-style: normal; opacity: .4; font-size: 20px; }
+  /* Lana 12-29: «Вчитися» on the computer: two big «Сьогодні» tiles, then three equal panels, full width, no holes. The phone is not touched. */
+  #view .d-sec.d-learn { max-width: 1560px; container: learn / inline-size; }
+  #view .d-learn .m-lead { margin-bottom: 24px; }
+  #view .d-learn .d-grid { columns: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+  #view .d-learn .d-grp { grid-column: span 2; margin: 0; padding: 24px 20px 20px; display: flex; flex-direction: column; }
+  #view .d-learn .d-grp .mc-h { margin: 0 4px 16px; }
+  #view .d-learn .d-grp .mc-h b { font-size: 18px; }
+  #view .d-learn .d-grp:not(.d-now) .ml { flex: 1; gap: 12px; }
+  #view .d-learn .d-grp:not(.d-now) .ml button { flex: 1 1 0; min-height: 80px; max-height: 128px; gap: 16px; padding: 12px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; background: rgba(255,255,255,.05); font-size: 16px; }
+  #view .d-learn .d-grp:not(.d-now) .ml button:hover, #view .d-learn .d-grp:not(.d-now) .ml button:focus-visible { background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.22); }
+  #view .d-learn .ml span { gap: 4px; }
+  #view .d-learn .d-grp:not(.d-now) .ml i { width: 48px; height: 48px; border-radius: 14px; }
+  #view .d-learn .d-now { grid-column: 1 / -1; padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #view .d-learn .d-now .mc-h { display: none; }
+  #view .d-learn .d-now .ml { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  #view .d-learn .d-now .ml button { --c: 167,139,250; min-height: 148px; gap: 24px; padding: 24px 28px; border: 1px solid rgba(var(--c), .4); border-radius: 24px; background: rgba(var(--c), .16); font: 500 21px/1.3 Unbounded, Montserrat, sans-serif; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); transition: background .2s, border-color .2s; }
+  #view .d-learn .d-now .ml button:nth-child(2) { --c: 244,114,182; }
+  #view .d-learn .d-now .ml button:hover, #view .d-learn .d-now .ml button:focus-visible { background: rgba(var(--c), .26); border-color: rgba(var(--c), .75); }
+  #view .d-learn .d-now .ml i { width: 76px; height: 76px; border-radius: 22px; background: rgba(var(--c), .28); }
+  html #view .d-learn .d-now .ml i .lxw, html #view .d-learn .d-now .ml i .lxw svg { width: 38px !important; height: 38px !important; }
+  #view .d-learn .d-now .ml span { gap: 8px; }
+  #view .d-learn .d-now .ml small { font-size: 15px; opacity: .8; }
+  #view .d-learn .d-now .ml em { flex: none; opacity: 1; padding: 12px 22px; border-radius: 999px; background: #fff; color: #1e1b3a; font-size: 0; line-height: 0; }
+  #view .d-learn .d-now .ml em::before { content: "Повторити"; font: 700 15px/1.2 Inter, system-ui, sans-serif; } #view .d-learn .d-now .ml [data-go="today"] em::before { content: "Почати день"; }
+  @container learn (max-width: 1020px) {
+    #view .d-learn .d-grid { gap: 16px; } #view .d-learn .d-now .ml { gap: 16px; }
+    #view .d-learn .d-grp { grid-column: span 3; } #view .d-learn .d-now, #view .d-learn .d-grp.d-wide { grid-column: 1 / -1; }
+    #view .d-learn .d-grp.d-wide { order: 1; }
+    #view .d-learn .d-now .ml button { flex-wrap: wrap; align-content: space-between; gap: 16px; padding: 20px; font-size: 18px; }
+    #view .d-learn .d-now .ml i { width: 56px; height: 56px; border-radius: 16px; }
+    #view .d-learn .d-now .ml em { width: 100%; box-sizing: border-box; text-align: center; }
+  }
+  @container learn (max-width: 640px) {
+    #view .d-learn .d-grp { grid-column: 1 / -1; } #view .d-learn .d-now .ml { grid-template-columns: 1fr; }
+  }
   /* «Я»: profile card, numbers, awards, then the groups */
   #view .d-me-top { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: 18px; margin-bottom: 18px; }
   #view .pf-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 24px; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
@@ -221,7 +256,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   addEventListener("hashchange", () => { try { window.hushAll && window.hushAll(); } catch (e) {} }, { capture: true });
 
   /* section page: every title + list pair becomes one glass card, the cards stand in columns */
-  function layout(host) {
+  function layout(host, sec) {
     if (phone() || !host || host.querySelector(".d-grid")) return;
     host.classList.add("d-sec");
     const heads = [...host.querySelectorAll(":scope > .mc-h")].filter(h => h.nextElementSibling && h.nextElementSibling.classList.contains("ml"));
@@ -229,13 +264,19 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     const grid = document.createElement("div"); grid.className = "d-grid";
     heads[0].before(grid);
     heads.forEach(h => { const list = h.nextElementSibling, g = document.createElement("div"); g.className = "d-grp"; grid.appendChild(g); g.append(h, list); });
+    // Lana 12-29: «Вчитися» on the computer has its own look (CSS .d-learn): the «Сьогодні» rows become two big tiles with a button
+    if (sec === "learn") { host.classList.add("d-learn");
+      grid.querySelectorAll(".d-grp").forEach(g => { const has = r => g.querySelector(`[data-go="${r}"]`);
+        if (has("today")) g.classList.add("d-now");
+        else if (has("phrases")) g.classList.add("d-wide"); }); }
+    else host.classList.remove("d-learn");
     // «Я»: the profile card and the numbers sit side by side, awards under them in their own card
     const hero = host.querySelector(":scope > .pf-hero"), stats = host.querySelector(":scope > .pf-stats");
     if (hero && stats) { const top = document.createElement("div"); top.className = "d-me-top"; hero.before(top); top.append(hero, stats); }
     const bd = host.querySelector(":scope > .bd-grid"), bh = bd && bd.previousElementSibling;
     if (bd) { const aw = document.createElement("div"); aw.className = "d-grp d-aw"; bd.before(aw); if (bh && bh.classList.contains("mc-h")) aw.appendChild(bh); aw.appendChild(bd); }
   }
-  ["learn", "practice", "all"].forEach(k => { const f = A.EXTRA[k]; if (!f) return; A.EXTRA[k] = (host, arg) => { const r = f(host, arg); layout(host); return r; }; });
+  ["learn", "practice", "all"].forEach(k => { const f = A.EXTRA[k]; if (!f) return; A.EXTRA[k] = (host, arg) => { const r = f(host, arg); layout(host, k); return r; }; });
 
   // Lana 12-18 04:32: the middle button opens a whole PAGE «Усі сторінки» (not a sheet), and the glass drop moves onto it like onto any tab
   A.EXTRA.menu = host => {
