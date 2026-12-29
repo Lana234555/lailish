@@ -8,6 +8,11 @@
    Canvas 2D, no libraries. window.CITY_DATE (ISO string) can override the clock for testing. */
 window.makeCity = function (cv) {
   /* newbie test 12-18: pin labels that would sit under the city HUD card (.g-stats) are not drawn (they read as cut-off text) */
+  /* QA 12-29: map labels never overlap each other or sit under the city's own HUD (chips, hint, mission tags) */
+  let avV = [], avT = 0, LBL = [];
+  const avoidR = () => { const n = performance.now(); if (n - avT > 400) { avT = n; const cv = document.getElementById("city"), cr = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+      avV = [...document.querySelectorAll(".g-stats, #gMore, #slChips button, #nbHint, .sl-pin")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed").filter(e => getComputedStyle(e).visibility !== "hidden").map(e => { const r = e.getBoundingClientRect(); return r.width ? [r.left - cr.left - 3, r.top - cr.top - 3, r.right - cr.left + 3, r.bottom - cr.top + 3] : null; }).filter(Boolean); } return avV; };
+  const lblFree = (x, y, w, h) => { const a = [x, y, x + w, y + h], hit = b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; if (avoidR().some(hit) || LBL.some(hit)) return false; LBL.push(a); return true; };
   let hudBv = 0, hudBt = 0; const hudB = () => { const n = performance.now(); if (n - hudBt > 500) { hudBt = n; const e = document.querySelector(".g-stats"), r = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; hudBv = r ? r.bottom + 4 : 0; } return hudBv; };
   let cx = cv.getContext("2d"); const CX0 = cx;
   let W = 0, H = 0, dpr = 1, raf = 0, dim = false, held = false, mode = "auto", mx = 0, my = 0, lastDraw = 0;
@@ -526,7 +531,7 @@ window.makeCity = function (cv) {
         pIcon(m.icon, p[0], cyc, 13.5, m.ink || "#1b1530", m.color); cy0 = cyc; m._r = r + 3.5;
       }
       if (m.label && (m.hover || cy0 - m._r - 24 > hudB()) && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; const tw = cx.measureText(m.label).width + 16, ly = cy0 - m._r - 14;
-        cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
+        if (m.hover || lblFree(p[0] - tw / 2, ly - 10, tw, 20)) { cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); } }
       if (m.lit && cam.z > 1.7) { const bx = p[0] + m._r * .95, by = cy0 - m._r * .85; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
       m.sx = p[0]; m.sy = cy0;
     }
@@ -540,7 +545,7 @@ window.makeCity = function (cv) {
       cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = 2; cx.stroke();
       cx.fillStyle = m.ink || "#1b1530"; cx.font = `700 ${r * 1.15}px Inter, system-ui, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.icon, p[0], y - r + 1);
       if (m.label && (m.hover || y - 2 * r - 24 > hudB()) && (m.hover || (cam.z > 1.7 && (m.glow || m.kind !== "unit")))) { cx.font = `600 ${m.hover ? 13 : 11}px Inter, system-ui, sans-serif`; const tw = cx.measureText(m.label).width + 16, ly = y - 2 * r - 14;
-        cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); }
+        if (m.hover || lblFree(p[0] - tw / 2, ly - 10, tw, 20)) { cx.fillStyle = m.hover ? "rgba(255,255,255,.96)" : "rgba(24,21,46,.55)"; rr(p[0] - tw / 2, ly - 10, tw, 20, 10); cx.fill(); if (!m.hover) { cx.strokeStyle = "rgba(255,255,255,.18)"; cx.lineWidth = 1; cx.stroke(); } cx.fillStyle = m.hover ? "#1b1530" : "#fff"; cx.fillText(m.label, p[0], ly); } }
       if (m.lit && cam.z > 1.7) { const bx = p[0] + r * .95, by = y - r * 1.75; cx.shadowColor = "#ffd27a"; cx.shadowBlur = 10; cx.fillStyle = "#ffd27a"; cx.beginPath(); cx.arc(bx, by, 7, 0, 7); cx.fill(); cx.shadowBlur = 0; cx.strokeStyle = "#fff3d0"; cx.lineWidth = 1.5; cx.stroke(); cx.fillStyle = "#3a2600"; cx.font = "800 9px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(m.lit, bx, by + .5); }
       m.sx = p[0]; m.sy = y - r;
     }
@@ -550,7 +555,7 @@ window.makeCity = function (cv) {
         cx.font = "700 11px Inter, system-ui, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; const hn = String(((window.APP || {}).S || {}).profile?.name || "Lana").slice(0, 14), tw = cx.measureText(hn).width + 14; cx.fillStyle = "rgba(167,139,250,.95)"; rr(p[0] - tw / 2, y - 32, tw, 18, 9); cx.fill(); cx.fillStyle = "#1b1530"; cx.fillText(hn, p[0], y - 23); }
       const far = (G.zoom || 1) <= .75; /* Lana 12-17: zoomed out = only level badges + the current stage, no cloud of small icons */
       const placed = [], ms = (G.markers || []).slice().sort((a, b) => (a.kind === "unit" ? 0 : 1) - (b.kind === "unit" ? 0 : 1)); /* level/stage pins first; hero, park etc. step aside so they never cover a level (Lana 12-17) */
-      for (const m of ms) { if (far && !m.glow) { m.sx = null; continue; } /* Lana 12-17 (evening): normal zoom = ALL tasks visible («?», locks, stages); only the fully zoomed-out view keeps one pin per level */ let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
+      LBL = []; for (const m of ms) { if (far && !m.glow) { m.sx = null; continue; } /* Lana 12-17 (evening): normal zoom = ALL tasks visible («?», locks, stages); only the fully zoomed-out view keeps one pin per level */ let x = m.x, y = m.y; if (m.follow) { x = m.follow.cx ?? x; y = m.follow.cy ?? y; m.x = x; m.y = y; } let p = pr(x, y, m.z || 0);
         if (m.kind !== "unit") for (let k = 0; k < 6 && placed.some(q => Math.abs(q[0] - p[0]) < 30 && Math.abs(q[1] - p[1]) < 34); k++) p = [p[0] + 26, p[1] - 8];
         pin(p, m); placed.push(p); }
       for (const L of G.labels || []) { const p = pr(L.x, L.y, L.z || 9); L.sx = p[0]; L.sy = p[1]; cx.textAlign = "left"; cx.textBaseline = "middle"; // Lana 12-17: small light-glass chips in the app style, no big gradient boards
