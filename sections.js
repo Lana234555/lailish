@@ -568,9 +568,11 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     d.innerHTML = `<b>Почни з першого уроку</b><p>${EMPTY[v]} Після першого уроку все з'явиться саме.</p><button class="btn accent" type="button" data-go="levels">Перший урок →</button>`;
     xv.prepend(d); };
   // 10 + 14: texts — no praise before the first lesson; one word count everywhere
-  const TXT = [[/I'm so proud of you!/, () => fresh() ? "Let's start your first lesson!" : null], [/\b10 ?0(?:00|43) (слів|слова)/g, () => "10 043 слова"],
-    [/^слів у банку$/, () => "слів у Повторенні"], [/Теми · 10043/, () => "Теми · 10 043"],
+  const TXT = [[/I'm so proud of you!/, () => fresh() ? "Let's start your first lesson!" : null], [/\b10 ?0(?:00|43) (слів|слова)/g, () => wordsN()],
+    [/^слів у банку$/, () => "слів у Повторенні"], [/Теми · 10 ?043/, () => "Теми · " + wordsNum()], [/(?<=разом |\/)10 ?043\b/g, () => wordsNum()],
     [/^10 043 слова у 44 темах від A1 до C2, готові фрази для ситуацій і всі слова з нашої дошки й курсу\./, () => { const t = bankTotal(); return t > 10043 ? `Усього ${t.toLocaleString("uk-UA")} слів: 10 043 у 44 темах від A1 до C2 і ${(t - 10043).toLocaleString("uk-UA")} з нашої дошки й курсу, плюс готові фрази для ситуацій.` : null; }]];
+  const wordsNum = () => { const n = (A.BANK && A.BANK.BANK && A.BANK.BANK.length) || 10043; return n.toLocaleString("uk-UA").replace(/\s/g, " "); };
+  const wordsN = () => { const n = (A.BANK && A.BANK.BANK && A.BANK.BANK.length) || 10043, k = n % 100, l = n % 10; return wordsNum() + " " + (k > 10 && k < 20 ? "слів" : l === 1 ? "слово" : l > 1 && l < 5 ? "слова" : "слів"); };
   const bankTotal = () => { for (const e of document.querySelectorAll("#view small, #view span, #view b, #view div")) { if (e.children.length) continue; const m = /^\/\s*(\d{5,6})$/.exec(e.textContent.trim()); if (m) return +m[1]; } return 0; };
   const fixText = root => { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
     while ((n = tw.nextNode())) { const v = n.nodeValue; if (!v || v.length > 400) continue; let t = v; for (const [re, f] of TXT) if (re.test(t)) { const r = f(); if (r != null) t = t.replace(re, r); re.lastIndex = 0; } if (t !== v) n.nodeValue = t; } };
@@ -744,4 +746,46 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   })();
   addEventListener("hashchange", () => { setTimeout(fix, 0); setTimeout(fix, 400); }); setTimeout(fix, 300); setTimeout(fix, 1500);
   for (const id of ["mBar", "nav"]) (function obs() { const el = document.getElementById(id); if (!el) return setTimeout(obs, 400); let q = 0; new MutationObserver(() => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; fix(); }); }).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-current"] }); })();
+})();
+
+/* Big first-time-user test 12-29 (thread «Test Lailish as a first-time user»): interface fixes, phone and computer alike */
+(function () {
+  const A = window.APP; if (!A) return;
+  const LV = ["A1", "A2", "B1", "B2", "C1", "C2"], my = () => { try { return (A.gLevel ? A.gLevel() : "A1") || "A1"; } catch (e) { return "A1"; } };
+  /* 3 · no manual level pickers (rule 12-19): the page uses HER level; the chips are hidden */
+  const PICK = "#gLv, #lsL, #chL, #csLv, #view .rp-lvls, #view .ph-lvs";
+  const lvOf = b => (b.textContent.trim().match(/^(A1|A2|B1|B2|C1|C2)/) || [])[1];
+  const pickers = () => document.querySelectorAll(PICK).forEach(g => {
+    const bs = [...g.querySelectorAll("button")].filter(lvOf); if (!bs.length) return;
+    const want = my(), wi = LV.indexOf(want); let best = bs[0], bd = 9;
+    bs.forEach(b => { const d = Math.abs(LV.indexOf(lvOf(b)) - wi); if (d < bd) { bd = d; best = b; } });
+    const on = b => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true" || b.classList.contains("on") || b.classList.contains("active");
+    if (!on(best) && g.dataset.lvAuto !== lvOf(best)) { g.dataset.lvAuto = lvOf(best); best.click(); }
+    g.classList.add("lv-auto"); });
+  /* 5 · one place for words: no «мої слова» lists — everything she saves is in «Повторення» (nothing is deleted) */
+  const words = () => {
+    document.querySelectorAll('#view .wsd[data-wplay="mine"] .wsd-t b').forEach(b => { if (b.textContent !== "Слова з Повторення") b.textContent = "Слова з Повторення"; });
+    document.querySelectorAll("#view [data-wadd], #view button").forEach(b => { if (/^＋ У мої слова$/.test(b.textContent.trim())) b.textContent = "＋ У Повторення"; });
+    document.querySelectorAll('#view [data-go="words"]').forEach(b => { if (b.textContent.trim() === "Мої слова") { b.dataset.go = "review"; b.textContent = "Повторення"; } });
+    if (!/^#help/.test(location.hash)) { const tw = document.createTreeWalker(document.getElementById("view") || document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = tw.nextNode())) { const v = n.nodeValue; if (v && /^\s*мої слова\s*$/i.test(v)) n.nodeValue = v.replace(/мої слова/i, "у Повторенні"); } }
+  };
+  /* 9 · a player opened on a page (e.g. «Слова дня») closes when she leaves that page or goes back */
+  let lsnAt = null;
+  new MutationObserver(() => { const open = document.body.classList.contains("lsn-open"); if (open && !lsnAt) lsnAt = location.hash; if (!open) lsnAt = null; }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  addEventListener("hashchange", () => { if (lsnAt && location.hash !== lsnAt && document.body.classList.contains("lsn-open")) { lsnAt = null; try { A.LESSON && A.LESSON.close(); } catch (e) {} } });
+  let q = 0; const run = () => { q = 0; try { pickers(); words(); } catch (e) {} };
+  new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true }); setTimeout(run, 0);
+  const st = document.createElement("style"); st.textContent = `
+    .lv-auto { display: none !important; }
+    /* 6 · «Слухати й розуміти»: icons above the cards in a proper icon block, not a tiny glyph */
+    #view .hr-card .hr-e { display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; height: 44px !important; border-radius: 14px; background: rgba(255,255,255,.08); }
+    #view .hr-card .hr-e .lxw { width: 24px !important; height: 24px !important; vertical-align: 0 !important; }
+    /* 7 · «Пригадай»: cards readable even before there are words (no 50% fade) */
+    #view .rc-mode { opacity: 1 !important; } #view .rc-mode span, #view .rc-mode small { color: rgba(245,243,240,.86) !important; }
+    #view .rc-mode[disabled], #view .rc-mode.off { opacity: .85 !important; }
+    /* 8 · tap areas at least 44 px tall without moving the layout */
+    #view .mc-h > button, #view .mc-h > a { position: relative; } #view .mc-h > button::after, #view .mc-h > a::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 44px; transform: translateY(-50%); }
+    #view .ph-say, #view .ph-en, #view .fl-en, #view .sl-w, #view .tr-line { position: relative; } #view .ph-say::after, #view .ph-en::after, #view .fl-en::after, #view .sl-w::after, #view .tr-line::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; min-height: 40px; height: calc(100% + 16px); transform: translateY(-50%); }`;
+  document.head.appendChild(st);
 })();

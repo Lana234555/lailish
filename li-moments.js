@@ -70,7 +70,14 @@
     if (!s) { box.classList.remove("on"); return false; }
     box.style.left = s.x + "px"; box.style.top = s.y + "px"; return true;
   };
-  setInterval(() => { if (box && box.classList.contains("on")) place(); }, 600);
+  /* test 12-29: Li's bubble covered «Почати», the «Урок» row and «✎ Змінити». Li never sits over something tappable: after placing,
+     look under the bubble and the sticker; anything clickable there (or she scrolls the page) → Li hides instead of moving around. */
+  const covers = () => { if (!box) return false; const r = box.getBoundingClientRect(); const pts = [];
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) pts.push([r.left + 4 + (r.width - 8) * i / 4, r.top + 4 + (r.height - 8) * j / 3]);
+    for (const [x, y] of pts) { const st = document.elementsFromPoint(x, y); for (const e of st) { if (e === box || box.contains(e)) continue; if (e.closest("button, a, input, select, textarea, [role=button], [data-go], .mh-btn3d")) return true; break; } }
+    return false; };
+  setInterval(() => { if (box && box.classList.contains("on") && covers()) hide(); }, 400);
+  addEventListener("scroll", () => { if (box && box.classList.contains("on")) hide(); }, { passive: true, capture: true });
   const off = () => { try { return localStorage.getItem("lana-limute") === "1"; } catch (e) { return false; } };
 
   const css = document.createElement("style");
@@ -107,6 +114,7 @@
     b.innerHTML = `<div class="li-b">${esc(en.replace("{n}", name(true)).replace("{k}", k))}<small class="tuk">${esc(uk.replace("{n}", name(false)).replace("{k}", k))}</small></div><img src="stickers/li-${st}.webp" alt="Лі" data-raw-emoji>`;
     if (!place()) { // no free room now: try again when she scrolls or the screen changes (up to 25 s), never over cards
       if (LONG[kind] && !opt.retry) { pend = { kind, opt: Object.assign({}, opt, { force: true, retry: 1 }), until: Date.now() + 25000, html: b.innerHTML, cls: b.className }; } return; }
+    if (covers()) { b.classList.remove("on"); return; }
     pend = null; requestAnimationFrame(() => b.classList.add("on"));
     clearTimeout(hideT); hideT = setTimeout(hide, opt.ms || (LONG[kind] ? 4600 : 2400));
   }
