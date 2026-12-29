@@ -60,17 +60,29 @@
   #view .d-learn .d-now .ml span { gap: 8px; }
   #view .d-learn .d-now .ml small { font-size: 15px; opacity: .8; }
   #view .d-learn .d-now .ml em { flex: none; opacity: 1; padding: 12px 22px; border-radius: 999px; background: #fff; color: #1e1b3a; font-size: 0; line-height: 0; }
-  #view .d-learn .d-now .ml em::before { content: "Повторити"; font: 700 15px/1.2 Inter, system-ui, sans-serif; } #view .d-learn .d-now .ml [data-go="today"] em::before { content: "Почати день"; }
+  #view .d-learn .d-now .ml em::before { content: "Повторити"; font: 700 15px/1.2 Inter, system-ui, sans-serif; } #view .d-learn .d-now .ml [data-go="today"] em::before { content: "Почати день"; } #view .d-learn .d-now .ml [data-go="play"] em::before { content: "Грати"; } #view .d-learn .d-now .ml [data-go^="speak"] em::before { content: "Говорити"; }
+  /* «Практика»: the same look; 4 panels side by side on a wide screen, else speak + read share the first column. The public site has only 2 panels. */
+  #view .d-learn.d-prac .d-grid.n2 .d-grp:not(.d-now) { grid-column: span 3; }
+  #view .d-learn.d-prac .d-grid.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #view .d-learn.d-prac .d-grid.n4 .d-grp:not(.d-now) { grid-column: span 1; }
+  #view .d-learn.d-prac .d-grp:not(.d-now) .ml button { max-height: none; }
+  @container learn (min-width: 1021px) and (max-width: 1320px) {
+    #view .d-learn.d-prac .d-grid.n4 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr 1fr; }
+    #view .d-learn.d-prac .d-grid.n4 .p-talk { grid-area: 2 / 1; } #view .d-learn.d-prac .d-grid.n4 .p-read { grid-area: 3 / 1; }
+    #view .d-learn.d-prac .d-grid.n4 .p-hear { grid-area: 2 / 2 / span 2; } #view .d-learn.d-prac .d-grid.n4 .p-play { grid-area: 2 / 3 / span 2; }
+  }
   @container learn (max-width: 1020px) {
     #view .d-learn .d-grid { gap: 16px; } #view .d-learn .d-now .ml { gap: 16px; }
     #view .d-learn .d-grp { grid-column: span 3; } #view .d-learn .d-now, #view .d-learn .d-grp.d-wide { grid-column: 1 / -1; }
     #view .d-learn .d-grp.d-wide { order: 1; }
+    #view .d-learn.d-prac .d-grid.n4 { grid-template-columns: repeat(6, minmax(0, 1fr)); } #view .d-learn.d-prac .d-grid.n4 .d-grp:not(.d-now) { grid-column: span 3; }
+    #view .d-learn.d-prac .p-talk, #view .d-learn.d-prac .p-read { order: 1; }
     #view .d-learn .d-now .ml button { flex-wrap: wrap; align-content: space-between; gap: 16px; padding: 20px; font-size: 18px; }
     #view .d-learn .d-now .ml i { width: 56px; height: 56px; border-radius: 16px; }
     #view .d-learn .d-now .ml em { width: 100%; box-sizing: border-box; text-align: center; }
   }
   @container learn (max-width: 640px) {
-    #view .d-learn .d-grp { grid-column: 1 / -1; } #view .d-learn .d-now .ml { grid-template-columns: 1fr; }
+    #view .d-learn .d-grp, #view .d-learn.d-prac .d-grid .d-grp.d-grp:not(.d-now) { grid-column: 1 / -1; } #view .d-learn .d-now .ml { grid-template-columns: 1fr; }
   }
   /* «Я»: profile card, numbers, awards, then the groups */
   #view .d-me-top { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: 18px; margin-bottom: 18px; }
@@ -269,7 +281,13 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
       grid.querySelectorAll(".d-grp").forEach(g => { const has = r => g.querySelector(`[data-go="${r}"]`);
         if (has("today")) g.classList.add("d-now");
         else if (has("phrases")) g.classList.add("d-wide"); }); }
-    else host.classList.remove("d-learn");
+    else if (sec === "practice") { host.classList.add("d-learn", "d-prac"); // Lana 12-29 «став»: «Практика» looks the same: «Грати в місті» and «Говоріння» are the two big tiles
+      const NAME = { "Говорити": "p-talk", "Слухати": "p-hear", "Читати": "p-read", "Грати": "p-play" };
+      const big = [...grid.querySelectorAll('[data-go="play"], [data-go^="speak"]')].sort(b => b.dataset.go === "play" ? -1 : 1);
+      if (big.length) { const g = document.createElement("div"), l = document.createElement("div"); g.className = "d-grp d-now"; l.className = "ml m-sec"; l.append(...big); g.append(l); grid.prepend(g); }
+      [...grid.children].forEach(g => { if (g.classList.contains("d-now")) return; if (![...g.querySelectorAll(".ml button")].some(b => getComputedStyle(b).display !== "none")) return g.remove(); const n = NAME[g.querySelector(".mc-h").textContent.trim()]; if (n) g.classList.add(n); });
+      grid.classList.add("n" + grid.querySelectorAll(":scope > .d-grp:not(.d-now)").length); }
+    if (sec !== "practice") host.classList.remove("d-prac"); if (sec === "all") host.classList.remove("d-learn");
     // «Я»: the profile card and the numbers sit side by side, awards under them in their own card
     const hero = host.querySelector(":scope > .pf-hero"), stats = host.querySelector(":scope > .pf-stats");
     if (hero && stats) { const top = document.createElement("div"); top.className = "d-me-top"; hero.before(top); top.append(hero, stats); }
