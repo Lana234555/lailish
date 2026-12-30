@@ -59,15 +59,21 @@
     toks.forEach(t => { const suf = t[0] === "-", w = t.replace(/^-/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); const re = suf ? new RegExp("\\b([A-Za-z]+" + w + ")\\b(?![^<]*>)", "gi") : new RegExp("\\b(" + w + ")\\b(?![^<]*>)", "gi"); h = h.replace(re, '<mark class="ls-mk">$1</mark>'); }); return h; }
   function ruleHint(s) { if (!s.gm) return ""; const R = gmOf(s.gm[0]), r = R && R[s.gm[1]]; if (!r) return ""; const [t, x, ex] = r;
     return `<details class="ls-rhint"><summary>📘 Правило: ${esc(t)}</summary><p>${esc(x)}</p>${(ex || []).slice(0, 2).map(l => `<div class="ls-rl"><span>${hlRule(l, t)}</span></div>`).join("")}</details>`; }
+  const vocabPairs = vocab => (vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.replace(/\([^)]*\)/g, m => m.replace(/,/g, "\u0001").replace(/;/g, "\u0002").replace(/—/g, "\u0003")).split(/[;,—]/)[0].replace(/\u0001/g, ",").replace(/\u0002/g, ";").replace(/\u0003/g, "—").trim()]).filter(v => v[0] && v[1]);
+  // test 12-30: distractors came from the lesson's 5–6 words only, so «came / caught / come / sat» repeated step after step and
+  // «перепрошую» got «come / came». Now: any word she has already seen anywhere in the course can be a look-alike option, each at most twice per lesson
+  let seenDict = null; const seenPool = uid => { if (!seenDict) { seenDict = new Map(); try { A.C.levels.forEach(l => l.units.forEach(u => vocabPairs(u.vocab).forEach(([e, k]) => { const key = wlKey(e); if (!seenDict.has(key)) seenDict.set(key, [e, k, u.id]); }))); } catch (e) {} }
+    const W = WL(), out = []; seenDict.forEach((v, key) => { if (v[2] !== uid && key in W) out.push([v[0], v[1]]); }); return out; };
   function wordSteps(unit) {
     // Lana 12-21: pairs like «busy — quiet|людний — тихий» are TWO words (busy = людний), never «busy = людний — тихий»
-    const all = (unit.vocab || []).map(s => s.split("|")).filter(v => v[0] && v[1]).flatMap(([en, uk]) => { const E = en.split(/\s+—\s+/), K = uk.split(/\s+—\s+/); return E.length > 1 && E.length === K.length ? E.map((e, i) => [e, K[i]]) : [[en, uk]]; }).map(([en, uk]) => [en.split(/[\/—]/)[0].trim(), uk.replace(/\([^)]*\)/g, m => m.replace(/,/g, "\u0001").replace(/;/g, "\u0002").replace(/—/g, "\u0003")).split(/[;,—]/)[0].replace(/\u0001/g, ",").replace(/\u0002/g, ";").replace(/\u0003/g, "—").trim()]).filter(v => v[0] && v[1]);
+    const all = vocabPairs(unit.vocab);
     const isKnown = en => { try { return window.isKnown ? window.isKnown(en) : false; } catch (e) { return false; } };
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
-    const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = []; // Lana 12-19: 5–6 words per lesson
+    const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = [], used = {}, seenX = seenPool(unit.id); // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
-      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], OF = all.filter(w => !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en)), LA = window.lookAlike, others = LA ? LA(en, OF, 2, w => w[0]) : shuffle(OF).slice(0, 2), othersUk0 = LA ? LA(uk, OF, 2, w => w[1]) : others, othersUk = othersUk0.length >= 2 ? othersUk0 : others; // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
+      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], OF0 = [...all, ...seenX].filter(w => !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en)), OF1 = OF0.filter(w => (used[wlKey(w[0])] || 0) < 2), OF = OF1.length >= 4 ? OF1 : OF0, LA = window.lookAlike, others = LA ? LA(en, OF, 2, w => w[0]) : shuffle(OF).slice(0, 2), othersUk0 = LA ? LA(uk, OF, 2, w => w[1]) : others, othersUk = othersUk0.length >= 2 ? othersUk0 : others; // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
+      [...others, ...othersUk].forEach(w => { const k = wlKey(w[0]); used[k] = (used[k] || 0) + 1; });
       const st = wlGet(en) + (hard() ? 1 : 0);
       if (st >= 3) out.push(wtype(en, uk, false));
       else if (st === 2) out.push(wtype(en, uk, true));
@@ -955,6 +961,9 @@
   .ls-card:not(.ls-line):not(.ls-mn):not(.ls-rule) { background: linear-gradient(160deg, rgba(167,139,250,.22), rgba(125,211,252,.08)); border-color: rgba(167,139,250,.38); }
   .ls-pick { margin: 10px 4px -2px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.55); }
   .ls-opts { counter-reset: lso; }
+  /* test 12-30: on short phones (664 px) the options slid under «Перевірити»: a tighter question card and options there */
+  @media (max-height: 740px) { .ls-q { min-height: 76px; padding: 16px 16px; font-size: 20px; } .ls-card .ls-big { font-size: 26px; } .ls-card .ls-big.uk { font-size: 21px; } .ls-card:has(.ls-big) { padding: 14px 16px; gap: 8px; } .ls-card .ls-hear:not(.sm):not(.xs) { width: 52px; height: 52px; }
+    .ls-opts { gap: 8px; } .ls-opts .ls-opt { min-height: 48px; padding-top: 7px; padding-bottom: 7px; font-size: 16px; } .ls-pick { margin-top: 2px; } .ls-body { gap: 12px; padding-top: 8px; } }
   .ls-opt::before { counter-increment: lso; content: counter(lso); flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -6px; border-radius: 9px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.18); }
   .ls-opts .ls-opt { background: rgba(255,255,255,.035); }
   .ls-blank { display: inline-block; width: 54px; height: 1em; border-bottom: 2px dashed var(--lc); margin: 0 4px; vertical-align: -3px; }

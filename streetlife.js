@@ -211,14 +211,25 @@
   const pool = new Map();
   function node(key, cls, html) { let n = pool.get(key); if (!n) { n = document.createElement("button"); n.type = "button"; n.dataset.key = key; layer.appendChild(n); pool.set(key, n); } if (n.className !== cls) n.className = cls; if (n._h !== html) { n.innerHTML = html; n._h = html; } n._seen = 1; return n; }
   function place(n, x, y, z) { const p = A.City.project(x, y, z || 0); n.style.left = p[0] + "px"; n.style.top = p[1] + "px"; }
+  /* QA 12-30: mission tags and the boss gate never stand on top of a «?»/stage pin, its label, the hero's name tag or each other:
+     try the spot itself, then a few nearby spots, and take the first free one */
+  let OBS = [];
+  function obstacles() { const o = []; try { for (const m of A.GAME.markers()) if (m.sx != null && m.sy != null) o.push([m.sx - 24, m.sy - 30, m.sx + 24, m.sy + 40]); } catch (e) {}
+    try { const [px, py] = A.GAME.pos(), q = A.City.project(px, py, 0); o.push([q[0] - 32, q[1] - 78, q[0] + 32, q[1] + 6]); } catch (e) {} return o; }
+  const OFFS = [[0, 0], [0, -46], [56, -18], [-56, -18], [0, 46], [74, 18], [-74, 18], [0, -92], [96, -40], [-96, -40]];
+  function placeFree(n, x, y) { const p = A.City.project(x, y, 0), w = n.offsetWidth || 64, h = n.offsetHeight || 44;
+    const box = (dx, dy) => [p[0] + dx - w / 2, p[1] + dy - h, p[0] + dx + w / 2, p[1] + dy], hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    let best = OFFS[0]; for (const d of OFFS) { const b = box(d[0], d[1]); if (!OBS.some(o => hit(b, o))) { best = d; break; } }
+    const b = box(best[0], best[1]); OBS.push(b); n.style.left = (p[0] + best[0]) + "px"; n.style.top = (p[1] + best[1]) + "px"; }
   function drawPins() {
     for (const n of pool.values()) n._seen = 0;
     const far = G().zoom() <= .75, m = mission(), md = misData(m), st = stars(), lv = myLevel(), sv = gst();
+    OBS = obstacles();
     if (!far) {
-      m.pts.forEach((p, k) => { if (k < m.done) return; const cls = "sl-pin" + (k === m.done ? "" : " lock"); place(node("m" + k, cls, `<b>${k + 1}</b><small>${E(md.s[k][0])}</small>`), p[0], p[1], 0); });
+      m.pts.forEach((p, k) => { if (k < m.done) return; const cls = "sl-pin" + (k === m.done ? "" : " lock"); placeFree(node("m" + k, cls, `<b>${k + 1}</b><small>${E(md.s[k][0])}</small>`), p[0], p[1]); });
       st.pts.forEach((p, k) => { if (st.got.includes(k)) return; place(node("s" + k, "sl-star", STAR), p[0], p[1], .6); });
     }
-    const dl = G().dist(); for (const L of LV) { if (L !== lv && L !== dl) continue; /* only my level and the district I stand in: no cloud of gates */ const c = G().distCenter(L); if (!c) continue; const n = node("g" + L, "sl-pin sl-gate" + (sv.boss[L] >= 7 ? " won" : ""), `<b>${SWORD}</b>${far ? "" : `<small>Бос ${L}</small>`}`); n.style.setProperty("--lc", G().LCOL[L]); place(n, c[0] + 3.2, c[1] + 3.2, 0); }
+    const dl = G().dist(); for (const L of LV) { if (L !== lv && L !== dl) continue; /* only my level and the district I stand in: no cloud of gates */ const c = G().distCenter(L); if (!c) continue; const n = node("g" + L, "sl-pin sl-gate" + (sv.boss[L] >= 7 ? " won" : ""), `<b>${SWORD}</b>${far ? "" : `<small>Бос ${L}</small>`}`); n.style.setProperty("--lc", G().LCOL[L]); placeFree(n, c[0] + 3.2, c[1] + 3.2); }
     for (const [k, n] of pool) if (!n._seen) { n.remove(); pool.delete(k); }
     if (bub) { place(bub, bub._x, bub._y, 2.4); }
     // chips under the level card

@@ -74,7 +74,7 @@
      look under the bubble and the sticker; anything clickable there (or she scrolls the page) → Li hides instead of moving around. */
   const covers = () => { if (!box) return false; const r = box.getBoundingClientRect(); const pts = [];
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) pts.push([r.left + 4 + (r.width - 8) * i / 4, r.top + 4 + (r.height - 8) * j / 3]);
-    for (const [x, y] of pts) { const st = document.elementsFromPoint(x, y); for (const e of st) { if (e === box || box.contains(e)) continue; if (e.closest("button, a, input, select, textarea, [role=button], [data-go], .mh-btn3d")) return true; break; } }
+    for (const [x, y] of pts) { const st = document.elementsFromPoint(x, y); for (const e of st) { if (e === box || box.contains(e)) continue; if (e.closest("button, a, input, select, textarea, [role=button], [data-go], .mh-btn3d, #lsn .ls-card, #lsn .ls-who, #lsn .ls-opts, #lsn .ls-rhint, #lsn .ls-fb, #lsn .ls-ans, #lsn h2, #lsn p")) return true; break; } }
     return false; };
   setInterval(() => { if (box && box.classList.contains("on") && covers()) hide(); }, 400);
   addEventListener("scroll", () => { if (box && box.classList.contains("on")) hide(); }, { passive: true, capture: true });
@@ -132,7 +132,9 @@
     for (const m of ms) for (const nd of m.addedNodes) {
       if (nd.nodeType !== 1) continue;
       const nx = nd.matches && nd.matches(".ls-next") ? nd : nd.querySelector && nd.querySelector(".ls-next");
-      if (nx) { if (nx.classList.contains("good")) { combo++; say(combo >= 3 && combo % 3 === 0 ? "combo" : "good"); } else if (nx.classList.contains("bad")) { combo = 0; say("bad"); } }
+      // test 12-30: praise covered the task and the rule card. In lessons the hero's bubble already says «right», so Li only cheers a combo of 3, and leaves as soon as the next step appears
+      if (nx) { if (nx.classList.contains("good")) { combo++; if (combo >= 3 && combo % 3 === 0) say("combo"); } else if (nx.classList.contains("bad")) { combo = 0; } }
+      else if (nd.closest && nd.closest("#lsn") && !document.querySelector("#lsn .ls-next.good, #lsn .ls-next.bad")) hide();
       if ((nd.matches && nd.matches(".ls-end")) || (nd.querySelector && nd.querySelector(".ls-end"))) { combo = 0; hide(); } // Lana 12-19: Li already cheers inside the result screen, no second bubble over the buttons
     }
   });
