@@ -29,7 +29,7 @@
 
   EXTRA.account = host => {
     checkGoal();
-    const S = A.S, g = G(), prof = S.profile = S.profile || {}, name = prof.name || "Лана", lv = A.gLevel ? A.gLevel() : "A1";
+    const S = A.S, g = G(), prof = S.profile = S.profile || {}, name = prof.name || (localStorage.getItem("lana-owner") === "1" ? "Лана" : ""), lv = A.gLevel ? A.gLevel() : "A1";
     const words = Object.values(S.words || {}), mastered = words.filter(w => w.box >= A.MASTER).length, stars = totalStars(), { r, nx } = rankOf(stars);
     const tasksDone = Object.values(g.stars).filter(x => x >= 1).length, cases = A.FUN ? Object.keys(A.FUN.CS().solved).length : 0;
     const chests = Math.floor(stars / CHEST), opened = g.chests || 0, ready = chests - opened, dd = S.days[today()] || {};
@@ -72,7 +72,7 @@
       <section class="ac-card"><h3>❓ Як це працює</h3><div class="ac-faq">${FAQ.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a.replace("{goal}", S.goal))}</p></details>`).join("")}</div></section>
     </div>`;
     { const w = $("#acWd"); if (w) w.onclick = () => A.WARDROBE && A.WARDROBE.open(); }
-    $("#acName").onchange = e => { prof.name = e.target.value.trim().slice(0, 24) || "Лана"; persist(); toast("Ім'я збережено"); };
+    $("#acName").onchange = e => { prof.name = e.target.value.trim().slice(0, 24); persist(); toast("Ім'я збережено"); };
     $("#acGoal").onchange = e => { S.goal = +e.target.value; persist(); A.refreshChrome && A.refreshChrome(); EXTRA.account(host); };
     $("#acTour").onclick = () => A.tour && A.tour();
     const ch = $("#acChest"); if (ch) ch.onclick = () => { g.chests = (g.chests || 0) + 1; g.coins = (g.coins || 0) + CHEST_COINS; persist(); toast(`🎁 Скриня: +${CHEST_COINS} 🪙`); EXTRA.account(host); };

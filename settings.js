@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
-  const name = () => ((A.S.profile || {}).name || "Лана");
+  const name = () => ((A.S.profile || {}).name || (localStorage.getItem("lana-owner") === "1" ? "Лана" : ""));
   const seg = (key, cur, opts) => `<div class="ac-seg" data-seg="${key}">${opts.map(([k, t]) => `<button data-v="${k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
 
   EXTRA.settings = host => {
@@ -14,7 +14,7 @@
     host.innerHTML = `<div class="unit-head"><div><span class="badge">усе під контролем</span><h1 class="page-h" style="margin-top:12px">Налаштування</h1><p class="lead" style="max-width:60ch">Профіль, місто, звук і допомога. Усе зберігається саме.</p></div></div>
     <div class="st-wrap">
       <section class="ac-card"><h3>👤 Профіль</h3>
-        <div class="ac-set"><span>Ім'я<small>Так тебе вітатиме додаток.</small></span><input class="st-in" id="stName" maxlength="24" value="${esc(prof.name || "Лана")}"></div>
+        <div class="ac-set"><span>Ім'я<small>Так тебе вітатиме додаток.</small></span><input class="st-in" id="stName" maxlength="24" value="${esc(prof.name || (localStorage.getItem("lana-owner") === "1" ? "Лана" : ""))}"></div>
         <div class="ac-set"><span>Мета на день<small>Скільки слів повторювати щодня.</small></span><input class="st-in st-num" id="stGoal" type="number" min="5" max="200" value="${S.goal}"></div>
         <div class="ac-set"><span>Мій рівень<small>Зараз ${esc(A.gLevel ? A.gLevel() : "A1")}. Змінюється тільки тут, після тесту рівня (з твоїм «Так») або коли ти пройдеш 80% уроків рівня з тестом від 70%.</small></span><button class="btn ghost small" data-go="placement">🧭 Тест рівня</button></div>
         <div class="ac-set st-lv"><span>Обрати рівень самій<small>Натисни рівень і підтвердь.</small></span><div class="st-lvrow" id="stLv">${["A1", "A2", "B1", "B2", "C1", "C2"].map(l => `<button class="lvt lvc-${l} ${l === (A.gLevel ? A.gLevel() : "A1") ? "on" : ""}" data-lv="${l}">${l}</button>`).join("")}</div></div>
@@ -73,7 +73,7 @@
           o.S.updatedAt = Date.now(); o.S.epoch = Date.now(); localStorage.setItem("lana-english-v1", JSON.stringify(o.S)); for (const k in (o.ls || {})) if (/^lana/.test(k)) localStorage.setItem(k, o.ls[k]);
           A.persist && (Object.assign(A.S, o.S), A.persist()); toast("Прогрес перенесено! Перезавантажую…"); setTimeout(() => location.reload(), 900);
         } catch (e) { toast("Код не підходить. Скопіюй його ще раз повністю."); } }; };
-    $("#stName", host).onchange = e => { prof.name = e.target.value.trim().slice(0, 24) || "Лана"; persist(); A.refreshChrome && A.refreshChrome(); toast("Ім'я збережено"); };
+    $("#stName", host).onchange = e => { prof.name = e.target.value.trim().slice(0, 24); persist(); A.refreshChrome && A.refreshChrome(); toast("Ім'я збережено"); };
     $("#stGoal", host).onchange = e => { S.goal = Math.max(5, Math.min(200, +e.target.value || 15)); persist(); A.refreshChrome && A.refreshChrome(); toast("Мета: " + S.goal + " слів на день"); };
     host.querySelectorAll("[data-seg]").forEach(g => g.onclick = e => {
       const b = e.target.closest("button[data-v]"); if (!b) return; const v = b.dataset.v, k = g.dataset.seg;

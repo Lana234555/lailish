@@ -73,6 +73,8 @@
   /* test 12-29: Li's bubble covered «Почати», the «Урок» row and «✎ Змінити». Li never sits over something tappable: after placing,
      look under the bubble and the sticker; anything clickable there (or she scrolls the page) → Li hides instead of moving around. */
   const covers = () => { if (!box) return false; const r = box.getBoundingClientRect(); const pts = [];
+    /* test 12-30: the «Збережи прогрес · Увійти» banner overlapped Li: any overlap with it counts */
+    for (const q of document.querySelectorAll("#sbNudge, .wd-msg, #mName")) { if (!q.offsetParent && getComputedStyle(q).position !== "fixed") continue; const k = q.getBoundingClientRect(); if (k.width && k.height && k.left < r.right && k.right > r.left && k.top < r.bottom && k.bottom > r.top) return true; }
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) pts.push([r.left + 4 + (r.width - 8) * i / 4, r.top + 4 + (r.height - 8) * j / 3]);
     for (const [x, y] of pts) { const st = document.elementsFromPoint(x, y); for (const e of st) { if (e === box || box.contains(e)) continue; if (e.closest("button, a, input, select, textarea, [role=button], [data-go], .mh-btn3d, #lsn .ls-card, #lsn .ls-who, #lsn .ls-opts, #lsn .ls-rhint, #lsn .ls-fb, #lsn .ls-ans, #lsn h2, #lsn p")) return true; break; } }
     return false; };

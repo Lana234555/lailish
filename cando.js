@@ -55,7 +55,7 @@
     });
     return out;
   }
-  const certName = () => ((S().profile || {}).name || "Лана");
+  const certName = () => ((S().profile || {}).name || (localStorage.getItem("lana-owner") === "1" ? "Лана" : ""));
   function checkCerts() {
     const s = S(); s.certs = s.certs || {}; let changed = false;
     LVS.forEach(lv => { const it = items(lv); if (it.length && it.every(x => x.ok) && !s.certs[lv]) { s.certs[lv] = A.today ? A.today() : new Date().toISOString().slice(0, 10); changed = true; try { A.toast && A.toast("🎓 Новий сертифікат Lailish: рівень " + lv + "!"); } catch (e) {} } });

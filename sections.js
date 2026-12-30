@@ -789,3 +789,16 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     #view .ph-say, #view .ph-en, #view .fl-en, #view .sl-w, #view .tr-line { position: relative; } #view .ph-say::after, #view .ph-en::after, #view .fl-en::after, #view .sl-w::after, #view .tr-line::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; min-height: 40px; height: calc(100% + 16px); transform: translateY(-50%); }`;
   document.head.appendChild(st);
 })();
+
+/* Interface faults from the daily test 12-30. */
+(function () {
+  const A = window.APP; if (!A) return;
+  /* (a) #gramrev, #help, #settings, #teacher, #analysis, #shop, #placement, #menu opened by link or after a refresh showed Головна:
+     the first render runs before the add-on scripts register these pages, so draw the page again once they exist. */
+  const fix = () => { try { const h = decodeURIComponent(location.hash.slice(1)).split("~")[0]; if (!h || h === "home") return;
+    const r = A.route && A.route(); if (r && r.view === "home" && A.EXTRA && A.EXTRA[h]) A.reroute(); } catch (e) {} };
+  fix(); setTimeout(fix, 0); addEventListener("DOMContentLoaded", fix); addEventListener("load", fix); setTimeout(fix, 1500);
+  /* (c) the hero's bubble in the profile covered «✎ Змінити»: it now sits under the button, above the date line */
+  const css = document.createElement("style"); css.textContent = `#view .pf-hero .pf-bub { top: 52px; } @media (min-width: 721px) { #view .pf-hero .pf-bub { top: 14px; right: 114px; } }`;
+  document.head.appendChild(css);
+})();

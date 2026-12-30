@@ -8,7 +8,22 @@
 (function () {
   const A = window.APP; if (!A) return;
   const S = () => A.S || {};
-  const who = () => { const p = S().profile || {}, n = String(p.name || "").trim(); return { n, g: p.g === "m" ? "m" : "f", own: !n || /^(лан|lan)/i.test(n) }; };
+  /* test 12-30: a user WITHOUT a name saw «Привіт, Лано», «You're amazing, Lana!», «Hi Lana!». Only Lana herself (her name, or her own
+     device: lana-owner) keeps «Lana»; for everyone else with no name the name is simply left out. */
+  const isOwner = () => { try { return localStorage.getItem("lana-owner") === "1"; } catch (e) { return false; } };
+  const who = () => { const p = S().profile || {}, n = String(p.name || "").trim(), anon = !n && !isOwner(); return { n, anon, g: p.g === "m" ? "m" : "f", own: n ? /^(лан|lan)/i.test(n) : !anon }; };
+  const up1 = c => c.toUpperCase();
+  function noName(t) {
+    if (/^\s*Lana\s*$/.test(t)) return t.replace("Lana", "You");
+    if (/^\s*Лана\s*$/.test(t)) return t.replace("Лана", "Ти");
+    return t.replace(/\b(Hi|Hey|Hello|Yo|Good (?:day|morning|evening|night)|Bye|Thanks|Thank you|Welcome back|Welcome)[,]? Lana\b/g, "$1")
+      .replace(/,\s*Lana(?![\w'’])/g, "")
+      .replace(/(^|[.!?…]\s+|["«“]\s*)Lana,\s*([a-z])/g, (m, a, c) => a + up1(c))
+      .replace(/\bLana's\b/g, "your").replace(/\bLana\b/g, "you")
+      .replace(/,\s*Лан[оа](?![а-яіїєґ'’])/g, "")
+      .replace(/(^|[.!?…]\s+|["«“]\s*)Лано,\s*([а-яіїєґ])/g, (m, a, c) => a + up1(c))
+      .replace(/(?<![а-яіїєґ'’])Лан(?:а|о)(?![а-яіїєґ'’])/g, "ти");
+  }
   const TR = { а: "a", б: "b", в: "v", г: "h", ґ: "g", д: "d", е: "e", є: "ie", ж: "zh", з: "z", и: "y", і: "i", ї: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ь: "", ю: "iu", я: "ia", "'": "", "’": "" };
   const latin = n => /[а-яіїєґ]/i.test(n) ? n.split("").map(c => { const l = c.toLowerCase(), t = TR[l]; return t == null ? c : c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); }).join("") : n;
 
@@ -20,6 +35,7 @@
   const TI = /((?:^|[^а-яіїєґ'’])[Тт]и(?:\s+(?:вже|це|все|так|справді|сьогодні|нарешті|чудово|класно|точно|теж|знову|щойно|сама))?\s+)([а-яіїєґ'’]{2,}(?:ла|лась))(?![а-яіїєґ'’])/g;
   function conv(s, w, eng) {
     if (w.own || !s) return s;
+    if (w.anon) return noName(s);
     let t = s.replace(/\bLana\b/g, latin(w.n)).replace(/(?<![а-яіїєґ'’])Лан(?:а|о|и|і|у|ою)(?![а-яіїєґ'’])/g, w.n);
     if (w.g === "m" && !eng) { for (const [re, b] of FIX) t = t.replace(re, b); t = t.replace(TI, (m, a, v) => a + verbM(v)); }
     return t;
