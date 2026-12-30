@@ -753,7 +753,7 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
   const A = window.APP; if (!A) return;
   const LV = ["A1", "A2", "B1", "B2", "C1", "C2"], my = () => { try { return (A.gLevel ? A.gLevel() : "A1") || "A1"; } catch (e) { return "A1"; } };
   /* 3 · no manual level pickers (rule 12-19): the page uses HER level; the chips are hidden */
-  const PICK = "#gLv, #lsL, #chL, #csLv, #view .rp-lvls, #view .ph-lvs";
+  const PICK = "#gLv, #lsL, #chL, #csLv, #csF, #view .rp-lvls, #view .ph-lvs";
   const lvOf = b => (b.textContent.trim().match(/^(A1|A2|B1|B2|C1|C2)/) || [])[1];
   const pickers = () => document.querySelectorAll(PICK).forEach(g => {
     const bs = [...g.querySelectorAll("button")].filter(lvOf); if (!bs.length) return;
@@ -799,6 +799,11 @@ html #view .ml i svg.lx, html #mSheet .ms-grid i svg.lx, html #mHome .mh-tile i 
     const r = A.route && A.route(); if (r && r.view === "home" && A.EXTRA && A.EXTRA[h]) A.reroute(); } catch (e) {} };
   fix(); setTimeout(fix, 0); addEventListener("DOMContentLoaded", fix); addEventListener("load", fix); setTimeout(fix, 1500);
   /* (c) the hero's bubble in the profile covered «✎ Змінити»: it now sits under the button, above the date line */
+  /* #cases: the level chips are gone (rule 12-19), so the texts no longer say «обери рівень» */
+  const CT = [[/^обери рівень, і AI за 10–20 секунд напише нову справу$/, "AI за 10–20 секунд напише нову справу твого рівня"], [/ Обери рівень нижче\.$/, ""]];
+  const ctx = () => { if (!/^#cases/.test(location.hash)) return; const v = document.getElementById("view"); if (!v) return; const tw = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { const x = n.nodeValue; if (!x || x.length > 300) continue; let t = x; for (const [re, r] of CT) t = t.replace(re, r); if (t !== x) n.nodeValue = t; } };
+  let cq = false; new MutationObserver(() => { if (!cq) { cq = true; requestAnimationFrame(() => { cq = false; ctx(); }); } }).observe(document.body, { childList: true, subtree: true });
   const css = document.createElement("style"); css.textContent = `#view .pf-hero .pf-bub { top: 52px; } @media (min-width: 721px) { #view .pf-hero .pf-bub { top: 14px; right: 114px; } }`;
   document.head.appendChild(css);
 })();
