@@ -64,6 +64,13 @@
   // «перепрошую» got «come / came». Now: any word she has already seen anywhere in the course can be a look-alike option, each at most twice per lesson
   let seenDict = null; const seenPool = uid => { if (!seenDict) { seenDict = new Map(); try { A.C.levels.forEach(l => l.units.forEach(u => vocabPairs(u.vocab).forEach(([e, k]) => { const key = wlKey(e); if (!seenDict.has(key)) seenDict.set(key, [e, k, u.id]); }))); } catch (e) {} }
     const W = WL(), out = []; seenDict.forEach((v, key) => { if (v[2] !== uid && key in W) out.push([v[0], v[1]]); }); return out; };
+  // test 12-31: «a benefit» offered both «вигода» and «перевага» (benefit = «вигода, перевага» elsewhere in the course). Two words are
+  // synonyms when ANY of their meanings anywhere in the course share a word; a synonym is never a wrong option.
+  let mnMap = null; const mnOf = en => { if (!mnMap) { mnMap = new Map(); try { A.C.levels.forEach(l => l.units.forEach(u => (u.vocab || []).forEach(v => { const i = v.indexOf("|"); if (i < 0) return;
+      v.slice(0, i).split(/\s*[\/—]\s*/).forEach(e => { const k = wlKey(e.replace(/\([^)]*\)/g, "")); if (!k) return; const set = mnMap.get(k) || new Set(); (v.slice(i + 1).toLowerCase().replace(/[()]/g, " ").match(/[а-яіїєґ'’]{4,}/g) || []).forEach(t => set.add(t.slice(0, Math.max(4, t.length - 2)))); mnMap.set(k, set); }); }))); } catch (e) {} }
+    return mnMap.get(wlKey(String(en).replace(/\([^)]*\)/g, ""))) || new Set(); };
+  const synOf = (a, b, ua, ub) => { const A1 = new Set([...mnOf(a)]), B1 = new Set([...mnOf(b)]); [ua, ub].forEach((u, j) => (String(u || "").toLowerCase().match(/[а-яіїєґ'’]{4,}/g) || []).forEach(t => (j ? B1 : A1).add(t.slice(0, Math.max(4, t.length - 2)))));
+    for (const t of A1) if (B1.has(t)) return true; return false; };
   function wordSteps(unit) {
     // Lana 12-21: pairs like «busy — quiet|людний — тихий» are TWO words (busy = людний), never «busy = людний — тихий»
     const all = vocabPairs(unit.vocab);
@@ -71,7 +78,7 @@
     const fresh = all.filter(([en]) => !isKnown(en)), pool = (fresh.length >= 3 ? fresh : all);
     const unmet = shuffle(pool.filter(([en]) => !(wlKey(en) in WL()))), pickW = [...unmet, ...shuffle(pool.filter(([en]) => wlKey(en) in WL()))].slice(0, pool.length >= 6 ? 6 : 5), out = [], used = {}, seenX = seenPool(unit.id); // Lana 12-19: 5–6 words per lesson
     pickW.forEach(([en, uk], i) => {
-      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], OF0 = [...all, ...seenX].filter(w => !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en)), OF1 = OF0.filter(w => (used[wlKey(w[0])] || 0) < 2), OF = OF1.length >= 4 ? OF1 : OF0, LA = window.lookAlike, others = LA ? LA(en, OF, 2, w => w[0]) : shuffle(OF).slice(0, 2), othersUk0 = LA ? LA(uk, OF, 2, w => w[1]) : others, othersUk = othersUk0.length >= 2 ? othersUk0 : others; // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
+      const k1 = t => String(t).toLowerCase().replace(/\([^)]*\)/g, "").trim().split(/[\s,;/]+/)[0], OF0 = [...all, ...seenX].filter(w => !synOf(w[0], en, w[1], uk) && !(window.isSib && window.isSib(w[0], en)) && (pickW.some(x => x[0] === w[0]) || wlKey(w[0]) in WL()) && w[0] !== en && k1(w[1]) !== k1(uk) && k1(w[0]) !== k1(en)), OF1 = OF0.filter(w => (used[wlKey(w[0])] || 0) < 2), OF = OF1.length >= 4 ? OF1 : OF0, LA = window.lookAlike, others = LA ? LA(en, OF, 2, w => w[0]) : shuffle(OF).slice(0, 2), othersUk0 = LA ? LA(uk, OF, 2, w => w[1]) : others, othersUk = othersUk0.length >= 2 ? othersUk0 : others; // QA 12-21: no second right option («мусити» / «мусити (обставини)»)
       if (others.length < 2) return;
       [...others, ...othersUk].forEach(w => { const k = wlKey(w[0]); used[k] = (used[k] || 0) + 1; });
       const st = wlGet(en) + (hard() ? 1 : 0);
